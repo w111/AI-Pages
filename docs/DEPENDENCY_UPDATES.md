@@ -276,3 +276,15 @@ high/critical, 4 moderate и 3 low в dev-зависимостях; braces и re
 Исключение GHSA-vfj7-8cjw-p6xm в `scripts/audit-policy.mjs` не продлевается: срок `reviewAt` истёк 22.11.2026, а npm
 audit и [Security Scan на main](https://github.com/w111/AI-Pages/actions/runs/44845757401/job/136665076482) отозванный
 advisory больше не возвращают. Если он появится снова, high блокирует проверку.
+
+## 29.11.2026 — обновления из Dependabot #120–#122
+
+Старые ветки #120–#122 остались на базе до исправления runner в #123. Обновления собраны вместе от актуальной main:
+HTMLHint 1.9.2, `@eslint/js` 10.0.1 и Playwright 1.65.0. Вместе с прямым пакетом обновлён `@playwright/test`, чтобы CLI
+и тестовый раннер использовали один `playwright-core` и одну ревизию Chromium. Python Playwright устанавливает свой
+Chromium отдельно на Ubuntu 24.04.
+
+При следующих обновлениях Playwright обновляйте `playwright` и `@playwright/test` вместе. После `npm ci` проверьте
+`npm ls playwright @playwright/test playwright-core` и `npx playwright --version`. Перед мёржем проверьте пять
+обязательных jobs, включая обе установки Chromium. После мёржа сопоставьте SHA успешного workflow Pages с main и
+откройте каталог. При регрессии откатите PR, включая манифест и lockfile, и проверьте новый деплой Pages.
