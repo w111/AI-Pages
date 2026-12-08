@@ -65,15 +65,15 @@ async def test_search_no_results(main):
 async def test_language_and_persistence(main):
     """EN/RU меняет UI и сохраняет выбранный язык."""
     await main.page.locator('#langEn').click()
-    await expect(main.page.locator('.hero-tagline')).to_have_text(
-        'Turn ideas into code in minutes, not days')
+    await expect(main.page.locator(".hero-tagline")).to_have_text(
+        "Self-contained HTML applications in a single file")
     await expect(main.page.locator('.category-title').first).to_have_text(
         'Development Tools')
     await main.page.reload()
     await expect(main.page.locator('#langEn')).to_have_class('lang-btn active')
     await main.page.locator('#langRu').click()
-    await expect(main.page.locator('.hero-tagline')).to_contain_text(
-        'Превратите идеи')
+    await expect(main.page.locator(".hero-tagline")).to_contain_text(
+        "Самодостаточные HTML-приложения")
 
 
 async def test_theme_and_persistence(main):
@@ -122,7 +122,7 @@ async def test_keyboard_navigation(main):
     await main.page.keyboard.press('Tab')
     await expect(main.page.locator('#langEn')).to_be_focused()
     await main.page.keyboard.press('Enter')
-    await expect(main.page.locator('.hero-tagline')).to_contain_text('Turn ideas')
+    await expect(main.page.locator(".hero-tagline")).to_contain_text("Self-contained HTML")
 
 
 async def test_preview_link(main):

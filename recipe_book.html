@@ -52,28 +52,28 @@
   <style>
     /* ========== CSS Variables — Dark Theme ========== */
     :root {
-      --bg: #0f1117;
-      --bg-secondary: #1a1d27;
-      --card-bg: #1e2130;
-      --card-hover: #252940;
-      --text: #e8eaed;
-      --text-secondary: #9aa0b0;
-      --border: #2d3148;
-      --primary: #6366f1;
-      --primary-hover: #818cf8;
-      --primary-light: rgba(99, 102, 241, 0.15);
-      --accent: #f59e0b;
-      --accent-hover: #fbbf24;
+      --bg: #141210;
+      --bg-secondary: #1e1a17;
+      --card-bg: #24201c;
+      --card-hover: #2d2822;
+      --text: #f3efe9;
+      --text-secondary: #a89f94;
+      --border: #36302a;
+      --primary: #d97706;
+      --primary-hover: #f59e0b;
+      --primary-light: rgba(217, 119, 6, 0.16);
+      --accent: #ea580c;
+      --accent-hover: #f97316;
       --danger: #ef4444;
       --danger-hover: #f87171;
       --success: #22c55e;
-      --gradient-start: #6366f1;
-      --gradient-end: #a855f7;
+      --gradient-start: #b45309;
+      --gradient-end: #9a3412;
       --shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
       --shadow-hover: 0 8px 32px rgba(0, 0, 0, 0.4);
       --modal-overlay: rgba(0, 0, 0, 0.7);
-      --skeleton-base: #2d3148;
-      --skeleton-shine: #3d4260;
+      --skeleton-base: #332d27;
+      --skeleton-shine: #443c34;
       --radius: 12px;
       --radius-sm: 8px;
       --radius-lg: 16px;
@@ -81,21 +81,21 @@
 
     /* ========== Light Theme ========== */
     [data-theme="light"] {
-      --bg: #f5f5f7;
+      --bg: #fafaf9;
       --bg-secondary: #ffffff;
       --card-bg: #ffffff;
-      --card-hover: #f8f9fc;
-      --text: #1a1d2e;
-      --text-secondary: #64748b;
-      --border: #e2e8f0;
-      --primary: #4f46e5;
-      --primary-hover: #6366f1;
-      --primary-light: rgba(79, 70, 229, 0.1);
+      --card-hover: #f5f5f4;
+      --text: #1c1917;
+      --text-secondary: #57534e;
+      --border: #e7e5e4;
+      --primary: #b45309;
+      --primary-hover: #92400e;
+      --primary-light: rgba(180, 83, 9, 0.1);
       --shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
       --shadow-hover: 0 8px 32px rgba(0, 0, 0, 0.12);
       --modal-overlay: rgba(0, 0, 0, 0.5);
-      --skeleton-base: #e2e8f0;
-      --skeleton-shine: #f1f5f9;
+      --skeleton-base: #e7e5e4;
+      --skeleton-shine: #f5f5f4;
     }
 
     /* ========== Reset & Base ========== */
@@ -173,7 +173,6 @@
       gap: 1rem;
       padding: 0.5rem 1rem;
       background: var(--card-bg);
-      backdrop-filter: blur(10px);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       z-index: 200;
@@ -1053,8 +1052,7 @@
         Книга рецептов
       </h1>
       <p data-i18n="headerDesc">
-        Откройте мир кулинарии с тысячами рецептов
-        со всего света
+        Поиск блюд по категориям, кухням мира и ингредиентам
       </p>
     </div>
   </header>
@@ -1221,8 +1219,8 @@
         ru: {
           headerTitle: "Книга рецептов",
           headerDesc:
-            "Откройте мир кулинарии " +
-            "с тысячами рецептов со всего света",
+            "Поиск блюд по категориям, " +
+            "кухням мира и ингредиентам",
           searchPlaceholder: "Поиск рецептов...",
           searchBtn: "Найти",
           randomBtn: "Мне повезёт!",
@@ -1251,8 +1249,8 @@
         en: {
           headerTitle: "Recipe Book",
           headerDesc:
-            "Discover the world of cooking " +
-            "with thousands of recipes",
+            "Search recipes by category, " +
+            "cuisine and ingredients",
           searchPlaceholder: "Search recipes...",
           searchBtn: "Search",
           randomBtn: "I'm Feeling Lucky!",

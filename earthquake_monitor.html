@@ -61,8 +61,6 @@
       --primary-hover: #c53030;
       --shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
       --shadow-hover: 0 8px 25px rgba(0, 0, 0, 0.15);
-      --gradient-start: #667eea;
-      --gradient-end: #764ba2;
       --input-bg: #ffffff;
       --input-border: #e2e8f0;
       --success-color: #48bb78;
@@ -112,7 +110,7 @@
     /* Шапка */
     .header {
       grid-column: 1 / -1;
-      background: linear-gradient(135deg, var(--primary-color), #744210);
+      background: var(--primary-color);
       color: white;
       padding: 15px 20px;
       display: flex;
@@ -127,15 +125,6 @@
       display: flex;
       align-items: center;
       gap: 10px;
-    }
-
-    .header h1 i {
-      animation: pulse 2s infinite;
-    }
-
-    @keyframes pulse {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.1); }
     }
 
     .header-controls {
@@ -753,8 +742,8 @@
       font-size: 0.9rem;
     }
 
-    /* Анимация маркеров на карте */
-    .earthquake-marker {
+    /* Анимация маркеров свежих событий (< 1 часа) */
+    .earthquake-marker-recent {
       animation: markerPulse 2s infinite;
     }
 
@@ -1186,6 +1175,7 @@
           const radius = this.getMagnitudeRadius(mag);
           const color = this.getDepthColor(depth);
 
+          const isRecent = Date.now() - time.getTime() < 3600000;
           const marker = L.circleMarker([lat, lng], {
             radius: radius,
             fillColor: color,
@@ -1193,7 +1183,7 @@
             weight: 2,
             opacity: 1,
             fillOpacity: 0.8,
-            className: "earthquake-marker"
+            className: isRecent ? "earthquake-marker earthquake-marker-recent" : "earthquake-marker"
           });
 
           const popupContent = `
