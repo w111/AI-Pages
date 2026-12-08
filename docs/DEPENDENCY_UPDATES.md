@@ -288,3 +288,13 @@ Chromium отдельно на Ubuntu 24.04.
 `npm ls playwright @playwright/test playwright-core` и `npx playwright --version`. Перед мёржем проверьте пять
 обязательных jobs, включая обе установки Chromium. После мёржа сопоставьте SHA успешного workflow Pages с main и
 откройте каталог. При регрессии откатите PR, включая манифест и lockfile, и проверьте новый деплой Pages.
+
+## 08.12.2026 — транзитивное обновление cross-spawn
+
+Security Scan заблокирован тремя advisory для транзитивного `cross-spawn@7.0.6` (`eslint@10.14.0` и
+`serve@14.2.6 → clipboardy → execa`): [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)
+(critical), [GHSA-m6qr-m48x-3xhh](https://github.com/advisories/GHSA-m6qr-m48x-3xhh) (high) и
+[GHSA-w3gc-668g-rf8f](https://github.com/advisories/GHSA-w3gc-668g-rf8f) (high). Через `npm update cross-spawn` в
+`package-lock.json` обновлён только `cross-spawn` `7.0.6 → 7.1.2` без изменений `package.json` и без `--force`.
+Проверки: `npm ci`, `npm ls cross-spawn` (только `7.1.2`), `npm run test:audit` (25/25), `npm run audit:security` (0
+high/critical).
