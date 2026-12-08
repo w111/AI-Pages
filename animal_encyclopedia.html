@@ -59,11 +59,11 @@ API:
       --text: #f1f5f9;
       --text-secondary: #94a3b8;
       --text-muted: #64748b;
-      --primary: #3b82f6;
-      --primary-light: #60a5fa;
-      --primary-dark: #2563eb;
-      --accent: #8b5cf6;
-      --accent-light: #a78bfa;
+      --primary: #10b981;
+      --primary-light: #34d399;
+      --primary-dark: #059669;
+      --accent: #d97706;
+      --accent-light: #f59e0b;
       --success: #22c55e;
       --warning: #f59e0b;
       --error: #ef4444;
@@ -71,8 +71,8 @@ API:
       --shadow: rgba(0, 0, 0, 0.3);
       --skeleton: #334155;
       --skeleton-shine: #475569;
-      --gradient-start: #3b82f6;
-      --gradient-end: #8b5cf6;
+      --gradient-start: #065f46;
+      --gradient-end: #047857;
       --flip-bg: #1e293b;
       --overlay: rgba(15, 23, 42, 0.8);
     }
@@ -86,11 +86,11 @@ API:
       --text: #1e293b;
       --text-secondary: #475569;
       --text-muted: #94a3b8;
-      --primary: #2563eb;
-      --primary-light: #3b82f6;
-      --primary-dark: #1d4ed8;
-      --accent: #7c3aed;
-      --accent-light: #8b5cf6;
+      --primary: #059669;
+      --primary-light: #10b981;
+      --primary-dark: #047857;
+      --accent: #b45309;
+      --accent-light: #d97706;
       --success: #16a34a;
       --warning: #d97706;
       --error: #dc2626;
@@ -98,8 +98,8 @@ API:
       --shadow: rgba(0, 0, 0, 0.1);
       --skeleton: #e2e8f0;
       --skeleton-shine: #f1f5f9;
-      --gradient-start: #2563eb;
-      --gradient-end: #7c3aed;
+      --gradient-start: #047857;
+      --gradient-end: #065f46;
       --flip-bg: #ffffff;
       --overlay: rgba(248, 250, 252, 0.8);
     }
@@ -140,13 +140,9 @@ API:
       padding: 0 1rem;
     }
 
-    /* ====== Header с градиентом ====== */
+    /* ====== Header ====== */
     .header {
-      background: linear-gradient(
-        135deg,
-        var(--gradient-start),
-        var(--gradient-end)
-      );
+      background: var(--gradient-start);
       padding: 2rem 0;
       position: relative;
       overflow: hidden;
@@ -570,11 +566,7 @@ API:
     }
 
     .flip-card-back {
-      background: linear-gradient(
-        135deg,
-        var(--gradient-start),
-        var(--gradient-end)
-      );
+      background: var(--gradient-start);
       color: #fff;
       transform: rotateY(180deg);
     }
@@ -1817,9 +1809,9 @@ API:
           const imgUrl = isCat
             ? `https://http.cat/${item.code}`
             : `https://http.dog/${item.code}.jpg`;
-          const label = isCat
-            ? `🐱 ${item.code}`
-            : `🐶 ${item.code}`;
+          const iconClass = isCat
+            ? "fas fa-cat"
+            : "fas fa-dog";
 
           return `
             <div class="http-card fade-in"
@@ -1830,7 +1822,7 @@ API:
                 onerror="this.src=
                   'https://http.cat/404'">
               <div class="http-label">
-                <code>${label}</code>
+                <i class="${iconClass}"></i> <code>${item.code}</code>
                 <br>${item.desc}
               </div>
             </div>

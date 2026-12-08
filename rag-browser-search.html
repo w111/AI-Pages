@@ -28,23 +28,23 @@
     }
 
     :root {
-      --primary-color: #8b5cf6;
-      --secondary-color: #a78bfa;
-      --bg-color: #0f0a19;
-      --card-bg: #1a1425;
-      --chat-bg: #231d30;
-      --text-color: #ffffff;
-      --text-secondary: #a0aec0;
-      --border-color: #3d3654;
+      --primary-color: #2563eb;
+      --secondary-color: #3b82f6;
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --chat-bg: #162033;
+      --text-color: #f8fafc;
+      --text-secondary: #94a3b8;
+      --border-color: #334155;
       --success-color: #10b981;
       --warning-color: #f59e0b;
       --error-color: #ef4444;
-      --quote-bg: #2d2640;
+      --quote-bg: #1e293b;
     }
 
     body {
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-      background: linear-gradient(135deg, var(--bg-color) 0%, #1a0a2e 100%);
+      background: var(--bg-color);
       color: var(--text-color);
       min-height: 100vh;
       margin: 0;
@@ -59,7 +59,7 @@
     /* Sidebar */
     .sidebar {
       width: 300px;
-      background: #151020;
+      background: #111827;
       border-right: 1px solid var(--border-color);
       display: flex;
       flex-direction: column;
@@ -67,7 +67,7 @@
     }
 
     .sidebar-header {
-      background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+      background: var(--primary-color);
       padding: 20px;
       text-align: center;
     }
@@ -486,7 +486,7 @@
       align-items: center;
       gap: 5px;
       padding: 4px 10px;
-      background: rgba(139, 92, 246, 0.2);
+      background: rgba(59, 130, 246, 0.2);
       border-radius: 20px;
       font-size: 0.75rem;
       color: var(--secondary-color);

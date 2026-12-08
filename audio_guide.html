@@ -48,7 +48,7 @@ RULES:
         --text-color: #111827;
         --card-bg: #ffffff;
         --border-color: #e5e7eb;
-        --primary-color: #4f46e5;
+        --primary-color: #0284c7;
         --secondary-color: #f3f4f6;
         --secondary-text: #374151;
         --shadow-light:
@@ -62,7 +62,7 @@ RULES:
         --text-color: #f9fafb;
         --card-bg: #1f2937;
         --border-color: #374151;
-        --primary-color: #6366f1;
+        --primary-color: #38bdf8;
         --secondary-color: #374151;
         --secondary-text: #d1d5db;
         --shadow-light:
@@ -607,8 +607,8 @@ RULES:
         <div id="welcome-message" class="card text-center">
           <h2 class="text-2xl font-bold mb-4">Добро пожаловать в аудиогид!</h2>
           <p class="mb-4">
-            Выберите город в настройках (⚙️) и начните путешествие по
-            достопримечательностям.
+            Выберите город в настройках (<i class="fas fa-cog" aria-hidden="true"></i>)
+            и откройте маршрут по достопримечательностям.
           </p>
           <p id="supported-cities" class="text-sm opacity-75">
             Загрузка списка городов...
@@ -964,7 +964,7 @@ RULES:
 
           // Создаем стиль маркера с подписью
           const style = createMarkerStyle(
-            index === current ? '#ff4444' : '#4f46e5',
+            index === current ? '#ff4444' : '#0284c7',
             poi.name
           );
 
@@ -1051,7 +1051,7 @@ RULES:
         currentMarkers.forEach((marker, index) => {
           const markerName = marker.get('name');
           const style = createMarkerStyle(
-            index === current ? '#ff4444' : '#4f46e5',
+            index === current ? '#ff4444' : '#0284c7',
             markerName
           );
           marker.setStyle(style);
