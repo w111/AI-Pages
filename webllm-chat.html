@@ -1564,7 +1564,7 @@
                 <span class="model-option-size">4.3GB</span>
               </div>
               <div class="model-option-desc">
-                Мощная модель от Meta. Отличное качество ответов и понимание контекста.
+                8B-модель от Meta с хорошим качеством ответов и работой с контекстом.
               </div>
               <div class="model-option-specs">
                 <span class="model-spec-tag">6GB VRAM</span>
@@ -1627,8 +1627,8 @@
               </div>
               <div class="model-option-specs">
                 <span class="model-spec-tag">2GB VRAM</span>
-                <span class="model-spec-tag">Мгновенная</span>
-                <span class="model-spec-tag">Ультра-компактная</span>
+                <span class="model-spec-tag">Очень быстрая</span>
+                <span class="model-spec-tag">Компактная</span>
               </div>
             </div>
 
@@ -1642,7 +1642,7 @@
               </div>
               <div class="model-option-specs">
                 <span class="model-spec-tag">Без загрузки</span>
-                <span class="model-spec-tag">Мгновенная</span>
+                <span class="model-spec-tag">Без задержки</span>
                 <span class="model-spec-tag">Тестирование UI</span>
               </div>
             </div>
@@ -1854,16 +1854,14 @@
         <div class="chat-messages" id="chatMessages">
           <div class="welcome-message" id="welcomeMessage">
             <i class="fas fa-comments"></i>
-            <h3>Добро пожаловать в WebLLM Chat!</h3>
-            <p>Выберите модель и начните общение с ИИ прямо в браузере</p>
+            <h3>WebLLM Chat</h3>
+            <p>Выберите модель слева, чтобы начать диалог</p>
             <p style="font-size: 0.9rem; margin-top: 10px">
-              🧠 Модель работает локально в браузере, без серверов и API-ключей<br />
-              🚀 Использует ваш GPU для быстрых ответов
+              <i class="fas fa-shield-alt" style="margin-right: 6px; color: var(--primary-color)"></i>Диалог обрабатывается на вашем устройстве с ускорением GPU
             </p>
             <p style="font-size: 0.9rem; margin-top: 10px" id="privacyToolsNote"></p>
             <p style="font-size: 0.85rem; margin-top: 15px; color: var(--primary-color)">
-              🔧 <strong>Tool Calling:</strong> Спросите о погоде, курсах валют,<br />
-              криптовалютах или музыке!
+              <i class="fas fa-plug" style="margin-right: 6px"></i><strong>Инструменты:</strong> можно спрашивать о погоде, курсах валют, криптовалютах или музыке.
             </p>
           </div>
 
@@ -3233,7 +3231,7 @@
               id: 'Llama-3.1-8B-Instruct-q4f16_1-MLC',
               name: 'Llama-3.1-8B-Instruct',
               description:
-                'Мощная модель от Meta. Отличное качество ответов и понимание контекста.',
+                '8B-модель от Meta с хорошим качеством ответов и работой с контекстом.',
               size: '4.3GB',
               vramRequired: '6GB',
               speed: 'Средняя',
@@ -3280,7 +3278,7 @@
                 'Ультра-компактная модель. Минимальные требования к памяти.',
               size: '1.0GB',
               vramRequired: '2GB',
-              speed: 'Мгновенная',
+              speed: 'Очень быстрая',
               quality: 'Базовое',
               toolUse: false,
             },
@@ -3291,7 +3289,7 @@
                 'Демонстрационный режим без загрузки модели. Имитирует ответы ИИ.',
               size: '0MB',
               vramRequired: '0GB',
-              speed: 'Мгновенная',
+              speed: 'Без задержки',
               quality: 'Демо',
               toolUse: false,
             },

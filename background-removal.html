@@ -44,8 +44,8 @@
 
   <style>
     :root {
-      --primary-color: #8b5cf6;
-      --secondary-color: #a78bfa;
+      --primary-color: #0d9488;
+      --secondary-color: #14b8a6;
       --success-color: #10b981;
       --warning-color: #f59e0b;
       --error-color: #ef4444;
@@ -54,12 +54,12 @@
       --text-color: #0f172a;
       --text-secondary: #64748b;
       --border-color: #e2e8f0;
-      --header-bg: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+      --header-bg: #0f766e;
     }
 
     body.dark-theme {
-      --primary-color: #a78bfa;
-      --secondary-color: #8b5cf6;
+      --primary-color: #14b8a6;
+      --secondary-color: #2dd4bf;
       --success-color: #10b981;
       --warning-color: #f59e0b;
       --error-color: #ef4444;
@@ -68,7 +68,7 @@
       --text-color: #e2e8f0;
       --text-secondary: #94a3b8;
       --border-color: #334155;
-      --header-bg: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+      --header-bg: #115e59;
     }
 
     * {
@@ -638,12 +638,11 @@
     <!-- Model Loading -->
     <div class="model-loading" id="modelLoading">
       <h3>
-        <i class="fas fa-brain"></i>
-        Загрузка AI модели
+        <i class="fas fa-download"></i>
+        Загрузка модели сегментации
       </h3>
-      <p>BRIA RMBG-1.4 · Обработка изображения локально в браузере.</p>
       <p id="deviceText">Проверка доступного устройства…</p>
-      <p>Первый запуск включает скачивание модели и подготовку вычислений, это может занять несколько минут. Лимит ожидания — 5 минут. Фотография не отправляется на сервер.</p>
+      <p>Первый запуск скачивает модель и готовит вычисления — это может занять несколько минут (лимит ожидания — 5 минут). Фотография не отправляется на сервер.</p>
       <div class="progress-bar">
         <div class="progress-fill" id="progressFill" style="width: 0%"></div>
       </div>
@@ -683,7 +682,7 @@
           <!-- Process Button -->
           <div class="action-buttons">
             <button class="action-btn btn-primary" id="processBtn" disabled>
-              <i class="fas fa-wand-magic-sparkles"></i>
+              <i class="fas fa-eraser"></i>
               Удалить фон
             </button>
           </div>
@@ -772,13 +771,12 @@
 
   <!-- Footer -->
   <footer class="footer">
-    <p>Сделано с <i class="fas fa-heart" style="color: #ef4444;"></i> с использованием Transformers.js</p>
+    <p>Фотографии обрабатываются на вашем устройстве и не передаются на сервер</p>
   </footer>
 
   <!-- Processing Overlay -->
   <div class="processing-overlay hidden" id="processingOverlay">
     <div class="spinner"></div>
-    <p>BRIA RMBG-1.4 · Локальная обработка · анализ 1024 × 1024</p>
     <p>Время зависит от устройства и размера изображения. Лимит ожидания — 2 минуты.</p>
     <p id="processingText" role="status">Обработка изображения...</p>
     <button class="action-btn btn-secondary" id="cancelProcessBtn">Отменить обработку</button>
