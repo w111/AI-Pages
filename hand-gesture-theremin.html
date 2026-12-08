@@ -35,12 +35,13 @@ LAST UPDATED: 2025
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Hand Gesture Theremin - AI Pages</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
     :root {
-      --primary: #8b5cf6;
-      --secondary: #6366f1;
-      --bg-dark: #0f0f1a;
-      --bg-card: #1a1a2e;
+      --primary: #0891b2;
+      --secondary: #0e7490;
+      --bg-dark: #0c1218;
+      --bg-card: #151e28;
       --text: #e2e8f0;
       --accent: #22d3ee;
       --success: #10b981;
@@ -69,8 +70,9 @@ LAST UPDATED: 2025
 
     header {
       text-align: center;
-      padding: 1.5rem 0;
-      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      padding: 1.25rem 0;
+      background: var(--bg-card);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 0 0 1rem 1rem;
       margin-bottom: 1.5rem;
     }
@@ -317,9 +319,7 @@ LAST UPDATED: 2025
     }
 
     .gesture-card {
-      background: rgba(0, 0, 0, 0.3);
-      padding: 0.75rem;
-      border-radius: 0.5rem;
+      padding: 0.5rem 0.25rem;
       text-align: center;
     }
 
@@ -447,17 +447,17 @@ LAST UPDATED: 2025
 
         <div class="controls-panel">
           <button class="btn btn-primary" id="startBtn">
-            <span>▶</span> Запустить камеру
+            <i class="fas fa-video"></i> Запустить камеру
           </button>
           <button class="btn btn-success" id="soundBtn" disabled>
-            <span>🔊</span> Включить звук
+            <i class="fas fa-volume-up"></i> Включить звук
           </button>
         </div>
       </div>
 
       <div class="sidebar">
         <div class="panel">
-          <h3>📊 Параметры звука</h3>
+          <h3><i class="fas fa-sliders-h"></i> Параметры звука</h3>
 
           <div class="status-indicator">
             <div class="status-dot" id="statusDot"></div>
@@ -498,7 +498,7 @@ LAST UPDATED: 2025
         </div>
 
         <div class="panel">
-          <h3>👋 Инструкция</h3>
+          <h3><i class="fas fa-info-circle"></i> Инструкция</h3>
           <div class="instructions">
             <ul>
               <li>
@@ -518,7 +518,7 @@ LAST UPDATED: 2025
         </div>
 
         <div class="panel">
-          <h3>✋ Распознаваемые жесты</h3>
+          <h3><i class="fas fa-hand-paper"></i> Распознаваемые жесты</h3>
           <div class="gestures-grid">
             <div class="gesture-card">
               <span class="emoji">🖐️</span>

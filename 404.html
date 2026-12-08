@@ -5,6 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>404 - Страница не найдена | AI Pages</title>
     <style>
+      :root {
+        --bg: #080d17;
+        --surface: #101829;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --primary: #3b82f6;
+        --primary-hover: #2563eb;
+        --border: #1e293b;
+      }
+
+      [data-theme='light'] {
+        --bg: #fafafa;
+        --surface: #ffffff;
+        --text: #0f172a;
+        --muted: #64748b;
+        --primary: #2563eb;
+        --primary-hover: #1d4ed8;
+        --border: #e2e8f0;
+      }
+
       * {
         margin: 0;
         padding: 0;
@@ -15,8 +35,8 @@
         font-family:
           -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
           Arial, sans-serif;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
+        background: var(--bg);
+        color: var(--text);
         min-height: 100vh;
         display: flex;
         align-items: center;
@@ -25,64 +45,73 @@
       }
 
       .container {
-        max-width: 600px;
-        padding: 2rem;
+        max-width: 520px;
+        padding: 2.5rem 2rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
       }
 
       .error-code {
-        font-size: 8rem;
-        font-weight: bold;
+        font-size: 6rem;
+        font-weight: 700;
+        line-height: 1;
         margin-bottom: 1rem;
-        opacity: 0.8;
+        color: var(--primary);
+        font-variant-numeric: tabular-nums;
       }
 
       h1 {
-        font-size: 2.5rem;
-        margin-bottom: 1rem;
+        font-size: 1.75rem;
+        margin-bottom: 0.75rem;
       }
 
       p {
-        font-size: 1.2rem;
-        margin-bottom: 2rem;
-        opacity: 0.9;
+        font-size: 1rem;
+        line-height: 1.6;
+        color: var(--muted);
+        margin-bottom: 1.75rem;
       }
 
       .home-button {
         display: inline-block;
-        background: rgba(255, 255, 255, 0.2);
-        color: white;
+        background: var(--primary);
+        color: #ffffff;
         text-decoration: none;
-        padding: 1rem 2rem;
+        padding: 0.75rem 1.5rem;
         border-radius: 8px;
-        border: 2px solid rgba(255, 255, 255, 0.3);
-        font-size: 1.1rem;
-        transition: all 0.3s ease;
-        backdrop-filter: blur(10px);
+        font-size: 1rem;
+        font-weight: 500;
+        transition: background-color 0.2s ease, transform 0.2s ease;
       }
 
       .home-button:hover {
-        background: rgba(255, 255, 255, 0.3);
-        border-color: rgba(255, 255, 255, 0.5);
-        transform: translateY(-2px);
+        background: var(--primary-hover);
+        transform: translateY(-1px);
       }
 
       .countdown {
-        margin-top: 2rem;
-        font-size: 0.9rem;
-        opacity: 0.7;
+        margin-top: 1.5rem;
+        font-size: 0.875rem;
+        color: var(--muted);
       }
 
       @media (max-width: 768px) {
+        .container {
+          margin: 1rem;
+          padding: 2rem 1.25rem;
+        }
+
         .error-code {
-          font-size: 6rem;
+          font-size: 4.5rem;
         }
 
         h1 {
-          font-size: 2rem;
+          font-size: 1.5rem;
         }
 
         p {
-          font-size: 1rem;
+          font-size: 0.95rem;
         }
       }
     </style>
@@ -91,14 +120,17 @@
     <div class="container">
       <div class="error-code">404</div>
       <h1>Страница не найдена</h1>
-      <p>Извините, запрашиваемая страница не существует или была перемещена.</p>
-      <a href="/" class="home-button" id="homeButton"> 🏠 Вернуться на главную </a>
+      <p>Запрашиваемая страница не существует или была перемещена.</p>
+      <a href="/" class="home-button" id="homeButton">Вернуться на главную</a>
       <div class="countdown" id="countdown">
         Автоматический переход через <span id="timer">5</span> секунд...
       </div>
     </div>
 
     <script>
+      if (localStorage.getItem('theme') === 'light') {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
       // Автоматический редирект через 5 секунд
       let countdown = 5;
       const timerElement = document.getElementById('timer');

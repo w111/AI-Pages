@@ -61,11 +61,11 @@ API:
       --foreground-muted: #8b8fa3;
       --card: #1a1d27;
       --card-hover: #22253a;
-      --primary: #6366f1;
-      --primary-hover: #818cf8;
-      --primary-light: rgba(99, 102, 241, 0.15);
-      --accent: #a855f7;
-      --accent-light: rgba(168, 85, 247, 0.15);
+      --primary: #0ea5e9;
+      --primary-hover: #38bdf8;
+      --primary-light: rgba(14, 165, 233, 0.15);
+      --accent: #14b8a6;
+      --accent-light: rgba(20, 184, 166, 0.15);
       --success: #22c55e;
       --success-light: rgba(34, 197, 94, 0.15);
       --warning: #f59e0b;
@@ -76,11 +76,8 @@ API:
       --radius: 12px;
       --radius-sm: 8px;
       --radius-lg: 16px;
-      --gradient-primary:
-        linear-gradient(135deg, #6366f1, #a855f7);
-      --gradient-header:
-        linear-gradient(135deg, #1a1040, #0f1117 50%,
-          #0a1628);
+      --gradient-primary: #0ea5e9;
+      --gradient-header: #161b26;
     }
 
     /* ===== Светлая тема ===== */
@@ -91,11 +88,11 @@ API:
       --foreground-muted: #6b7280;
       --card: #ffffff;
       --card-hover: #f3f4f8;
-      --primary: #4f46e5;
-      --primary-hover: #6366f1;
-      --primary-light: rgba(79, 70, 229, 0.1);
-      --accent: #9333ea;
-      --accent-light: rgba(147, 51, 234, 0.1);
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --primary-light: rgba(2, 132, 199, 0.1);
+      --accent: #0d9488;
+      --accent-light: rgba(13, 148, 136, 0.1);
       --success: #16a34a;
       --success-light: rgba(22, 163, 74, 0.1);
       --warning: #d97706;
@@ -103,11 +100,8 @@ API:
       --border: #e5e7eb;
       --border-hover: #d1d5db;
       --shadow: rgba(0, 0, 0, 0.08);
-      --gradient-primary:
-        linear-gradient(135deg, #4f46e5, #9333ea);
-      --gradient-header:
-        linear-gradient(135deg, #ede9fe, #f8f9fc 50%,
-          #dbeafe);
+      --gradient-primary: #0284c7;
+      --gradient-header: #eef2f7;
     }
 
     /* ===== Базовые стили ===== */
@@ -137,7 +131,6 @@ API:
       gap: 1rem;
       padding: 0.5rem 1rem;
       background: var(--card);
-      backdrop-filter: blur(10px);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       z-index: 100;
@@ -253,26 +246,6 @@ API:
       overflow: hidden;
     }
 
-    .header::before {
-      content: '';
-      position: absolute;
-      top: -50%;
-      left: -50%;
-      width: 200%;
-      height: 200%;
-      background: radial-gradient(
-        circle at 30% 50%,
-        rgba(99, 102, 241, 0.08) 0%,
-        transparent 50%
-      );
-      animation: headerGlow 8s ease-in-out infinite;
-    }
-
-    @keyframes headerGlow {
-      0%, 100% { transform: translate(0, 0); }
-      50% { transform: translate(5%, -5%); }
-    }
-
     .header-content {
       position: relative;
       z-index: 1;
@@ -281,22 +254,16 @@ API:
     }
 
     .header-icon {
-      font-size: 3rem;
-      margin-bottom: 1rem;
-      background: var(--gradient-primary);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
+      font-size: 2.5rem;
+      margin-bottom: 0.75rem;
+      color: var(--primary);
     }
 
     .header h1 {
       font-size: 2rem;
       font-weight: 700;
       margin-bottom: 0.5rem;
-      background: var(--gradient-primary);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
+      color: var(--foreground);
     }
 
     .header p {
@@ -1183,59 +1150,59 @@ API:
           <select id="avatarStyle">
             <option value="realistic"
               data-i18n-opt="avatarRealistic">
-              Реалистичный (RandomUser)
+              Реалистичный
             </option>
             <option value="adventurer"
               data-i18n-opt="avatarAdventurer">
-              Adventurer (DiceBear)
+              Искатель приключений
             </option>
             <option value="avataaars"
               data-i18n-opt="avatarAvataaars">
-              Avataaars (DiceBear)
+              Иллюстрация
             </option>
             <option value="bottts"
               data-i18n-opt="avatarBottts">
-              Bottts (DiceBear)
+              Боты
             </option>
             <option value="fun-emoji"
               data-i18n-opt="avatarFunEmoji">
-              Fun Emoji (DiceBear)
+              Эмодзи-лица
             </option>
             <option value="lorelei"
               data-i18n-opt="avatarLorelei">
-              Lorelei (DiceBear)
+              Портрет
             </option>
             <option value="notionists"
               data-i18n-opt="avatarNotionists">
-              Notionists (DiceBear)
+              Скетч
             </option>
             <option value="pixel-art"
               data-i18n-opt="avatarPixelArt">
-              Pixel Art (DiceBear)
+              Пиксель-арт
             </option>
             <option value="thumbs"
               data-i18n-opt="avatarThumbs">
-              Thumbs (DiceBear)
+              Минимал
             </option>
             <option value="robohash-1"
               data-i18n-opt="avatarRobots">
-              Роботы (RoboHash)
+              Роботы
             </option>
             <option value="robohash-2"
               data-i18n-opt="avatarMonsters">
-              Монстры (RoboHash)
+              Монстры
             </option>
             <option value="robohash-3"
               data-i18n-opt="avatarRobots2">
-              Роботы 2 (RoboHash)
+              Роботы 2
             </option>
             <option value="robohash-4"
               data-i18n-opt="avatarCats">
-              Коты (RoboHash)
+              Коты
             </option>
             <option value="robohash-5"
               data-i18n-opt="avatarHumans">
-              Люди (RoboHash)
+              Люди
             </option>
           </select>
         </div>
@@ -1439,20 +1406,20 @@ API:
         toastHistoryCleared: "История очищена",
         toastHistoryLoaded: "Загружено из истории",
         historyChars: "перс.",
-        avatarRealistic: "Реалистичный (RandomUser)",
-        avatarAdventurer: "Adventurer (DiceBear)",
-        avatarAvataaars: "Avataaars (DiceBear)",
-        avatarBottts: "Bottts (DiceBear)",
-        avatarFunEmoji: "Fun Emoji (DiceBear)",
-        avatarLorelei: "Lorelei (DiceBear)",
-        avatarNotionists: "Notionists (DiceBear)",
-        avatarPixelArt: "Pixel Art (DiceBear)",
-        avatarThumbs: "Thumbs (DiceBear)",
-        avatarRobots: "Роботы (RoboHash)",
-        avatarMonsters: "Монстры (RoboHash)",
-        avatarRobots2: "Роботы 2 (RoboHash)",
-        avatarCats: "Коты (RoboHash)",
-        avatarHumans: "Люди (RoboHash)",
+        avatarRealistic: "Реалистичный",
+        avatarAdventurer: "Искатель приключений",
+        avatarAvataaars: "Иллюстрация",
+        avatarBottts: "Боты",
+        avatarFunEmoji: "Эмодзи-лица",
+        avatarLorelei: "Портрет",
+        avatarNotionists: "Скетч",
+        avatarPixelArt: "Пиксель-арт",
+        avatarThumbs: "Минимал",
+        avatarRobots: "Роботы",
+        avatarMonsters: "Монстры",
+        avatarRobots2: "Роботы 2",
+        avatarCats: "Коты",
+        avatarHumans: "Люди",
         genderAny: "Любой",
         genderMale: "Мужской",
         genderFemale: "Женский",
@@ -1506,20 +1473,20 @@ API:
         toastHistoryCleared: "History cleared",
         toastHistoryLoaded: "Loaded from history",
         historyChars: "chars",
-        avatarRealistic: "Realistic (RandomUser)",
-        avatarAdventurer: "Adventurer (DiceBear)",
-        avatarAvataaars: "Avataaars (DiceBear)",
-        avatarBottts: "Bottts (DiceBear)",
-        avatarFunEmoji: "Fun Emoji (DiceBear)",
-        avatarLorelei: "Lorelei (DiceBear)",
-        avatarNotionists: "Notionists (DiceBear)",
-        avatarPixelArt: "Pixel Art (DiceBear)",
-        avatarThumbs: "Thumbs (DiceBear)",
-        avatarRobots: "Robots (RoboHash)",
-        avatarMonsters: "Monsters (RoboHash)",
-        avatarRobots2: "Robots 2 (RoboHash)",
-        avatarCats: "Cats (RoboHash)",
-        avatarHumans: "Humans (RoboHash)",
+        avatarRealistic: "Realistic",
+        avatarAdventurer: "Adventurer",
+        avatarAvataaars: "Illustrated",
+        avatarBottts: "Bots",
+        avatarFunEmoji: "Fun Emoji",
+        avatarLorelei: "Portrait",
+        avatarNotionists: "Sketch",
+        avatarPixelArt: "Pixel Art",
+        avatarThumbs: "Minimal",
+        avatarRobots: "Robots",
+        avatarMonsters: "Monsters",
+        avatarRobots2: "Robots 2",
+        avatarCats: "Cats",
+        avatarHumans: "Humans",
         genderAny: "Any",
         genderMale: "Male",
         genderFemale: "Female",

@@ -34,9 +34,9 @@
   <title>Интерактивный Квиз | AI Pages</title>
   <style>
     :root {
-      --primary: #6366f1;
-      --primary-dark: #4f46e5;
-      --secondary: #ec4899;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --secondary: #0ea5e9;
       --accent: #06b6d4;
       --bg-dark: #0f172a;
       --bg-light: #1e293b;
@@ -159,80 +159,12 @@
       position: relative;
     }
 
-    /* Animated background */
+    /* Subtle static background */
     .background {
       position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
+      inset: 0;
       z-index: -1;
-      overflow: hidden;
-    }
-
-    .bg-gradient {
-      position: absolute;
-      width: 150%;
-      height: 150%;
-      top: -25%;
-      left: -25%;
-      background:
-        radial-gradient(ellipse at 20% 20%, rgba(99, 102, 241, 0.3) 0%, transparent 50%),
-        radial-gradient(ellipse at 80% 80%, rgba(236, 72, 153, 0.2) 0%, transparent 50%),
-        radial-gradient(ellipse at 50% 50%, rgba(6, 182, 212, 0.15) 0%, transparent 60%);
-      animation: gradient-drift 20s ease-in-out infinite;
-    }
-
-    @keyframes gradient-drift {
-      0%, 100% { transform: translate(0, 0) rotate(0deg); }
-      25% { transform: translate(2%, 2%) rotate(1deg); }
-      50% { transform: translate(-1%, 1%) rotate(-1deg); }
-      75% { transform: translate(1%, -2%) rotate(0.5deg); }
-    }
-
-    .floating-shapes {
-      position: absolute;
-      width: 100%;
-      height: 100%;
-    }
-
-    .shape {
-      position: absolute;
-      border-radius: 50%;
-      opacity: 0.1;
-      animation: float 15s ease-in-out infinite;
-    }
-
-    .shape-1 {
-      width: 300px;
-      height: 300px;
-      background: var(--primary);
-      top: 10%;
-      left: 10%;
-      animation-delay: 0s;
-    }
-
-    .shape-2 {
-      width: 200px;
-      height: 200px;
-      background: var(--secondary);
-      top: 60%;
-      right: 15%;
-      animation-delay: -5s;
-    }
-
-    .shape-3 {
-      width: 150px;
-      height: 150px;
-      background: var(--accent);
-      bottom: 20%;
-      left: 30%;
-      animation-delay: -10s;
-    }
-
-    @keyframes float {
-      0%, 100% { transform: translateY(0) rotate(0deg); }
-      50% { transform: translateY(-30px) rotate(180deg); }
+      background: var(--bg-dark);
     }
 
     /* Progress bar */
@@ -292,59 +224,33 @@
       max-width: 600px;
     }
 
-    .welcome-badge {
-      display: inline-block;
-      padding: 0.5rem 1rem;
-      background: rgba(99, 102, 241, 0.2);
-      border: 1px solid var(--primary);
-      border-radius: 50px;
-      font-size: 0.875rem;
-      color: var(--primary);
-      margin-bottom: 2rem;
-      animation: pulse 2s ease-in-out infinite;
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.8; transform: scale(1.02); }
-    }
-
     .welcome-title {
-      font-size: clamp(2.5rem, 6vw, 4rem);
+      font-size: clamp(2.25rem, 5.5vw, 3.5rem);
       font-weight: 800;
-      line-height: 1.1;
-      margin-bottom: 1.5rem;
-      background: linear-gradient(135deg, var(--text) 0%, var(--primary) 50%, var(--secondary) 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      animation: title-glow 3s ease-in-out infinite;
-    }
-
-    @keyframes title-glow {
-      0%, 100% { filter: brightness(1); }
-      50% { filter: brightness(1.2); }
+      line-height: 1.15;
+      margin-bottom: 1.25rem;
+      color: var(--text);
     }
 
     .welcome-subtitle {
-      font-size: 1.25rem;
+      font-size: 1.15rem;
       color: var(--text-muted);
-      margin-bottom: 3rem;
+      margin-bottom: 2.5rem;
       line-height: 1.6;
     }
 
     .start-btn {
       position: relative;
-      padding: 1rem 3rem;
-      font-size: 1.125rem;
+      padding: 0.9rem 2.5rem;
+      font-size: 1.05rem;
       font-weight: 600;
       color: var(--text);
-      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      background: var(--primary);
       border: none;
-      border-radius: 50px;
+      border-radius: 10px;
       cursor: pointer;
       overflow: hidden;
-      transition: transform 0.3s, box-shadow 0.3s;
+      transition: background-color 0.2s, transform 0.2s;
     }
 
     .start-btn::before {
@@ -691,15 +597,8 @@
 </head>
 <body>
   <div class="app">
-    <!-- Animated Background -->
-    <div class="background">
-      <div class="bg-gradient"></div>
-      <div class="floating-shapes">
-        <div class="shape shape-1"></div>
-        <div class="shape shape-2"></div>
-        <div class="shape shape-3"></div>
-      </div>
-    </div>
+    <!-- Background -->
+    <div class="background"></div>
 
     <!-- Particles -->
     <div class="particles" id="particles"></div>
@@ -718,11 +617,9 @@
     <!-- Welcome Screen -->
     <div class="screen active" id="welcomeScreen">
       <div class="welcome-content">
-        <div class="welcome-badge">Интерактивный опыт</div>
         <h1 class="welcome-title">Узнайте свой технологический профиль</h1>
         <p class="welcome-subtitle">
-          Пройдите короткий квиз и узнайте, какой тип разработчика вам ближе всего.
-          Всего 5 вопросов с кинематографичными переходами.
+          Пройдите короткий тест из 5 вопросов, чтобы определить близкое вам направление в разработке.
         </p>
         <button class="start-btn" id="startBtn">
           Начать квиз
