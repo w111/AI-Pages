@@ -984,7 +984,7 @@
         <span data-i18n="tabRate">Оценить сериалы</span>
       </button>
       <button class="tab-btn" data-tab="recommendations">
-        <i class="fas fa-magic"></i>
+        <i class="fas fa-thumbs-up"></i>
         <span data-i18n="tabRecommendations">Рекомендации</span>
       </button>
       <button class="tab-btn" data-tab="rated">
@@ -1016,11 +1016,11 @@
     <div id="recommendationsTab" class="tab-content" style="display: none;">
       <div class="section-header">
         <h2 class="section-title">
-          <i class="fas fa-wand-magic-sparkles"></i>
+          <i class="fas fa-thumbs-up"></i>
           <span data-i18n="recommendationsTitle">Ваши рекомендации</span>
         </h2>
         <button class="get-recommendations-btn" id="getRecsBtn">
-          <i class="fas fa-sparkles"></i>
+          <i class="fas fa-sync-alt"></i>
           <span data-i18n="getRecommendations">Получить рекомендации</span>
         </button>
       </div>
@@ -1849,7 +1849,7 @@
       if (ratedCount < 5) {
         container.innerHTML = `
           <div class="empty-state">
-            <i class="fas fa-magic"></i>
+            <i class="fas fa-film"></i>
             <h3>${t.emptyRecommendations}</h3>
             <p>${t.emptyRecommendationsHint}</p>
           </div>
