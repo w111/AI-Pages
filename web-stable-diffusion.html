@@ -911,7 +911,7 @@
               </div>
 
               <button type="submit" class="generate-btn" id="generateBtn">
-                <i class="fas fa-magic"></i>
+                <i class="fas fa-paint-brush"></i>
                 Сгенерировать изображение
               </button>
             </div>
@@ -930,9 +930,6 @@
                 <li>Стабильное интернет-соединение для загрузки модели (~1.5GB)</li>
                 <li>Лучшая производительность: Mac M1/M2, RTX 3060+, RTX 4000+</li>
               </ul>
-              <p class="tech-info">
-                <strong>Технология:</strong> Transformers.js + модель Janus-1.3B
-              </p>
             </div>
           </div>
         </div>
@@ -952,7 +949,7 @@
 
             <div class="result-container" id="resultContainer">
               <div class="result-placeholder" id="resultPlaceholder">
-                <i class="fas fa-magic fa-3x"></i>
+                <i class="fas fa-image fa-3x"></i>
                 <p>Здесь появится сгенерированное изображение</p>
                 <small>Настройте параметры слева и нажмите "Сгенерировать"</small>
               </div>
@@ -1862,7 +1859,7 @@
           } finally {
             this.generateBtn.disabled = false;
             this.generateBtn.innerHTML =
-              '<i class="fas fa-magic"></i> Сгенерировать изображение';
+              '<i class="fas fa-paint-brush"></i> Сгенерировать изображение';
             this.progressContainer.style.display = 'none';
           }
         }
@@ -2045,9 +2042,9 @@
           canvas.height = height;
 
           const gradient = ctx.createLinearGradient(0, 0, width, height);
-          gradient.addColorStop(0, '#6366f1');
-          gradient.addColorStop(0.5, '#8b5cf6');
-          gradient.addColorStop(1, '#ec4899');
+          gradient.addColorStop(0, '#0284c7');
+          gradient.addColorStop(0.5, '#0f766e');
+          gradient.addColorStop(1, '#1e293b');
 
           ctx.fillStyle = gradient;
           ctx.fillRect(0, 0, width, height);

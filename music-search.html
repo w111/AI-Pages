@@ -53,8 +53,8 @@
       --text-color: #1a202c;
       --card-bg: #ffffff;
       --border-color: #e2e8f0;
-      --primary-color: #805ad5;
-      --primary-hover: #6b46c1;
+      --primary-color: #0f766e;
+      --primary-hover: #115e59;
       --secondary-color: #718096;
       --input-bg: #ffffff;
       --input-border: #cbd5e0;
@@ -62,8 +62,8 @@
       --warning-color: #d69e2e;
       --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
       --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-      --tag-bg: #e9d8fd;
-      --tag-color: #553c9a;
+      --tag-bg: #ccfbf1;
+      --tag-color: #115e59;
     }
 
     [data-theme="dark"] {
@@ -71,15 +71,15 @@
       --text-color: #e2e8f0;
       --card-bg: #2d3748;
       --border-color: #4a5568;
-      --primary-color: #b794f4;
-      --primary-hover: #9f7aea;
+      --primary-color: #2dd4bf;
+      --primary-hover: #14b8a6;
       --secondary-color: #a0aec0;
       --input-bg: #2d3748;
       --input-border: #4a5568;
       --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
       --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.2);
-      --tag-bg: #44337a;
-      --tag-color: #d6bcfa;
+      --tag-bg: #134e4a;
+      --tag-color: #99f6e4;
     }
 
     * {
@@ -415,7 +415,7 @@
       width: 50px;
       height: 50px;
       border-radius: 8px;
-      background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+      background: var(--primary-color);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -484,7 +484,7 @@
       width: 120px;
       height: 120px;
       border-radius: 12px;
-      background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+      background: var(--primary-color);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1039,7 +1039,7 @@
     }
 
     .genre-tag {
-      background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+      background: var(--primary-color);
       color: white;
       padding: 5px 12px;
       border-radius: 15px;
@@ -1105,7 +1105,7 @@
   <div class="container">
     <header>
       <h1><i class="fas fa-music"></i><span data-i18n="title">Поиск музыки</span></h1>
-      <p class="subtitle" data-i18n="subtitle">Исследуйте музыкальную базу данных MusicBrainz</p>
+      <p class="subtitle" data-i18n="subtitle">Поиск артистов, альбомов, треков и лейблов</p>
     </header>
 
     <!-- Search section -->
@@ -1204,7 +1204,7 @@
     const translations = {
       ru: {
         title: "Поиск музыки",
-        subtitle: "Исследуйте музыкальную базу данных MusicBrainz",
+        subtitle: "Поиск артистов, альбомов, треков и лейблов",
         settings: "Настройки",
         darkTheme: "Темная тема",
         english: "English",
@@ -1273,7 +1273,7 @@
       },
       en: {
         title: "Music Search",
-        subtitle: "Explore the MusicBrainz music database",
+        subtitle: "Search artists, albums, tracks and labels",
         settings: "Settings",
         darkTheme: "Dark theme",
         english: "English",
