@@ -61,8 +61,8 @@
   
   <style>
     :root {
-      --primary-color: #6366f1;
-      --secondary-color: #8b5cf6;
+      --primary-color: #2563eb;
+      --secondary-color: #0284c7;
       --success-color: #10b981;
       --warning-color: #f59e0b;
       --error-color: #ef4444;
@@ -76,8 +76,8 @@
     
     /* Темная тема */
     body.dark-theme {
-      --primary-color: #6366f1;
-      --secondary-color: #8b5cf6;
+      --primary-color: #3b82f6;
+      --secondary-color: #38bdf8;
       --success-color: #10b981;
       --warning-color: #f59e0b;
       --error-color: #ef4444;
@@ -705,9 +705,7 @@
             <i class="fas fa-microphone-slash"></i>
           </div>
           <h2 class="status-title" id="statusTitle">Готов к записи</h2>
-          <p class="status-message" id="statusMessage">
-            Нажмите кнопку ниже, чтобы начать транскрибацию
-          </p>
+          <p class="status-message" id="statusMessage"></p>
 
           <!-- Audio Visualizer -->
           <canvas id="audioVisualizer" style="width: 100%; height: 60px; margin: 15px 0; display: none; border-radius: 8px; background: rgba(0,0,0,0.2);"></canvas>
@@ -1750,7 +1748,7 @@
         this.statusIcon.innerHTML = '<i class="fas fa-microphone-slash"></i>';
         this.statusIcon.classList.remove('recording');
         this.statusTitle.textContent = 'Запись остановлена';
-        this.statusMessage.textContent = 'Нажмите кнопку, чтобы начать новую запись';
+        this.statusMessage.textContent = '';
         this.startBtn.innerHTML = '<i class="fas fa-microphone"></i> Начать запись';
       }
 

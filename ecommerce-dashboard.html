@@ -48,8 +48,8 @@
       --text-color: #1a202c;
       --card-bg: #ffffff;
       --border-color: #e2e8f0;
-      --primary-color: #6366f1;
-      --primary-hover: #4f46e5;
+      --primary-color: #2563eb;
+      --primary-hover: #1d4ed8;
       --secondary-color: #64748b;
       --success-color: #22c55e;
       --danger-color: #ef4444;
@@ -66,8 +66,8 @@
       --text-color: #e2e8f0;
       --card-bg: #1e293b;
       --border-color: #334155;
-      --primary-color: #818cf8;
-      --primary-hover: #a5b4fc;
+      --primary-color: #3b82f6;
+      --primary-hover: #60a5fa;
       --secondary-color: #94a3b8;
       --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3),
                 0 2px 4px -1px rgba(0, 0, 0, 0.2);
@@ -195,7 +195,7 @@
     .filter-group input:focus {
       outline: none;
       border-color: var(--primary-color);
-      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
     }
 
     /* KPI Cards */
@@ -208,30 +208,19 @@
 
     .kpi-card {
       background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
       border-radius: 12px;
       padding: 20px;
       box-shadow: var(--shadow);
-      transition: transform 0.3s ease, box-shadow 0.3s ease;
-      position: relative;
-      overflow: hidden;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
 
-    .kpi-card::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 4px;
-      height: 100%;
+    .kpi-card.revenue {
+      border-color: rgba(37, 99, 235, 0.35);
     }
-
-    .kpi-card.revenue::before { background-color: var(--primary-color); }
-    .kpi-card.orders::before { background-color: var(--success-color); }
-    .kpi-card.avg-check::before { background-color: var(--warning-color); }
-    .kpi-card.conversion::before { background-color: var(--info-color); }
 
     .kpi-card:hover {
-      transform: translateY(-3px);
+      transform: translateY(-2px);
       box-shadow: var(--shadow-lg);
     }
 
@@ -259,7 +248,7 @@
     }
 
     .kpi-card.revenue .kpi-icon {
-      background-color: rgba(99, 102, 241, 0.1);
+      background-color: rgba(37, 99, 235, 0.12);
       color: var(--primary-color);
     }
     .kpi-card.orders .kpi-icon {

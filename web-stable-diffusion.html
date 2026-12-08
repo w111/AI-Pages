@@ -46,12 +46,12 @@
       }
 
       :root {
-        --primary-color: #6366f1;
-        --secondary-color: #8b5cf6;
-        --bg-color: #0f0f23;
-        --card-bg: #1a1a2e;
+        --primary-color: #0284c7;
+        --secondary-color: #0ea5e9;
+        --bg-color: #0f172a;
+        --card-bg: #1e293b;
         --text-color: #e2e8f0;
-        --border-color: #374151;
+        --border-color: #334155;
         --success-color: #10b981;
         --warning-color: #f59e0b;
         --error-color: #ef4444;
@@ -63,7 +63,7 @@
           system-ui,
           -apple-system,
           sans-serif;
-        background: linear-gradient(135deg, var(--bg-color) 0%, #1a1a2e 100%);
+        background: var(--bg-color);
         color: var(--text-color);
         height: 100vh;
         margin: 0;
@@ -734,7 +734,7 @@
           <!-- Заголовок приложения -->
           <div class="app-header-section">
             <div class="app-title">
-              <i class="fas fa-magic"></i>
+              <i class="fas fa-image"></i>
               Web Stable Diffusion
             </div>
             <p class="app-subtitle">Генерация изображений в браузере</p>
@@ -1436,9 +1436,9 @@
                 'Демонстрационный режим без загрузки модели. Показывает примеры интерфейса.',
               size: '0MB',
               vramRequired: '0GB',
-              speed: 'Мгновенная',
+              speed: 'Без задержки',
               quality: 'Демо',
-              features: ['Без загрузки', 'Мгновенный результат', 'Тестирование UI'],
+              features: ['Без загрузки', 'Локальная заглушка', 'Тестирование UI'],
               recommended: false,
             },
           };

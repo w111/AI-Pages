@@ -12,7 +12,7 @@ test('Панель языка доступна последовательной 
   await page.keyboard.press(tab);
   await expect(page.locator('#langEn')).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.locator('.hero-tagline')).toContainText('Turn ideas');
+  await expect(page.locator('.hero-tagline')).toContainText('Self-contained HTML');
 });
 
 for (const theme of ['dark', 'light']) {

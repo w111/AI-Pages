@@ -7,12 +7,12 @@ test('Язык меняет тексты каталога и сохраняет�
   await page.locator('#langEn').click();
   await expect(page.locator('#langEn')).toHaveClass(/active/);
   await expect(page.locator('.hero-tagline')).toHaveText(
-    'Turn ideas into code in minutes, not days'
+    'Self-contained HTML applications in a single file'
   );
   await expect(page.locator('.category-title').first()).toHaveText('Development Tools');
   await expect(page.locator('#searchInput')).toHaveAttribute(
     'placeholder',
-    'Find the right tool in seconds...'
+    'Search by name or technology...'
   );
   await expect(page.locator('.footer-github')).toContainText('Source code on GitHub');
   const snakeCard = page.locator('.tool-card', {
@@ -24,10 +24,10 @@ test('Язык меняет тексты каталога и сохраняет�
   );
   await page.reload();
   await expect(page.locator('#langEn')).toHaveClass(/active/);
-  await expect(page.locator('.hero-tagline')).toContainText('Turn ideas');
+  await expect(page.locator('.hero-tagline')).toContainText('Self-contained HTML');
   await page.locator('#langRu').click();
   await expect(page.locator('.hero-tagline')).toHaveText(
-    'Превратите идеи в код за минуты, а не дни'
+    'Самодостаточные HTML-приложения в одном файле'
   );
   await expect(page.locator('.category-title').first()).toHaveText(
     'Инструменты для разработки'
