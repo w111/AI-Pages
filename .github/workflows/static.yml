@@ -40,6 +40,24 @@ jobs:
         with:
           # Upload entire repository
           path: "."
+      - name: Wait for artifact metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          url="repos/$REPO/actions/runs/$RUN_ID/artifacts?name=github-pages"
+          for i in $(seq 1 10); do
+            count=$(gh api "$url" --jq '.total_count')
+            if [ "${count:-0}" -ge 1 ]; then
+              echo "Artifact github-pages is visible (attempt $i)"
+              exit 0
+            fi
+            echo "Waiting for artifact metadata (attempt $i)..."
+            sleep 3
+          done
+          echo "Artifact github-pages did not appear in API" >&2
+          exit 1
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
