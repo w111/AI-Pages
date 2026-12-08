@@ -38,21 +38,21 @@ API:
     :root {
       --bg-primary: #0a0e1a;
       --bg-secondary: #111827;
-      --bg-card: rgba(17, 24, 39, 0.85);
-      --bg-card-hover: rgba(30, 41, 59, 0.9);
+      --bg-card: #111827;
+      --bg-card-hover: #1e293b;
       --text-primary: #e2e8f0;
       --text-secondary: #94a3b8;
       --text-muted: #64748b;
-      --accent: #7c3aed;
-      --accent-light: #a78bfa;
-      --accent-glow: rgba(124, 58, 237, 0.3);
+      --accent: #0284c7;
+      --accent-light: #38bdf8;
+      --accent-glow: rgba(2, 132, 199, 0.3);
       --sun-color: #fbbf24;
       --sun-glow: rgba(251, 191, 36, 0.4);
       --moon-color: #e2e8f0;
       --moon-shadow: #334155;
       --border-color: rgba(148, 163, 184, 0.15);
-      --chart-line: #7c3aed;
-      --chart-fill: rgba(124, 58, 237, 0.2);
+      --chart-line: #38bdf8;
+      --chart-fill: rgba(56, 189, 248, 0.2);
       --chart-grid: rgba(148, 163, 184, 0.1);
       --good-color: #34d399;
       --warn-color: #fbbf24;
@@ -66,21 +66,21 @@ API:
     [data-theme="light"] {
       --bg-primary: #f0f4ff;
       --bg-secondary: #e2e8f0;
-      --bg-card: rgba(255, 255, 255, 0.9);
-      --bg-card-hover: rgba(241, 245, 249, 0.95);
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
       --text-primary: #1e293b;
       --text-secondary: #475569;
       --text-muted: #94a3b8;
-      --accent: #6d28d9;
-      --accent-light: #8b5cf6;
-      --accent-glow: rgba(109, 40, 217, 0.2);
+      --accent: #0369a1;
+      --accent-light: #0284c7;
+      --accent-glow: rgba(3, 105, 161, 0.2);
       --sun-color: #f59e0b;
       --sun-glow: rgba(245, 158, 11, 0.3);
       --moon-color: #475569;
       --moon-shadow: #cbd5e1;
       --border-color: rgba(148, 163, 184, 0.3);
-      --chart-line: #6d28d9;
-      --chart-fill: rgba(109, 40, 217, 0.15);
+      --chart-line: #0369a1;
+      --chart-fill: rgba(3, 105, 161, 0.15);
       --chart-grid: rgba(148, 163, 184, 0.2);
       --shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
     }
@@ -130,7 +130,6 @@ API:
       align-items: center;
       padding: 12px 24px;
       background: var(--bg-card);
-      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border-color);
     }
 
@@ -244,7 +243,6 @@ API:
       background: var(--bg-card);
       border: 1px solid var(--border-color);
       border-radius: var(--card-radius);
-      backdrop-filter: blur(8px);
       box-shadow: var(--shadow);
     }
 
@@ -329,7 +327,6 @@ API:
       border: 1px solid var(--border-color);
       border-radius: var(--card-radius);
       padding: 24px;
-      backdrop-filter: blur(8px);
       box-shadow: var(--shadow);
       transition: transform 0.2s, box-shadow 0.2s;
     }

@@ -508,7 +508,7 @@
       <span class="status-pill" id="tps" title="Скорость генерации"></span>
       <div class="header-actions">
         <button id="loadBtn" class="primary"><i class="fas fa-download"></i> Загрузить модель (1.84 ГБ)</button>
-        <button id="openDirBtn" title="Открыть локальную папку (File System Access API)">
+        <button id="openDirBtn" title="Открыть локальную папку">
           <i class="fas fa-folder-open"></i> Открыть папку
         </button>
         <a href="index.html" style="align-self: center; color: var(--text-secondary); font-size: 0.85rem">
@@ -1366,7 +1366,7 @@
 
       if (!window.showDirectoryPicker) {
         els.openDirBtn.disabled = true;
-        els.openDirBtn.title = "File System Access API недоступен в этом браузере";
+        els.openDirBtn.title = "Выбор локальной папки недоступен в этом браузере";
       }
       els.openDirBtn.onclick = async () => {
         try {

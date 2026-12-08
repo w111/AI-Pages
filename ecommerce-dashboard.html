@@ -468,11 +468,11 @@
       font-weight: 500;
     }
 
-    .badge.electronics { background-color: rgba(99, 102, 241, 0.1); color: #6366f1; }
+    .badge.electronics { background-color: rgba(37, 99, 235, 0.1); color: #2563eb; }
     .badge.clothing { background-color: rgba(236, 72, 153, 0.1); color: #ec4899; }
     .badge.home { background-color: rgba(34, 197, 94, 0.1); color: #22c55e; }
     .badge.sports { background-color: rgba(245, 158, 11, 0.1); color: #f59e0b; }
-    .badge.beauty { background-color: rgba(168, 85, 247, 0.1); color: #a855f7; }
+    .badge.beauty { background-color: rgba(13, 148, 136, 0.1); color: #0d9488; }
 
     .trend {
       display: flex;
@@ -800,20 +800,20 @@
 
       // Этапы воронки: значения считаются из отфильтрованных дней (поле key записи дня)
       funnelStages: [
-        { stage: "Посетители", key: "visitors", color: "#6366f1" },
-        { stage: "Просмотр товара", key: "views", color: "#8b5cf6" },
-        { stage: "Добавление в корзину", key: "carts", color: "#a855f7" },
-        { stage: "Оформление заказа", key: "checkouts", color: "#d946ef" },
-        { stage: "Покупка", key: "orders", color: "#ec4899" }
+        { stage: "Посетители", key: "visitors", color: "#2563eb" },
+        { stage: "Просмотр товара", key: "views", color: "#0284c7" },
+        { stage: "Добавление в корзину", key: "carts", color: "#0d9488" },
+        { stage: "Оформление заказа", key: "checkouts", color: "#10b981" },
+        { stage: "Покупка", key: "orders", color: "#f59e0b" }
       ],
 
       // Категории: выручка считается из отфильтрованных дней
       categories: [
-        { id: "electronics", name: "Электроника", color: "#6366f1" },
+        { id: "electronics", name: "Электроника", color: "#2563eb" },
         { id: "clothing", name: "Одежда", color: "#ec4899" },
         { id: "home", name: "Дом и сад", color: "#22c55e" },
         { id: "sports", name: "Спорт", color: "#f59e0b" },
-        { id: "beauty", name: "Красота", color: "#a855f7" }
+        { id: "beauty", name: "Красота", color: "#0d9488" }
       ]
     };
 
@@ -1156,8 +1156,8 @@
             {
               label: "Выручка",
               data: revenues,
-              borderColor: "#6366f1",
-              backgroundColor: currentChartType === "line" ? gradient : "#6366f1",
+              borderColor: "#2563eb",
+              backgroundColor: currentChartType === "line" ? gradient : "#2563eb",
               fill: currentChartType === "line",
               tension: 0.4,
               pointRadius: currentChartType === "line" ? 0 : undefined,
@@ -1258,7 +1258,7 @@
         topProductsChart.destroy();
       }
 
-      const colors = ["#6366f1", "#8b5cf6", "#a855f7", "#d946ef", "#ec4899"];
+      const colors = ["#2563eb", "#0284c7", "#0d9488", "#10b981", "#f59e0b"];
 
       topProductsChart = new Chart(ctx, {
         type: "bar",
@@ -1557,11 +1557,11 @@
       const tbody = document.getElementById("ordersTableBody");
 
       const categoryIcons = {
-        electronics: { icon: "fa-laptop", color: "#6366f1", bg: "rgba(99, 102, 241, 0.1)" },
+        electronics: { icon: "fa-laptop", color: "#2563eb", bg: "rgba(37, 99, 235, 0.1)" },
         clothing: { icon: "fa-tshirt", color: "#ec4899", bg: "rgba(236, 72, 153, 0.1)" },
         home: { icon: "fa-couch", color: "#22c55e", bg: "rgba(34, 197, 94, 0.1)" },
         sports: { icon: "fa-dumbbell", color: "#f59e0b", bg: "rgba(245, 158, 11, 0.1)" },
-        beauty: { icon: "fa-spa", color: "#a855f7", bg: "rgba(168, 85, 247, 0.1)" }
+        beauty: { icon: "fa-spa", color: "#0d9488", bg: "rgba(13, 148, 136, 0.1)" }
       };
 
       const categoryNames = {
