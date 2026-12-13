@@ -1,33 +1,26 @@
 import { test, expect } from '@playwright/test';
 
-test('Поиск по названию карточки', async ({ page, baseURL }) => {
-  await page.goto(`${baseURL}/index.html`);
-  await page.fill('#searchInput', 'Арканоид');
-  await expect(page.locator('.tool-card:visible')).toHaveCount(1);
-  await expect(page.locator('.tool-card:visible')).toContainText('Арканоид');
+test('Название, технология, категория и сброс', async ({ page }) => {
+  await page.goto('/experiments.html');
+  const input = page.locator('#searchInput');
+  const rows = page.locator('li:visible');
+  await input.fill('Арканоид');
+  await expect(rows).toHaveCount(1);
+  await input.fill('three.JS');
+  await expect(rows).toHaveCount(2);
+  await page.locator('#category').selectOption('games');
+  await expect(page.locator('#noResults')).toBeVisible();
+  await page.locator('#reset').click();
+  await expect(rows).toHaveCount(42);
+  await expect(input).toBeFocused();
 });
 
-test('Поиск по тегу технологии', async ({ page, baseURL }) => {
-  await page.goto(`${baseURL}/index.html`);
-  await page.fill('#searchInput', 'Three.js');
-  await expect(page.locator('.tool-card:visible')).toHaveCount(3); // 3D Balls, MP3 Visualizer и Radio Globe
-});
-
-test('Очистка поиска возвращает все карточки', async ({ page, baseURL }) => {
-  await page.goto(`${baseURL}/index.html`);
-  await page.fill('#searchInput', 'Арканоид');
-  await expect(page.locator('.tool-card:visible')).toHaveCount(1);
-  await page.fill('#searchInput', '');
-  const count = await page.locator('.tool-card:visible').count();
-  expect(count).toBeGreaterThan(5);
-});
-
-test('Поиск по несуществующему запросу скрывает все карточки и категории', async ({
-  page,
-  baseURL,
-}) => {
-  await page.goto(`${baseURL}/index.html`);
-  await page.fill('#searchInput', 'qwertyuiopasdfgh');
-  await expect(page.locator('.tool-card:visible')).toHaveCount(0);
-  await expect(page.locator('.category-section:visible')).toHaveCount(0);
+test('При отказе главной поиск остаётся доступным', async ({ page }) => {
+  await page.route('**/index.html', route => route.abort());
+  await page.goto('/experiments.html?scope=all&q=Арканоид');
+  await expect(page.locator('#warning')).toBeVisible();
+  await expect(page.locator('li:visible a')).toHaveAttribute(
+    'href',
+    'arcanoid_o3.html'
+  );
 });

@@ -1,134 +1,45 @@
 <!doctype html>
+<!-- AI Pages. Предложить возврат из ошибочной ссылки без таймера и потери истории. -->
 <html lang="ru">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>404 - Страница не найдена | AI Pages</title>
-    <style>
-      * {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Страница не найдена · AI Pages</title>
+  <style>
+    body {margin:0 auto;max-width:920px;padding:14vh 6vw;font:18px/1.5 Arial,sans-serif;background:#f9f8f3;color:#21231f}
+    h1 {font-size:clamp(32px,6vw,76px);line-height:1.05;letter-spacing:-.045em}
+    a {display:inline-block;color:inherit;padding:12px 0;margin-right:24px;text-underline-offset:5px}
+    b {color:#bb3819}
+    [data-theme=dark] body {background:#181a19;color:#f5f4ec}
+    [data-theme=dark] b {color:#ff987b}
+  </style>
+</head>
+<body>
+  <main>
+    <b>AI Pages / 404</b>
+    <h1>Страница не найдена</h1>
+    <a href="/AI-Pages/">Избранное</a>
+    <a href="/AI-Pages/experiments.html?scope=all#searchInput">Найти проект</a>
+  </main>
+  <script>
+    const root = document.documentElement;
+    const [home, search] = document.links;
+    if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+      home.href = '/';
+      search.href = '/experiments.html?scope=all#searchInput';
+    }
+    root.dataset.theme = matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
+    try {
+      root.dataset.theme = localStorage.theme || root.dataset.theme;
+      if (localStorage.lang === 'en') {
+        root.lang = 'en';
+        document.title = 'Page not found · AI Pages';
+        document.querySelector('h1').textContent = 'Page not found';
+        home.textContent = 'Selected work';
+        search.textContent = 'Find a project';
       }
-
-      body {
-        font-family:
-          -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
-          Arial, sans-serif;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        min-height: 100vh;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        text-align: center;
-      }
-
-      .container {
-        max-width: 600px;
-        padding: 2rem;
-      }
-
-      .error-code {
-        font-size: 8rem;
-        font-weight: bold;
-        margin-bottom: 1rem;
-        opacity: 0.8;
-      }
-
-      h1 {
-        font-size: 2.5rem;
-        margin-bottom: 1rem;
-      }
-
-      p {
-        font-size: 1.2rem;
-        margin-bottom: 2rem;
-        opacity: 0.9;
-      }
-
-      .home-button {
-        display: inline-block;
-        background: rgba(255, 255, 255, 0.2);
-        color: white;
-        text-decoration: none;
-        padding: 1rem 2rem;
-        border-radius: 8px;
-        border: 2px solid rgba(255, 255, 255, 0.3);
-        font-size: 1.1rem;
-        transition: all 0.3s ease;
-        backdrop-filter: blur(10px);
-      }
-
-      .home-button:hover {
-        background: rgba(255, 255, 255, 0.3);
-        border-color: rgba(255, 255, 255, 0.5);
-        transform: translateY(-2px);
-      }
-
-      .countdown {
-        margin-top: 2rem;
-        font-size: 0.9rem;
-        opacity: 0.7;
-      }
-
-      @media (max-width: 768px) {
-        .error-code {
-          font-size: 6rem;
-        }
-
-        h1 {
-          font-size: 2rem;
-        }
-
-        p {
-          font-size: 1rem;
-        }
-      }
-    </style>
-  </head>
-  <body>
-    <div class="container">
-      <div class="error-code">404</div>
-      <h1>Страница не найдена</h1>
-      <p>Извините, запрашиваемая страница не существует или была перемещена.</p>
-      <a href="/" class="home-button" id="homeButton"> 🏠 Вернуться на главную </a>
-      <div class="countdown" id="countdown">
-        Автоматический переход через <span id="timer">5</span> секунд...
-      </div>
-    </div>
-
-    <script>
-      // Автоматический редирект через 5 секунд
-      let countdown = 5;
-      const timerElement = document.getElementById('timer');
-      const countdownElement = document.getElementById('countdown');
-
-      const timer = setInterval(() => {
-        countdown--;
-        timerElement.textContent = countdown;
-
-        if (countdown === 0) {
-          clearInterval(timer);
-          window.location.href = '/';
-        }
-      }, 1000);
-
-      // Отмена автоматического редиректа при взаимодействии
-      document.getElementById('homeButton').addEventListener('click', () => {
-        clearInterval(timer);
-        countdownElement.style.display = 'none';
-      });
-
-      // Отмена при любом движении мыши
-      document.addEventListener(
-        'mousemove',
-        () => {
-          clearInterval(timer);
-          countdownElement.style.display = 'none';
-        },
-        { once: true }
-      );
-    </script>
-  </body>
+    } catch { /* Сохраняем системную тему. */ }
+  </script>
+</body>
 </html>

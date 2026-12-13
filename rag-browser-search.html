@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RAG Browser Search - Поиск по своим файлам</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <title>Поиск по документам · AI Pages</title>
+
 
   <!--
   Техническое задание:
   - RAG-поиск по локальным файлам (PDF, Markdown, TXT)
   - Эмбеддинги через Transformers.js (all-MiniLM-L6-v2)
   - Векторный индекс в IndexedDB
-  - WebGPU/WebNN для ускорения инференса
+  - Поиск по тексту и опциональные эмбеддинги WASM
   - Полностью клиентская реализация без серверов
   - Ответы с цитатами из исходных документов
 
@@ -20,565 +20,152 @@
   -->
 
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
+    * {box-sizing:border-box}
+    body {margin:0;background:#f9f8f3;color:#22251f;font:16px/1.5 system-ui;--line:#cbd0c6;--panel:white;--link:#22577c}
+    body.dark {background:#181a19;color:#f6f6ef;--line:#515954;--panel:#242824;--link:#9dd1f5;color-scheme:dark}
+    a,button,input {font:inherit;color:inherit}
+    nav,.file-item,.input-wrapper,.model-status {display:flex;gap:12px;align-items:center}
+    nav {padding:8px 20px;border-bottom:1px solid var(--line)}
+    a {text-decoration:none;margin-right:auto}
+    button {cursor:pointer;border:0;background:none;padding:9px 12px}
+    button:disabled {opacity:.6;cursor:wait}
+    .main-container {display:grid;grid-template-columns:minmax(270px,30%) 1fr;max-width:1200px;margin:auto}
+    .sidebar,.content {min-width:0;padding:32px;overflow-wrap:anywhere}
+    .sidebar {border-right:1px solid var(--line);min-height:calc(100dvh - 60px)}
+    h1 {font-size:28px;line-height:1.15;margin:0;letter-spacing:-.04em}
+    .upload-zone {width:100%;border:1px dashed var(--link);color:var(--link);padding:22px;background:var(--panel)}
+    .file-item {justify-content:space-between;border-bottom:1px solid var(--line)}
+    #sample {color:var(--link);text-decoration:underline;text-underline-offset:3px;text-align:left;padding-left:0}
+    mark {background:#fadd76;color:#1c211d}
+    .clear-btn {text-decoration:underline;font-size:14px;padding-left:0}
+    .model-status {flex-wrap:wrap;font-size:14px}
+    #status {color:var(--link)}
+    .input-wrapper {margin:20px 0;gap:8px}
+    #queryInput {min-width:0;flex:1;padding:11px;border:1px solid var(--line);border-radius:5px}
+    #searchBtn {background:#205880;color:white;border-radius:5px;padding:12px 18px}
+    .citation {background:var(--panel);border-left:3px solid var(--link);padding:20px;margin:12px 0}
+    .citation button,dialog button {color:var(--link);text-decoration:underline}
+    dialog {max-width:min(660px,95vw);max-height:80dvh;border:1px solid var(--line);padding:24px;color:inherit;background:var(--panel)}
+    dialog::backdrop {background:#10171880}
+    dialog form {float:right}
+    @media(max-width:760px){
+      .main-container {display:block}
+      .sidebar,.content {min-height:0;border:0;padding:16px}
+      .upload-zone {padding:12px}
+      .files-list {max-height:22vh;overflow:auto}
     }
 
-    :root {
-      --primary-color: #8b5cf6;
-      --secondary-color: #a78bfa;
-      --bg-color: #0f0a19;
-      --card-bg: #1a1425;
-      --chat-bg: #231d30;
-      --text-color: #ffffff;
-      --text-secondary: #a0aec0;
-      --border-color: #3d3654;
-      --success-color: #10b981;
-      --warning-color: #f59e0b;
-      --error-color: #ef4444;
-      --quote-bg: #2d2640;
+    /* Одинаковые размеры, фокус и состояние переключателей мастерской. */
+    #theme, #lang {
+      box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center;
+      width:42px; height:42px; min-width:42px; padding:0; margin:0;
+      background:transparent; color:inherit; border:1px solid transparent;
+      border-radius:7px; font:600 14px/1 system-ui,sans-serif; cursor:pointer;
     }
-
-    body {
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-      background: linear-gradient(135deg, var(--bg-color) 0%, #1a0a2e 100%);
-      color: var(--text-color);
-      min-height: 100vh;
-      margin: 0;
+    #theme {font:22px/1 Arial,sans-serif}
+    #theme:hover, #lang:hover {background:transparent; color:inherit; border-color:currentColor; transform:none}
+    #theme:focus-visible, #lang:focus-visible, a[href="index.html"]:focus-visible {
+      outline:2px solid currentColor;outline-offset:1px;
     }
-
-    .main-container {
-      display: flex;
-      height: 100vh;
-      overflow: hidden;
+    @media (prefers-reduced-motion:reduce) {
+      #theme, #lang, a[href="index.html"] {transition:none}
     }
-
-    /* Sidebar */
-    .sidebar {
-      width: 300px;
-      background: #151020;
-      border-right: 1px solid var(--border-color);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    .sidebar-header {
-      background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
-      padding: 20px;
-      text-align: center;
-    }
-
-    .sidebar-header h1 {
-      font-size: 1.3rem;
-      margin-bottom: 5px;
-    }
-
-    .sidebar-header p {
-      font-size: 0.85rem;
-      opacity: 0.9;
-    }
-
-    .upload-zone {
-      margin: 15px;
-      padding: 30px 20px;
-      border: 2px dashed var(--border-color);
-      border-radius: 12px;
-      text-align: center;
-      cursor: pointer;
-      transition: all 0.3s ease;
-      background: var(--card-bg);
-    }
-
-    .upload-zone:hover,
-    .upload-zone.dragover {
-      border-color: var(--primary-color);
-      background: rgba(139, 92, 246, 0.1);
-    }
-
-    .upload-zone i {
-      font-size: 2.5rem;
-      color: var(--primary-color);
-      margin-bottom: 10px;
-    }
-
-    .upload-zone p {
-      color: var(--text-secondary);
-      font-size: 0.9rem;
-    }
-
-    .upload-zone .formats {
-      font-size: 0.8rem;
-      margin-top: 8px;
-      color: var(--text-secondary);
-      opacity: 0.7;
-    }
-
-    .files-list {
-      flex: 1;
-      overflow-y: auto;
-      padding: 0 15px;
-    }
-
-    .files-list h3 {
-      font-size: 0.9rem;
-      color: var(--text-secondary);
-      margin-bottom: 10px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .file-item {
-      background: var(--card-bg);
-      border-radius: 8px;
-      padding: 12px;
-      margin-bottom: 8px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      transition: background 0.2s;
-    }
-
-    .file-item:hover {
-      background: var(--chat-bg);
-    }
-
-    .file-item .icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1rem;
-    }
-
-    .file-item .icon.pdf { background: #dc2626; }
-    .file-item .icon.md { background: #2563eb; }
-    .file-item .icon.txt { background: #059669; }
-
-    .file-item .info {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .file-item .name {
-      font-size: 0.9rem;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .file-item .meta {
-      font-size: 0.75rem;
-      color: var(--text-secondary);
-    }
-
-    .file-item .status {
-      font-size: 0.8rem;
-    }
-
-    .file-item .status.indexed { color: var(--success-color); }
-    .file-item .status.processing { color: var(--warning-color); }
-    .file-item .status.error { color: var(--error-color); }
-
-    .file-item .delete-btn {
-      background: none;
-      border: none;
-      color: var(--text-secondary);
-      cursor: pointer;
-      padding: 5px;
-      opacity: 0;
-      transition: opacity 0.2s;
-    }
-
-    .file-item:hover .delete-btn {
-      opacity: 1;
-    }
-
-    .file-item .delete-btn:hover {
-      color: var(--error-color);
-    }
-
-    .sidebar-footer {
-      padding: 15px;
-      border-top: 1px solid var(--border-color);
-    }
-
-    .clear-btn {
-      width: 100%;
-      padding: 10px;
-      background: transparent;
-      border: 1px solid var(--border-color);
-      color: var(--text-secondary);
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 0.9rem;
-      transition: all 0.2s;
-    }
-
-    .clear-btn:hover {
-      border-color: var(--error-color);
-      color: var(--error-color);
-    }
-
-    /* Main Content */
-    .content {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    .model-status {
-      padding: 12px 20px;
-      background: var(--card-bg);
-      border-bottom: 1px solid var(--border-color);
-      display: flex;
-      align-items: center;
-      gap: 15px;
-    }
-
-    .model-status .indicator {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--warning-color);
-    }
-
-    .model-status .indicator.ready { background: var(--success-color); }
-    .model-status .indicator.loading {
-      background: var(--warning-color);
-      animation: pulse 1s infinite;
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.5; }
-    }
-
-    .model-status .text {
-      font-size: 0.9rem;
-      color: var(--text-secondary);
-    }
-
-    .model-status .progress {
-      flex: 1;
-      max-width: 200px;
-      height: 4px;
-      background: var(--border-color);
-      border-radius: 2px;
-      overflow: hidden;
-    }
-
-    .model-status .progress-bar {
-      height: 100%;
-      background: var(--primary-color);
-      transition: width 0.3s;
-    }
-
-    /* Chat Area */
-    .chat-container {
-      flex: 1;
-      overflow-y: auto;
-      padding: 20px;
-    }
-
-    .empty-state {
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      color: var(--text-secondary);
-    }
-
-    .empty-state i {
-      font-size: 4rem;
-      color: var(--primary-color);
-      margin-bottom: 20px;
-      opacity: 0.5;
-    }
-
-    .empty-state h2 {
-      font-size: 1.5rem;
-      margin-bottom: 10px;
-      color: var(--text-color);
-    }
-
-    .empty-state p {
-      max-width: 400px;
-      line-height: 1.6;
-    }
-
-    .message {
-      max-width: 800px;
-      margin: 0 auto 20px;
-      animation: fadeIn 0.3s ease;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .message.user {
-      background: linear-gradient(135deg, var(--primary-color), #6d28d9);
-      padding: 15px 20px;
-      border-radius: 18px 18px 4px 18px;
-      margin-left: auto;
-      max-width: 70%;
-    }
-
-    .message.assistant {
-      background: var(--card-bg);
-      padding: 20px;
-      border-radius: 4px 18px 18px 18px;
-      border: 1px solid var(--border-color);
-    }
-
-    .message.assistant .sources {
-      margin-top: 15px;
-      padding-top: 15px;
-      border-top: 1px solid var(--border-color);
-    }
-
-    .message.assistant .sources h4 {
-      font-size: 0.85rem;
-      color: var(--text-secondary);
-      margin-bottom: 10px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .citation {
-      background: var(--quote-bg);
-      border-left: 3px solid var(--primary-color);
-      padding: 12px 15px;
-      margin-bottom: 10px;
-      border-radius: 0 8px 8px 0;
-      font-size: 0.9rem;
-      line-height: 1.5;
-    }
-
-    .citation .source-info {
-      font-size: 0.8rem;
-      color: var(--text-secondary);
-      margin-top: 8px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .citation .score {
-      background: var(--primary-color);
-      color: white;
-      padding: 2px 8px;
-      border-radius: 10px;
-      font-size: 0.75rem;
-    }
-
-    /* Input Area */
-    .input-area {
-      padding: 20px;
-      background: var(--card-bg);
-      border-top: 1px solid var(--border-color);
-    }
-
-    .input-wrapper {
-      max-width: 800px;
-      margin: 0 auto;
-      display: flex;
-      gap: 12px;
-    }
-
-    .input-wrapper input {
-      flex: 1;
-      padding: 15px 20px;
-      background: var(--bg-color);
-      border: 1px solid var(--border-color);
-      border-radius: 12px;
-      color: var(--text-color);
-      font-size: 1rem;
-      outline: none;
-      transition: border-color 0.2s;
-    }
-
-    .input-wrapper input:focus {
-      border-color: var(--primary-color);
-    }
-
-    .input-wrapper input::placeholder {
-      color: var(--text-secondary);
-    }
-
-    .input-wrapper button {
-      padding: 15px 25px;
-      background: linear-gradient(135deg, var(--primary-color), #6d28d9);
-      border: none;
-      border-radius: 12px;
-      color: white;
-      cursor: pointer;
-      font-size: 1rem;
-      transition: transform 0.2s, opacity 0.2s;
-    }
-
-    .input-wrapper button:hover {
-      transform: scale(1.02);
-    }
-
-    .input-wrapper button:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-      transform: none;
-    }
-
-    /* Loading indicator */
-    .loading-dots {
-      display: inline-flex;
-      gap: 4px;
-    }
-
-    .loading-dots span {
-      width: 8px;
-      height: 8px;
-      background: var(--primary-color);
-      border-radius: 50%;
-      animation: bounce 1.4s infinite ease-in-out;
-    }
-
-    .loading-dots span:nth-child(1) { animation-delay: -0.32s; }
-    .loading-dots span:nth-child(2) { animation-delay: -0.16s; }
-
-    @keyframes bounce {
-      0%, 80%, 100% { transform: scale(0); }
-      40% { transform: scale(1); }
-    }
-
-    /* Mobile responsive */
-    @media (max-width: 768px) {
-      .main-container {
-        flex-direction: column;
-      }
-
-      .sidebar {
-        width: 100%;
-        height: auto;
-        max-height: 40vh;
-        border-right: none;
-        border-bottom: 1px solid var(--border-color);
-      }
-
-      .message.user {
-        max-width: 90%;
-      }
-    }
-
-    /* WebGPU/WebNN badge */
-    .tech-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 10px;
-      background: rgba(139, 92, 246, 0.2);
-      border-radius: 20px;
-      font-size: 0.75rem;
-      color: var(--secondary-color);
-      margin-left: auto;
-    }
-
-    .tech-badge.webgpu { background: rgba(16, 185, 129, 0.2); color: #10b981; }
-    .tech-badge.wasm { background: rgba(245, 158, 11, 0.2); color: #f59e0b; }
   </style>
 </head>
 <body>
+  <nav><a href="index.html">← AI Pages</a><button id="theme" aria-label="Тёмная тема">◐</button><button id="lang">EN</button></nav>
   <div class="main-container">
-    <!-- Sidebar -->
     <aside class="sidebar">
-      <div class="sidebar-header">
-        <h1><i class="fas fa-search-plus"></i> RAG Search</h1>
-        <p>Поиск по своим файлам с ИИ</p>
+      <div class="sidebar-header"><h1 data-en="Document search">Поиск по документам</h1>
+        <p data-en="Text and index stay in this browser.">Текст и индекс хранятся в этом браузере.</p>
       </div>
-
-      <div class="upload-zone" id="uploadZone">
-        <i class="fas fa-cloud-upload-alt"></i>
-        <p>Перетащите файлы сюда</p>
-        <p class="formats">PDF, Markdown, TXT</p>
-        <input type="file" id="fileInput" hidden multiple accept=".pdf,.md,.txt,.markdown">
-      </div>
-
-      <div class="files-list">
-        <h3><i class="fas fa-folder-open"></i> Загруженные файлы</h3>
-        <div id="filesList"></div>
-      </div>
-
-      <div class="sidebar-footer">
-        <button class="clear-btn" id="clearBtn">
-          <i class="fas fa-trash-alt"></i> Очистить все данные
-        </button>
-      </div>
+      <button class="upload-zone" id="uploadZone"><strong data-en="Choose or drop files">Выберите или перетащите файлы</strong><br>PDF · Markdown · TXT</button>
+      <input type="file" id="fileInput" hidden multiple accept=".pdf,.md,.txt,.markdown">
+      <button id="sample" data-en="Try a two-page example">Попробовать на примере из двух страниц</button>
+      <div class="files-list" id="filesList"></div>
+      <div class="sidebar-footer"><button class="clear-btn" id="clearBtn" data-en="Clear documents and index">Удалить документы и индекс</button></div>
     </aside>
-
-    <!-- Main Content -->
     <main class="content">
       <div class="model-status">
-        <div class="indicator" id="modelIndicator"></div>
-        <span class="text" id="modelStatus">Загрузка модели эмбеддингов...</span>
-        <div class="progress" id="progressContainer">
-          <div class="progress-bar" id="progressBar" style="width: 0%"></div>
-        </div>
-        <span class="tech-badge" id="techBadge">
-          <i class="fas fa-microchip"></i>
-          <span id="techType">Определение...</span>
-        </span>
+        <label><input type="checkbox" id="semantic"> <span data-en="Semantic search · MiniLM / WASM">Поиск по смыслу · MiniLM / WASM</span></label>
+        <span id="status" role="status"></span>
       </div>
-
-      <div class="chat-container" id="chatContainer">
-        <div class="empty-state" id="emptyState">
-          <i class="fas fa-comments"></i>
-          <h2>Спросите у своих файлов</h2>
-          <p>Загрузите документы и задавайте вопросы. ИИ найдет релевантные фрагменты и покажет цитаты из источников.</p>
-        </div>
-      </div>
-
-      <div class="input-area">
+      <form class="input-area" id="form">
         <div class="input-wrapper">
-          <input
-            type="text"
-            id="queryInput"
-            placeholder="Задайте вопрос по вашим документам..."
-            disabled
-          >
-          <button id="searchBtn" disabled>
-            <i class="fas fa-paper-plane"></i>
-          </button>
+          <input type="search" id="queryInput" required>
+          <button id="searchBtn" data-en="Find">Найти</button>
         </div>
-      </div>
+      </form>
+      <div class="chat-container" id="results" aria-live="polite"></div>
+      <dialog id="reader"><form method="dialog"><button data-en="Close">Закрыть</button></form><h2></h2><p></p></dialog>
     </main>
   </div>
-
-  <!-- Transformers.js for embeddings -->
   <script type="module">
-    import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2';
-
-    // Отключаем локальные модели, используем только CDN
-    env.allowLocalModels = false;
-    env.useBrowserCache = true;
-
-    // === Глобальное состояние ===
-    const state = {
-      embedder: null,
-      modelReady: false,
-      files: [],
-      chunks: [],
-      isProcessing: false,
-      backend: 'wasm'
+    const byId = id => document.getElementById(id);
+    const state = {files:[], chunks:[], embedder:null};
+    const semantic = byId('semantic');
+    const results = byId('results');
+    const status = byId('status');
+    const query = byId('queryInput');
+    let lastSearch = null;
+    let demoActive = false;
+    let en = false;
+    let busy = true;
+    const updates = typeof BroadcastChannel === 'function' ? new BroadcastChannel('rag-index') : null;
+    let revision = 0;
+    if (updates) updates.onmessage = async () => {
+      if (!db) return;
+      revision++;
+      byId('reader').close();
+      state.files = await getAllFromStore('files');
+      state.chunks = await getAllFromStore('chunks');
+      render();
     };
+    const t = (ru,eng) => en ? eng : ru;
+    /** @function settings @description Восстанавливает язык и тему. @returns {void} */
+    function settings() {
+      let dark = matchMedia('(prefers-color-scheme: dark)').matches;
+      try {
+        dark = localStorage.theme ? localStorage.theme === 'dark' : dark;
+        en = localStorage.lang === 'en';
+      } catch { /* Настройки вкладки. */ }
+      apply(dark);
+    }
+    /** @function apply @description Синхронизирует подписи. @param {boolean} dark Тема. @returns {void} */
+    function apply(dark) {
+      document.body.classList.toggle('dark', dark);
+      document.documentElement.lang = en ? 'en' : 'ru';
+      byId('lang').textContent = en ? 'RU' : 'EN';
+      byId('lang').ariaLabel = t('Переключить на английский','Switch to Russian');
+      byId('theme').ariaLabel = t('Тёмная тема','Dark theme');
+      byId('theme').setAttribute('aria-pressed',dark);
+      for (const el of document.querySelectorAll('[data-en]')) {
+        el.dataset.ru ||= el.textContent;
+        el.textContent = t(el.dataset.ru,el.dataset.en);
+      }
+      document.title = document.querySelector('h1').textContent + ' · AI Pages';
+      query.placeholder = query.ariaLabel = t('Слово или фраза','Word or phrase');
+      if (!busy) {
+        if (lastSearch) {
+          for (const item of document.querySelectorAll('.file-item')) {
+            item.querySelector('button').ariaLabel = t('Удалить ','Remove ') + item.querySelector('span').textContent;
+          }
+          showMatches(lastSearch);
+        } else render();
+      }
+    }
+    byId('lang').onclick = () => {
+      en = !en;
+      try { localStorage.lang = en ? 'en' : 'ru'; } catch { /* До перезагрузки. */ }
+      apply(document.body.classList.contains('dark'));
+    };
+    byId('theme').onclick = () => {
+      const dark = !document.body.classList.contains('dark');
+      try { localStorage.theme = dark ? 'dark' : 'light'; } catch { /* До перезагрузки. */ }
+      apply(dark);
+    };
+    window.addEventListener('storage', e => { if (['lang','theme'].includes(e.key)) settings(); });
+    settings();
 
     // === IndexedDB ===
     const DB_NAME = 'rag-browser-search';
@@ -617,24 +204,7 @@
       });
     }
 
-    /**
-     * @function saveToStore
-     * @description Сохраняет данные в IndexedDB
-     */
-    async function saveToStore(storeName, data) {
-      return new Promise((resolve, reject) => {
-        const transaction = db.transaction(storeName, 'readwrite');
-        const store = transaction.objectStore(storeName);
-        const request = store.put(data);
-        request.onsuccess = () => resolve();
-        request.onerror = () => reject(request.error);
-      });
-    }
-
-    /**
-     * @function getAllFromStore
-     * @description Получает все записи из хранилища
-     */
+    /** @function getAllFromStore @description Считывает записи. @param {string} storeName Хранилище. @returns {Promise<Array>} */
     async function getAllFromStore(storeName) {
       return new Promise((resolve, reject) => {
         const transaction = db.transaction(storeName, 'readonly');
@@ -645,92 +215,16 @@
       });
     }
 
-    /**
-     * @function deleteFromStore
-     * @description Удаляет запись из хранилища
-     */
-    async function deleteFromStore(storeName, key) {
-      return new Promise((resolve, reject) => {
-        const transaction = db.transaction(storeName, 'readwrite');
-        const store = transaction.objectStore(storeName);
-        const request = store.delete(key);
-        request.onsuccess = () => resolve();
-        request.onerror = () => reject(request.error);
+    /** @function commit @description Обновляет файлы и индекс одной транзакцией. @param {Function} write Изменения. @returns {Promise<void>} */
+    function commit(write) {
+      return new Promise((resolve,reject) => {
+        const tx = db.transaction(['files','chunks'],'readwrite');
+        tx.oncomplete = resolve;
+        tx.onabort = () => reject(tx.error);
+        try { write(tx.objectStore('files'),tx.objectStore('chunks')); }
+        catch (error) { tx.abort(); reject(error); }
       });
     }
-
-    /**
-     * @function clearStore
-     * @description Очищает хранилище
-     */
-    async function clearStore(storeName) {
-      return new Promise((resolve, reject) => {
-        const transaction = db.transaction(storeName, 'readwrite');
-        const store = transaction.objectStore(storeName);
-        const request = store.clear();
-        request.onsuccess = () => resolve();
-        request.onerror = () => reject(request.error);
-      });
-    }
-
-    // === Инициализация модели ===
-    async function initEmbedder() {
-      const indicator = document.getElementById('modelIndicator');
-      const statusText = document.getElementById('modelStatus');
-      const progressBar = document.getElementById('progressBar');
-      const techBadge = document.getElementById('techBadge');
-      const techType = document.getElementById('techType');
-
-      indicator.classList.add('loading');
-
-      try {
-        // Определяем доступный backend
-        if (navigator.gpu) {
-          state.backend = 'webgpu';
-          techType.textContent = 'WebGPU';
-          techBadge.classList.add('webgpu');
-        } else {
-          state.backend = 'wasm';
-          techType.textContent = 'WASM';
-          techBadge.classList.add('wasm');
-        }
-
-        statusText.textContent = 'Загрузка модели эмбеддингов...';
-
-        // Создаем пайплайн для эмбеддингов
-        state.embedder = await pipeline(
-          'feature-extraction',
-          'Xenova/all-MiniLM-L6-v2',
-          {
-            progress_callback: (progress) => {
-              if (progress.status === 'progress') {
-                const percent = Math.round((progress.loaded / progress.total) * 100);
-                progressBar.style.width = `${percent}%`;
-                statusText.textContent = `Загрузка модели: ${percent}%`;
-              }
-            }
-          }
-        );
-
-        state.modelReady = true;
-        indicator.classList.remove('loading');
-        indicator.classList.add('ready');
-        statusText.textContent = 'Модель готова';
-        document.getElementById('progressContainer').style.display = 'none';
-
-        // Включаем ввод
-        document.getElementById('queryInput').disabled = false;
-        document.getElementById('searchBtn').disabled = false;
-
-      } catch (error) {
-        console.error('Ошибка инициализации модели:', error);
-        indicator.classList.remove('loading');
-        statusText.textContent = 'Ошибка загрузки модели';
-        indicator.style.background = 'var(--error-color)';
-      }
-    }
-
-    // === Парсинг файлов ===
 
     /**
      * @function parsePDF
@@ -747,15 +241,15 @@
       const arrayBuffer = await file.arrayBuffer();
       const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
 
-      let text = '';
-      for (let i = 1; i <= pdf.numPages; i++) {
-        const page = await pdf.getPage(i);
-        const content = await page.getTextContent();
-        const pageText = content.items.map(item => item.str).join(' ');
-        text += pageText + '\n\n';
-      }
-
-      return text.trim();
+      const pages = [];
+      try {
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          pages.push(content.items.map(item => item.str).join(' ').replace(/\s+/g,' ').trim());
+        }
+        return pages;
+      } finally { await pdf.destroy(); }
     }
 
     /**
@@ -810,24 +304,10 @@
      */
     function chunkText(text, chunkSize = 500, overlap = 50) {
       const chunks = [];
-      const sentences = text.split(/(?<=[.!?])\s+/);
-
-      let currentChunk = '';
-
-      for (const sentence of sentences) {
-        if ((currentChunk + sentence).length > chunkSize && currentChunk.length > 0) {
-          chunks.push(currentChunk.trim());
-          // Берем последние overlap символов для перекрытия
-          const words = currentChunk.split(' ');
-          currentChunk = words.slice(-Math.ceil(words.length * 0.1)).join(' ') + ' ';
-        }
-        currentChunk += sentence + ' ';
+      for (let offset = 0; offset < text.length; offset += chunkSize - overlap) {
+        chunks.push(text.slice(offset,offset + chunkSize));
+        if (offset + chunkSize >= text.length) break;
       }
-
-      if (currentChunk.trim()) {
-        chunks.push(currentChunk.trim());
-      }
-
       return chunks;
     }
 
@@ -864,368 +344,250 @@
       return dotProduct / (Math.sqrt(normA) * Math.sqrt(normB));
     }
 
-    // === Обработка файлов ===
+    /** @function lock @description Исключает одновременное удаление и запись. @param {boolean} value Занятость. @returns {void} */
+    function lock(value) {
+      busy = value;
+      for (const el of document.querySelectorAll('aside button,#fileInput,#searchBtn,#semantic')) el.disabled = value;
+      query.readOnly = value;
+    }
 
-    /**
-     * @function processFile
-     * @description Обрабатывает загруженный файл
-     */
-    async function processFile(file) {
-      const fileId = `file_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-      const extension = file.name.split('.').pop().toLowerCase();
-
-      // Добавляем файл в UI
-      const fileData = {
-        id: fileId,
-        name: file.name,
-        size: file.size,
-        type: extension,
-        status: 'processing',
-        chunksCount: 0
-      };
-
-      state.files.push(fileData);
-      renderFilesList();
-
+    /** @function task @description Обрабатывает операцию индекса. @param {Function} run Операция. @returns {Promise<void>} */
+    async function task(run) {
+      if (busy) return;
+      lock(true);
+      status.textContent = t('Обработка…','Working…');
       try {
-        // Парсим файл
-        let text;
-        switch (extension) {
-          case 'pdf':
-            text = await parsePDF(file);
-            break;
-          case 'md':
-          case 'markdown':
-            text = await parseMarkdown(file);
-            break;
-          case 'txt':
-          default:
-            text = await parseText(file);
+        await run();
+        status.textContent = '';
+      } catch (error) {
+        status.textContent = t('Не удалось завершить операцию. ','Could not finish. ') + (error.message || '');
+      } finally { lock(false); }
+    }
+
+    /** @function render @description Перечитывает список и состояние пустой выдачи. @returns {void} */
+    function render() {
+      lastSearch = null;
+      if (state.files.length) demoActive = false;
+      byId('sample').hidden = !!state.files.length;
+      byId('clearBtn').hidden = !state.files.length;
+      const list = byId('filesList');
+      list.replaceChildren();
+      results.textContent = state.files.length
+        ? t('Введите фразу для поиска.','Enter a phrase to search.')
+        : t('Добавьте документ с текстом. Сканированные страницы без текста не поддерживаются.',
+            'Add a text document. Image-only scans are not supported.');
+      for (const file of state.files) {
+        const item = document.createElement('div');
+        item.className = 'file-item';
+        const name = document.createElement('span');
+        name.textContent = file.name;
+        const remove = document.createElement('button');
+        remove.ariaLabel = t('Удалить ','Remove ') + file.name;
+        remove.textContent = '×';
+        remove.onclick = () => task(async () => {
+          await commit((files,chunks) => {
+            files.delete(file.id);
+            state.chunks.filter(c => c.fileId === file.id).forEach(c => chunks.delete(c.id));
+          });
+          updates?.postMessage('remove');
+          state.files = state.files.filter(f => f.id !== file.id);
+          state.chunks = state.chunks.filter(c => c.fileId !== file.id);
+          render();
+        });
+        item.append(name,remove);
+        list.append(item);
+      }
+    }
+
+    /** @function importFiles @description Строит индекс с номерами страниц. @param {File[]} input Файлы. @returns {Promise<void>} */
+    async function importFiles(input) {
+      for (const file of input) {
+        const type = file.name.split('.').pop().toLowerCase();
+        if (!['pdf','md','markdown','txt'].includes(type)) throw Error(t('Нужен PDF, Markdown или TXT.','Choose PDF, Markdown or TXT.'));
+        const pages = type === 'pdf' ? await parsePDF(file) : [type === 'txt' ? await parseText(file) : await parseMarkdown(file)];
+        const id = crypto.randomUUID();
+        const chunks = [];
+        pages.forEach((page,index) => {
+          for (const text of chunkText(page.trim())) {
+            chunks.push({id:id+'_'+chunks.length,fileId:id,fileName:file.name,text,page:index+1,index:chunks.length});
+          }
+        });
+        if (!chunks.length) throw Error(t('В файле нет текста.','No readable text.'));
+        const record = {id,name:file.name,type,size:file.size,status:'indexed',chunksCount:chunks.length};
+        if (type === 'pdf') record.pages = pages;
+        await commit((files,store) => {
+          files.put(record);
+          chunks.forEach(chunk => store.put(chunk));
+        });
+        updates?.postMessage('add');
+        state.files.push(record);
+        state.chunks = state.chunks.concat(chunks);
+        render();
+      }
+    }
+
+    /** @function find @description Ранжирует фрагменты по совпадению или косинусному сходству. @param {string} term Запрос. @returns {Promise<Array>} */
+    async function find(term) {
+      if (!semantic.checked) return state.chunks.filter(c => c.text.toLowerCase().includes(term.toLowerCase()));
+      if (!state.embedder) {
+        status.textContent = t('Загрузка MiniLM…','Loading MiniLM…');
+        const {pipeline,env} = await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');
+        env.allowLocalModels = false;
+        state.embedder = await pipeline('feature-extraction','Xenova/all-MiniLM-L6-v2');
+      }
+      const vector = await getEmbedding(term);
+      const ranked = [];
+      for (const chunk of state.chunks) {
+        if (!chunk.embedding) {
+          chunk.embedding = await getEmbedding(chunk.text);
+          await commit((files,store) => {
+            const check = files.getKey(chunk.fileId);
+            check.onsuccess = () => {
+              if (check.result) store.put(chunk);
+              else store.transaction.abort();
+            };
+          });
         }
+        ranked.push({...chunk,score:cosineSimilarity(vector,chunk.embedding)});
+      }
+      return ranked.sort((a,b) => b.score-a.score);
+    }
 
-        // Чанкуем текст
-        const textChunks = chunkText(text);
+    /** @function highlight @description Выделяет совпадения без вставки HTML из файлов. @param {Element} el Контейнер. @param {string} text Текст. @param {string} term Запрос. @returns {void} */
+    function highlight(el,text,term) {
+      el.replaceChildren();
+      const escaped = term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+      let offset = 0;
+      for (const match of text.matchAll(new RegExp(escaped,'giu'))) {
+        const mark = document.createElement('mark');
+        mark.textContent = match[0];
+        el.append(text.slice(offset,match.index),mark);
+        offset = match.index + match[0].length;
+      }
+      el.append(text.slice(offset));
+    }
 
-        // Создаем эмбеддинги
-        for (let i = 0; i < textChunks.length; i++) {
-          const chunk = textChunks[i];
-          const embedding = await getEmbedding(chunk);
-
-          const chunkData = {
-            id: `chunk_${fileId}_${i}`,
-            fileId: fileId,
-            fileName: file.name,
-            text: chunk,
-            embedding: embedding,
-            index: i
+    /** @function showMatches @description Переводит выдачу без повторного запуска модели. @param {object} search Результаты. @returns {void} */
+    function showMatches(search) {
+      lastSearch = search;
+      const {term,matches,example} = search;
+      results.textContent = (example ? t('Демо · ','Demo · ') : '') + (matches.length ? t('Фрагментов показано: ','Fragments shown: ') + Math.min(matches.length,20)
+        : t('Совпадений нет.','No matches.'));
+      for (const match of matches.slice(0,20)) {
+        const item = document.createElement('article');
+        item.className = 'citation';
+        const source = document.createElement('strong');
+        source.textContent = match.fileName;
+        const text = document.createElement('p');
+        highlight(text,match.text,term);
+        item.append(source,text);
+        if (match.score != null) {
+          const score = document.createElement('small');
+          score.textContent = t('Косинусное сходство ','Cosine similarity ') + match.score.toFixed(3);
+          item.append(score);
+        }
+        const file = example || state.files.find(f => f.id === match.fileId);
+        if (file?.pages && match.page) {
+          const link = document.createElement('button');
+          link.textContent = t('Страница ','Page ') + match.page;
+          link.onclick = () => {
+            const reader = byId('reader');
+            reader.querySelector('h2').textContent = file.name + ' · ' + link.textContent;
+            highlight(reader.querySelector('p'),file.pages[match.page-1],term);
+            reader.showModal();
+            reader.scrollTop = 0;
           };
-
-          state.chunks.push(chunkData);
-          await saveToStore('chunks', chunkData);
-
-          // Обновляем прогресс
-          fileData.status = `Индексация ${i + 1}/${textChunks.length}`;
-          renderFilesList();
+          item.append(link);
         }
-
-        fileData.status = 'indexed';
-        fileData.chunksCount = textChunks.length;
-        await saveToStore('files', fileData);
-        renderFilesList();
-
-      } catch (error) {
-        console.error('Ошибка обработки файла:', error);
-        fileData.status = 'error';
-        renderFilesList();
+        results.append(item);
       }
+      results.scrollTop = 0;
     }
 
-    // === Поиск ===
-
-    /**
-     * @function search
-     * @description Выполняет семантический поиск
-     */
-    async function search(query, topK = 5) {
-      if (state.chunks.length === 0) {
-        return [];
-      }
-
-      const queryEmbedding = await getEmbedding(query);
-
-      // Вычисляем сходство со всеми чанками
-      const results = state.chunks.map(chunk => ({
-        ...chunk,
-        score: cosineSimilarity(queryEmbedding, chunk.embedding)
-      }));
-
-      // Сортируем по релевантности
-      results.sort((a, b) => b.score - a.score);
-
-      // Возвращаем топ результатов
-      return results.slice(0, topK);
-    }
-
-    // === UI ===
-
-    function renderFilesList() {
-      const container = document.getElementById('filesList');
-
-      if (state.files.length === 0) {
-        container.innerHTML = '<p style="color: var(--text-secondary); font-size: 0.85rem;">Нет загруженных файлов</p>';
+    // Пример не попадает в IndexedDB и не смешивается с пользовательскими документами.
+    const demo = {name:'Weekend.txt',pages:[
+      '10:00 — Открытие выставки. Exhibition opens at 10:00.',
+      'В субботу библиотека открыта до 18:00. On Saturday the library is open until 18:00.'
+    ]};
+    byId('sample').onclick = () => {
+      demoActive = true;
+      semantic.checked = false;
+      query.value = t('библиотека','library');
+      byId('form').requestSubmit();
+      query.focus();
+    };
+    byId('form').onsubmit = event => {
+      event.preventDefault();
+      const term = query.value.trim();
+      if (!term) return;
+      const example = demoActive && !state.files.length && !semantic.checked ? demo : null;
+      if (!state.files.length && !example) {
+        lastSearch = null;
+        results.textContent = semantic.checked
+          ? t('Добавьте документ для поиска по смыслу.','Add a document for semantic search.')
+          : t('Добавьте документ или откройте пример.','Choose a document or open the example.');
         return;
       }
-
-      container.innerHTML = state.files.map(file => {
-        const iconClass = file.type === 'pdf' ? 'pdf' :
-                          (file.type === 'md' || file.type === 'markdown') ? 'md' : 'txt';
-        const iconName = file.type === 'pdf' ? 'fa-file-pdf' :
-                         (file.type === 'md' || file.type === 'markdown') ? 'fa-file-alt' : 'fa-file-lines';
-
-        let statusClass = 'processing';
-        let statusText = file.status;
-
-        if (file.status === 'indexed') {
-          statusClass = 'indexed';
-          statusText = `${file.chunksCount} фрагментов`;
-        } else if (file.status === 'error') {
-          statusClass = 'error';
-          statusText = 'Ошибка';
-        }
-
-        const sizeKB = (file.size / 1024).toFixed(1);
-
-        return `
-          <div class="file-item" data-id="${file.id}">
-            <div class="icon ${iconClass}">
-              <i class="fas ${iconName}"></i>
-            </div>
-            <div class="info">
-              <div class="name" title="${file.name}">${file.name}</div>
-              <div class="meta">${sizeKB} KB</div>
-            </div>
-            <span class="status ${statusClass}">${statusText}</span>
-            <button class="delete-btn" onclick="deleteFile('${file.id}')">
-              <i class="fas fa-times"></i>
-            </button>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function addMessage(type, content, sources = null) {
-      const container = document.getElementById('chatContainer');
-      const emptyState = document.getElementById('emptyState');
-
-      if (emptyState) {
-        emptyState.style.display = 'none';
-      }
-
-      const messageDiv = document.createElement('div');
-      messageDiv.className = `message ${type}`;
-
-      if (type === 'user') {
-        messageDiv.textContent = content;
-      } else {
-        let html = `<div class="answer">${content}</div>`;
-
-        if (sources && sources.length > 0) {
-          html += `
-            <div class="sources">
-              <h4><i class="fas fa-quote-right"></i> Источники</h4>
-              ${sources.map(s => `
-                <div class="citation">
-                  <div class="text">${escapeHtml(s.text)}</div>
-                  <div class="source-info">
-                    <i class="fas fa-file"></i> ${s.fileName}
-                    <span class="score">${(s.score * 100).toFixed(0)}%</span>
-                  </div>
-                </div>
-              `).join('')}
-            </div>
-          `;
-        }
-
-        messageDiv.innerHTML = html;
-      }
-
-      container.appendChild(messageDiv);
-      container.scrollTop = container.scrollHeight;
-    }
-
-    function addLoadingMessage() {
-      const container = document.getElementById('chatContainer');
-      const loadingDiv = document.createElement('div');
-      loadingDiv.className = 'message assistant';
-      loadingDiv.id = 'loadingMessage';
-      loadingDiv.innerHTML = `
-        <div class="loading-dots">
-          <span></span>
-          <span></span>
-          <span></span>
-        </div>
-      `;
-      container.appendChild(loadingDiv);
-      container.scrollTop = container.scrollHeight;
-    }
-
-    function removeLoadingMessage() {
-      const loading = document.getElementById('loadingMessage');
-      if (loading) {
-        loading.remove();
-      }
-    }
-
-    function escapeHtml(text) {
-      const div = document.createElement('div');
-      div.textContent = text;
-      return div.innerHTML;
-    }
-
-    // === Обработчики событий ===
-
-    // Drag & Drop
-    const uploadZone = document.getElementById('uploadZone');
-    const fileInput = document.getElementById('fileInput');
-
-    uploadZone.addEventListener('click', () => fileInput.click());
-
-    uploadZone.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      uploadZone.classList.add('dragover');
-    });
-
-    uploadZone.addEventListener('dragleave', () => {
-      uploadZone.classList.remove('dragover');
-    });
-
-    uploadZone.addEventListener('drop', async (e) => {
-      e.preventDefault();
-      uploadZone.classList.remove('dragover');
-
-      const files = Array.from(e.dataTransfer.files);
-      for (const file of files) {
-        await processFile(file);
-      }
-    });
-
-    fileInput.addEventListener('change', async (e) => {
-      const files = Array.from(e.target.files);
-      for (const file of files) {
-        await processFile(file);
-      }
-      fileInput.value = '';
-    });
-
-    // Поиск
-    const queryInput = document.getElementById('queryInput');
-    const searchBtn = document.getElementById('searchBtn');
-
-    async function handleSearch() {
-      const query = queryInput.value.trim();
-      if (!query || state.isProcessing) return;
-
-      if (state.chunks.length === 0) {
-        addMessage('assistant', 'Пожалуйста, сначала загрузите документы для поиска.');
-        return;
-      }
-
-      state.isProcessing = true;
-      queryInput.value = '';
-      searchBtn.disabled = true;
-
-      addMessage('user', query);
-      addLoadingMessage();
-
-      try {
-        const results = await search(query);
-        removeLoadingMessage();
-
-        if (results.length === 0) {
-          addMessage('assistant', 'К сожалению, не найдено релевантных фрагментов по вашему запросу.');
-        } else {
-          // Формируем ответ на основе найденных фрагментов
-          const topResult = results[0];
-          const answer = `На основе ваших документов найдено ${results.length} релевантных фрагментов. Наиболее подходящий результат из файла "${topResult.fileName}" с точностью ${(topResult.score * 100).toFixed(0)}%.`;
-
-          addMessage('assistant', answer, results);
-        }
-      } catch (error) {
-        removeLoadingMessage();
-        addMessage('assistant', `Ошибка поиска: ${error.message}`);
-      }
-
-      state.isProcessing = false;
-      searchBtn.disabled = false;
-    }
-
-    searchBtn.addEventListener('click', handleSearch);
-    queryInput.addEventListener('keypress', (e) => {
-      if (e.key === 'Enter') {
-        handleSearch();
-      }
-    });
-
-    // Очистка
-    document.getElementById('clearBtn').addEventListener('click', async () => {
-      if (confirm('Вы уверены? Все загруженные файлы и индексы будут удалены.')) {
-        await clearStore('files');
-        await clearStore('chunks');
+      task(async () => {
+        results.replaceChildren();
+        const version = revision;
+        lastSearch = null;
+        const matches = example ? example.pages.map((text,i) => ({text,page:i+1,fileName:example.name}))
+          .filter(row => row.text.toLowerCase().includes(term.toLowerCase())) : await find(term);
+        if (version !== revision) return;
+        showMatches({term,matches,example});
+      });
+    };
+    semantic.onchange = () => { render(); status.textContent = ''; };
+    const input = byId('fileInput');
+    const zone = byId('uploadZone');
+    zone.onclick = () => input.click();
+    zone.ondragover = event => event.preventDefault();
+    zone.ondrop = event => {
+      event.preventDefault();
+      const files = Array.from(event.dataTransfer.files);
+      task(() => importFiles(files));
+    };
+    input.onchange = () => {
+      const files = Array.from(input.files);
+      input.value = '';
+      task(() => importFiles(files));
+    };
+    byId('clearBtn').onclick = () => {
+      if (!confirm(t('Удалить все документы и индекс?', 'Delete all documents and index?'))) return;
+      task(async () => {
+        await commit((files,chunks) => { files.clear(); chunks.clear(); });
+        updates?.postMessage('clear');
         state.files = [];
         state.chunks = [];
-        renderFilesList();
-        document.getElementById('chatContainer').innerHTML = `
-          <div class="empty-state" id="emptyState">
-            <i class="fas fa-comments"></i>
-            <h2>Спросите у своих файлов</h2>
-            <p>Загрузите документы и задавайте вопросы. ИИ найдет релевантные фрагменты и покажет цитаты из источников.</p>
-          </div>
-        `;
-      }
-    });
-
-    // Удаление файла (глобальная функция для onclick)
-    window.deleteFile = async function(fileId) {
-      // Удаляем чанки файла
-      state.chunks = state.chunks.filter(c => c.fileId !== fileId);
-
-      // Удаляем файл
-      state.files = state.files.filter(f => f.id !== fileId);
-
-      // Удаляем из IndexedDB
-      await deleteFromStore('files', fileId);
-
-      // Перезагружаем чанки из базы (удаляем связанные)
-      const allChunks = await getAllFromStore('chunks');
-      for (const chunk of allChunks) {
-        if (chunk.fileId === fileId) {
-          await deleteFromStore('chunks', chunk.id);
-        }
-      }
-
-      renderFilesList();
+        query.value = '';
+        render();
+      });
     };
 
-    // === Инициализация ===
-
-    async function init() {
-      try {
-        await openDB();
-
-        // Загружаем сохраненные данные
-        state.files = await getAllFromStore('files');
-        state.chunks = await getAllFromStore('chunks');
-        renderFilesList();
-
-        // Инициализируем модель
-        await initEmbedder();
-
-      } catch (error) {
-        console.error('Ошибка инициализации:', error);
+    lock(true);
+    try {
+      await openDB();
+      state.files = await getAllFromStore('files');
+      state.chunks = await getAllFromStore('chunks');
+      render();
+      lock(false);
+    } catch {
+      status.textContent = t('Браузер не разрешил доступ к IndexedDB.','IndexedDB unavailable.');
+    }
+  </script>
+<script>
+    if (location.hash === '#from-search' && document.referrer) {
+      const from = new URL(document.referrer);
+      if (from.origin === location.origin && from.pathname === new URL('experiments.html', location.href).pathname) {
+        document.addEventListener('click', event => {
+          if (!event.target.closest('a[href="index.html"]') || event.metaKey || event.ctrlKey || event.shiftKey) return;
+          event.preventDefault();
+          if (history.length > 1) history.back();
+          else location.assign(from.href);
+        });
       }
     }
-
-    init();
   </script>
 </body>
 </html>

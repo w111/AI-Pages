@@ -549,7 +549,7 @@
     }
 
     .preset-btn.active {
-      background: var(--accent);
+      background: #493ca6;
       border-color: var(--accent);
       color: white;
     }
@@ -567,13 +567,54 @@
     .section-title i {
       color: var(--accent);
     }
+    .main-container>* , .visualization-area>* , .sidebar>* {min-width:0}
+    .white-key {min-width:0;padding:0 0 8px}
+    .black-key {border:0;padding:0}
+    .keyboard button:focus-visible {outline:3px solid #e54c17;outline-offset:-3px}
+    .black-key {width:4.28%}
+    body.light {--bg-primary:#f9f8f3;--bg-secondary:#edece6;--bg-card:#fff;--text-primary:#1d2428;--text-secondary:#505c61;--accent:#245782;--accent-light:#205880;--border:#d8dad8}
+    body.light canvas {background:#181b30!important}
+    .header {background:var(--bg-secondary)}
+    .btn-success {background:#147253}
+    .header-controls {align-items:center}
+    .status-bar {flex-wrap:wrap}
+    .panel-header {flex-wrap:wrap}
+    @media(max-width:900px){
+      .main-container {grid-template-columns:minmax(0,1fr);padding:12px;gap:12px}
+      .header {padding:14px;gap:12px}
+      .header h1 {font-size:21px;margin-top:8px}
+      .header-controls {gap:6px}
+      .btn {padding:11px 10px;font-size:14px}
+      .panel,.visualization-area>* {padding:12px}
+      .visualization-area {order:-1}
+      .sidebar {order:1}
+      .probability-matrix {grid-template-columns:repeat(7,minmax(0,1fr))}
+    }
+    #langToggle {background:none;color:inherit;border:none;padding:8px;font:inherit;cursor:pointer;min-height:40px}
+
+    /* Одинаковые размеры, фокус и состояние переключателей мастерской. */
+    #themeToggle, #langToggle {
+      box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center;
+      width:42px; height:42px; min-width:42px; padding:0; margin:0;
+      background:transparent; color:inherit; border:1px solid transparent;
+      border-radius:7px; font:600 14px/1 system-ui,sans-serif; cursor:pointer;
+    }
+    #themeToggle {font:22px/1 Arial,sans-serif}
+    #themeToggle:hover, #langToggle:hover {background:transparent; color:inherit; border-color:currentColor; transform:none}
+    #themeToggle:focus-visible, #langToggle:focus-visible, a[href="index.html"]:focus-visible {
+      outline:2px solid currentColor;outline-offset:1px;
+    }
+    @media (prefers-reduced-motion:reduce) {
+      #themeToggle, #langToggle, a[href="index.html"] {transition:none}
+    }
   </style>
 </head>
 <body>
   <!-- Header -->
   <header class="header">
-    <h1><i class="fas fa-music"></i> Алгоритмическая музыка</h1>
-    <div class="header-controls">
+    <div><a href="index.html" style="color:inherit">← AI Pages</a><h1>Алгоритмическая музыка</h1></div>
+    <div class="header-controls"><button id="themeToggle" class="btn btn-secondary" aria-label="Тёмная тема">◐</button>
+        <button id="langToggle" type="button">EN</button>
       <button id="playBtn" class="btn btn-success">
         <i class="fas fa-play"></i> Старт
       </button>
@@ -598,18 +639,18 @@
         </div>
 
         <div class="control-group">
-          <div class="control-label">
+          <label class="control-label" for="tempoSlider">
             <span>Темп (BPM)</span>
             <span class="control-value" id="tempoValue">120</span>
-          </div>
+          </label>
           <input type="range" id="tempoSlider" min="40" max="200" value="120">
         </div>
 
         <div class="control-group">
-          <div class="control-label">
+          <label class="control-label" for="durationSelect">
             <span>Длительность ноты</span>
             <span class="control-value" id="durationValue">8n</span>
-          </div>
+          </label>
           <select id="durationSelect">
             <option value="16n">Шестнадцатая</option>
             <option value="8n" selected>Восьмая</option>
@@ -627,9 +668,9 @@
         </div>
 
         <div class="control-group">
-          <div class="control-label">
+          <label class="control-label" for="scaleSelect">
             <span>Гамма</span>
-          </div>
+          </label>
           <select id="scaleSelect">
             <option value="major">Мажор</option>
             <option value="minor">Минор</option>
@@ -642,9 +683,9 @@
         </div>
 
         <div class="control-group">
-          <div class="control-label">
+          <label class="control-label" for="rootSelect">
             <span>Тоника</span>
-          </div>
+          </label>
           <select id="rootSelect">
             <option value="C">До (C)</option>
             <option value="D">Ре (D)</option>
@@ -657,10 +698,10 @@
         </div>
 
         <div class="control-group">
-          <div class="control-label">
+          <label class="control-label" for="octaveSlider">
             <span>Октава</span>
             <span class="control-value" id="octaveValue">4</span>
-          </div>
+          </label>
           <input type="range" id="octaveSlider" min="2" max="6" value="4">
         </div>
       </div>
@@ -673,9 +714,9 @@
         </div>
 
         <div class="control-group">
-          <div class="control-label">
+          <label class="control-label" for="waveformSelect">
             <span>Тип волны</span>
-          </div>
+          </label>
           <select id="waveformSelect">
             <option value="sine">Синус</option>
             <option value="triangle" selected>Треугольник</option>
@@ -685,26 +726,26 @@
         </div>
 
         <div class="control-group">
-          <div class="control-label">
+          <label class="control-label" for="attackSlider">
             <span>Атака</span>
             <span class="control-value" id="attackValue">0.1s</span>
-          </div>
+          </label>
           <input type="range" id="attackSlider" min="0.01" max="1" step="0.01" value="0.1">
         </div>
 
         <div class="control-group">
-          <div class="control-label">
+          <label class="control-label" for="releaseSlider">
             <span>Затухание</span>
             <span class="control-value" id="releaseValue">0.5s</span>
-          </div>
+          </label>
           <input type="range" id="releaseSlider" min="0.1" max="2" step="0.1" value="0.5">
         </div>
 
         <div class="control-group">
-          <div class="control-label">
+          <label class="control-label" for="volumeSlider">
             <span>Громкость</span>
             <span class="control-value" id="volumeValue">-6dB</span>
-          </div>
+          </label>
           <input type="range" id="volumeSlider" min="-24" max="0" value="-6">
         </div>
       </div>
@@ -717,18 +758,18 @@
         </div>
 
         <div class="control-group">
-          <div class="control-label">
+          <label class="control-label" for="repeatSlider">
             <span>Склонность к повтору</span>
             <span class="control-value" id="repeatValue">30%</span>
-          </div>
+          </label>
           <input type="range" id="repeatSlider" min="0" max="80" value="30">
         </div>
 
         <div class="control-group">
-          <div class="control-label">
+          <label class="control-label" for="jumpSlider">
             <span>Скачки интервалов</span>
             <span class="control-value" id="jumpValue">20%</span>
-          </div>
+          </label>
           <input type="range" id="jumpSlider" min="0" max="60" value="20">
         </div>
 
@@ -752,18 +793,18 @@
         </div>
 
         <div class="control-group">
-          <div class="control-label">
+          <label class="control-label" for="reverbSlider">
             <span>Реверберация</span>
             <span class="control-value" id="reverbValue">20%</span>
-          </div>
+          </label>
           <input type="range" id="reverbSlider" min="0" max="100" value="20">
         </div>
 
         <div class="control-group">
-          <div class="control-label">
+          <label class="control-label" for="delaySlider">
             <span>Дилей</span>
             <span class="control-value" id="delayValue">10%</span>
-          </div>
+          </label>
           <input type="range" id="delaySlider" min="0" max="80" value="10">
         </div>
       </div>
@@ -834,6 +875,123 @@
     </div>
   </footer>
 
+  <script>
+    const words = {
+      "Алгоритмическая музыка": "Algorithmic music",
+      "Старт": "Start",
+      "Стоп": "Stop",
+      "Экспорт MIDI": "Export MIDI",
+      "Темп и ритм": "Tempo and rhythm",
+      "Темп (BPM)": "Tempo (BPM)",
+      "Длительность ноты": "Note length",
+      "Шестнадцатая": "Sixteenth",
+      "Восьмая": "Eighth",
+      "Четвертная": "Quarter",
+      "Половинная": "Half",
+      "Гамма и октава": "Scale and octave",
+      "Гамма": "Scale",
+      "Мажор": "Major",
+      "Минор": "Minor",
+      "Пентатоника": "Pentatonic",
+      "Блюз": "Blues",
+      "Дорийский": "Dorian",
+      "Миксолидийский": "Mixolydian",
+      "Хроматическая": "Chromatic",
+      "Тоника": "Root",
+      "До (C)": "C",
+      "Ре (D)": "D",
+      "Ми (E)": "E",
+      "Фа (F)": "F",
+      "Соль (G)": "G",
+      "Ля (A)": "A",
+      "Си (B)": "B",
+      "Октава": "Octave",
+      "Синтезатор": "Synthesizer",
+      "Тип волны": "Waveform",
+      "Синус": "Sine",
+      "Треугольник": "Triangle",
+      "Пила": "Sawtooth",
+      "Квадрат": "Square",
+      "Атака": "Attack",
+      "Затухание": "Release",
+      "Громкость": "Volume",
+      "Марковская цепь": "Markov chain",
+      "Склонность к повтору": "Repeat probability",
+      "Скачки интервалов": "Interval jumps",
+      "Пресеты": "Presets",
+      "Мелодичный": "Melodic",
+      "Баланс": "Balanced",
+      "Хаотичный": "Chaotic",
+      "Минимал": "Minimal",
+      "Эффекты": "Effects",
+      "Реверберация": "Reverb",
+      "Дилей": "Delay",
+      "Пианино-ролл": "Piano roll",
+      "Виртуальная клавиатура": "Virtual keyboard",
+      "Осциллограф": "Oscilloscope",
+      "История нот": "Note history",
+      "Визуализация переходов": "Transitions",
+      "Готов к воспроизведению": "Ready",
+      "Нот сгенерировано:": "Notes:",
+      "Время:": "Time:",
+      "Воспроизведение...": "Playing…",
+      "Остановлено": "Stopped",
+      "Сначала сгенерируйте музыку!": "Play some notes first.",
+      "MIDI файл успешно экспортирован!": "MIDI file exported.",
+      "Не удалось включить звук. Попробуйте ещё раз.": "Audio unavailable. Try again."
+};
+    /** @function translate @description Переводит подписи текущего приложения. @param {string} text Подпись. @returns {string} */
+    function translate(text) {
+      if (document.documentElement.lang !== "en") return text;
+      return words[text] || text;
+    }
+    (() => {
+      const lang = document.getElementById("langToggle");
+      const theme = document.getElementById("themeToggle");
+      const nodes = [];
+      const walker = document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        const original = node.textContent.trim();
+        if (Object.hasOwn(words,original)) nodes.push({node,original});
+      }
+      const labels = Array.from(document.querySelectorAll("[title]"), node => [node,node.title]);
+      /** @function applyLanguage @description Обновляет интерфейс без сброса работы. @param {string} value Язык. @returns {void} */
+      function applyLanguage(value) {
+        const en = value === "en";
+        document.documentElement.lang = en ? "en" : "ru";
+        document.title = translate("Алгоритмическая музыка") + " · AI Pages";
+        lang.textContent = en ? "RU" : "EN";
+        lang.ariaLabel = en ? "Switch to Russian" : "Переключить на английский";
+        theme.ariaLabel = en ? "Dark theme" : "Тёмная тема";
+        for (const {node,original} of nodes) node.textContent = translate(original);
+        for (const [node,title] of labels) node.title = translate(title);
+
+      }
+      lang.onclick = () => {
+        const value = document.documentElement.lang === "ru" ? "en" : "ru";
+        try { localStorage.lang = value; } catch { /* Вкладка. */ }
+        applyLanguage(value);
+      };
+      let language = "ru";
+      try { language = localStorage.lang; } catch { /* Вкладка. */ }
+      window.addEventListener("storage", e => { if (e.key === "lang") applyLanguage(e.newValue); });
+      applyLanguage(language);
+      function applyTheme(dark) {
+        document.body.classList.toggle("light", !dark);
+        theme.setAttribute("aria-pressed",dark);
+      }
+      let dark = matchMedia("(prefers-color-scheme: dark)").matches;
+      try { if (localStorage.theme) dark = localStorage.theme === "dark"; } catch { /* Вкладка. */ }
+      applyTheme(dark);
+      theme.onclick = () => {
+        const dark = document.body.classList.contains("light");
+        applyTheme(dark);
+        try { localStorage.theme = dark ? "dark" : "light"; } catch { /* Вкладка. */ }
+      };
+      window.addEventListener("storage",e => { if (e.key === "theme") applyTheme(e.newValue === "dark"); });
+    })();
+  </script>
   <script>
     /**
      * Алгоритмический генератор музыки
@@ -1107,10 +1265,14 @@
 
         // Пресеты
         document.querySelectorAll(".preset-btn").forEach(btn => {
+          btn.setAttribute("aria-pressed", btn.classList.contains("active"));
           btn.addEventListener("click", (e) => {
             const preset = e.target.dataset.preset;
             this.applyPreset(preset);
-            document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
+            document.querySelectorAll(".preset-btn").forEach(b => {
+              b.classList.remove("active");
+              b.setAttribute("aria-pressed",b === e.target);
+            });
             e.target.classList.add("active");
           });
         });
@@ -1204,13 +1366,14 @@
         const whiteNotes = ["C", "D", "E", "F", "G", "A", "B"];
         const blackNotes = { "C": "C#", "D": "D#", "F": "F#", "G": "G#", "A": "A#" };
 
-        let keyWidth = keyboard.offsetWidth / 14;
+
 
         for (let oct = 3; oct <= 4; oct++) {
           whiteNotes.forEach((note, i) => {
-            const key = document.createElement("div");
+            const key = document.createElement("button");
             key.className = "white-key";
             key.dataset.note = `${note}${oct}`;
+            key.ariaLabel = key.dataset.note;
             key.textContent = note;
             key.addEventListener("click", () => this.playNote(`${note}${oct}`));
             keyboard.appendChild(key);
@@ -1222,11 +1385,11 @@
         for (let oct = 3; oct <= 4; oct++) {
           whiteNotes.forEach((note, i) => {
             if (blackNotes[note]) {
-              const blackKey = document.createElement("div");
+              const blackKey = document.createElement("button");
               blackKey.className = "black-key";
               blackKey.dataset.note = `${blackNotes[note]}${oct}`;
-              const offset = position * keyWidth + keyWidth * 0.7;
-              blackKey.style.left = `${offset}px`;
+              blackKey.ariaLabel = blackKey.dataset.note;
+              blackKey.style.left = `${(position + 0.7) * 100 / 14}%`;
               blackKey.addEventListener("click", (e) => {
                 e.stopPropagation();
                 this.playNote(`${blackNotes[note]}${oct}`);
@@ -1243,7 +1406,14 @@
        * @description Воспроизводит указанную ноту
        * @param {string} note - Название ноты
        */
-      playNote(note) {
+      async playNote(note) {
+        if (Tone.context.state !== "running") {
+          try { await Tone.start(); }
+          catch {
+            this.showToast(translate("Не удалось включить звук. Попробуйте ещё раз."), "error");
+            return;
+          }
+        }
         const duration = document.getElementById("durationSelect").value;
         this.synth.triggerAttackRelease(note, duration);
         this.highlightKey(note);
@@ -1303,7 +1473,15 @@
        * @description Запускает генерацию музыки
        */
       async start() {
-        await Tone.start();
+        const play = document.getElementById("playBtn");
+        if (play.disabled) return;
+        play.disabled = true;
+        try { await Tone.start(); }
+        catch {
+          play.disabled = false;
+          this.showToast(translate("Не удалось включить звук. Попробуйте ещё раз."), "error");
+          return;
+        }
 
         if (Tone.context.state !== "running") {
           await Tone.context.resume();
@@ -1312,11 +1490,15 @@
         this.isPlaying = true;
         this.startTime = Date.now();
         this.midiData = [];
+        this.noteHistory = [];
+        this.noteCount = 0;
+        this.updateHistoryDisplay();
+        document.getElementById("noteCount").textContent = "0";
 
         document.getElementById("playBtn").disabled = true;
         document.getElementById("stopBtn").disabled = false;
         document.getElementById("statusIndicator").classList.add("playing");
-        document.getElementById("statusText").textContent = "Воспроизведение...";
+        document.getElementById("statusText").textContent = translate("Воспроизведение...");
 
         Tone.Transport.bpm.value = parseInt(document.getElementById("tempoSlider").value);
 
@@ -1327,6 +1509,7 @@
           this.synth.triggerAttackRelease(note, duration, time);
 
           Tone.Draw.schedule(() => {
+            if (!this.isPlaying) return;
             this.highlightKey(note);
             this.addToHistory(note);
             this.midiData.push({
@@ -1352,11 +1535,12 @@
 
         Tone.Transport.stop();
         Tone.Transport.cancel();
+        this.synth.releaseAll();
 
         document.getElementById("playBtn").disabled = false;
         document.getElementById("stopBtn").disabled = true;
         document.getElementById("statusIndicator").classList.remove("playing");
-        document.getElementById("statusText").textContent = "Остановлено";
+        document.getElementById("statusText").textContent = translate("Остановлено");
       }
 
       /**
@@ -1572,7 +1756,7 @@
        */
       exportMidi() {
         if (this.midiData.length === 0) {
-          this.showToast("Сначала сгенерируйте музыку!", "warning");
+          this.showToast(translate("Сначала сгенерируйте музыку!"), "warning");
           return;
         }
 
@@ -1587,7 +1771,7 @@
         a.click();
 
         URL.revokeObjectURL(url);
-        this.showToast("MIDI файл успешно экспортирован!", "success");
+        this.showToast(translate("MIDI файл успешно экспортирован!"), "success");
       }
 
       /**
@@ -1633,19 +1817,19 @@
         let lastTick = 0;
         const baseTime = notes[0]?.time || 0;
 
-        notes.forEach(noteData => {
-          const midiNote = noteToMidi(noteData.note);
-          const startTick = Math.round((noteData.time - baseTime) * ticksPerBeat * (tempo / 60));
-          const durationTicks = Math.round(noteData.duration * ticksPerBeat * (tempo / 60));
-
-          // Note On
-          const deltaOn = startTick - lastTick;
-          trackEvents.push([...writeVariableLength(deltaOn), 0x90, midiNote, 100]);
-
-          // Note Off
-          trackEvents.push([...writeVariableLength(durationTicks), 0x80, midiNote, 0]);
-          lastTick = startTick + durationTicks;
-        });
+        // Сортировка по абсолютному времени сохраняет перекрывающиеся ноты.
+        const events = [];
+        for (const noteData of notes) {
+          const pitch = noteToMidi(noteData.note);
+          const start = Math.round((noteData.time - baseTime) * ticksPerBeat * tempo / 60);
+          const end = start + Math.max(1, Math.round(noteData.duration * ticksPerBeat * tempo / 60));
+          events.push({tick:start, type:0x90, pitch}, {tick:end, type:0x80, pitch});
+        }
+        events.sort((a,b) => a.tick - b.tick || a.type - b.type);
+        for (const event of events) {
+          trackEvents.push([...writeVariableLength(event.tick - lastTick), event.type, event.pitch, event.type === 0x90 ? 100 : 0]);
+          lastTick = event.tick;
+        }
 
         // End of track
         trackEvents.push([0x00, 0xff, 0x2f, 0x00]);
@@ -1684,6 +1868,7 @@
       showToast(message, type = "info") {
         const toast = document.createElement("div");
         toast.className = "toast";
+        toast.setAttribute("role","status");
         toast.innerHTML = `
           <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'}"
              style="color: var(--${type === 'success' ? 'success' : 'warning'})"></i>
@@ -1702,6 +1887,19 @@
     document.addEventListener("DOMContentLoaded", () => {
       window.app = new AlgorithmicMusicApp();
     });
+  </script>
+<script>
+    if (location.hash === '#from-search' && document.referrer) {
+      const from = new URL(document.referrer);
+      if (from.origin === location.origin && from.pathname === new URL('experiments.html', location.href).pathname) {
+        document.addEventListener('click', event => {
+          if (!event.target.closest('a[href="index.html"]') || event.metaKey || event.ctrlKey || event.shiftKey) return;
+          event.preventDefault();
+          if (history.length > 1) history.back();
+          else location.assign(from.href);
+        });
+      }
+    }
   </script>
 </body>
 </html>
