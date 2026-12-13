@@ -743,9 +743,10 @@
             <span>Начать запись</span>
           </button>
 
+          <input hidden type="file" accept="audio/*" id="audioSample">
           <button class="btn btn-secondary" id="testBtn" style="margin-top: 10px;">
             <i class="fas fa-vial"></i>
-            <span>Тест транскрипции</span>
+            <span>Распознать аудиофайл</span>
           </button>
         </div>
 
@@ -854,11 +855,12 @@
   <!-- Scripts -->
   <script type="module">
     // Import Transformers.js
-    import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.6.0';
+    import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2';
     
     // Configure Transformers.js
     env.allowLocalModels = false;
     env.useBrowserCache = true;
+    env.backends.onnx.wasm.numThreads = 1;
 
     class WhisperLive {
       constructor() {
@@ -922,28 +924,41 @@
         this.closeSettingsBtn.addEventListener('click', () => this.closeSettings());
         this.historyBtn.addEventListener('click', () => this.showHistory());
         
-        // Test button - loads model and tests with sample audio
-        this.testBtn.addEventListener('click', async () => {
-          this.testBtn.disabled = true;
-          this.testBtn.innerHTML = '<span class="loading-spinner"></span> Тестирование...';
-          
+        const sample = document.getElementById('audioSample');
+        this.testBtn.onclick = () => { if (!this.isRecording) sample.click(); };
+        sample.onchange = async () => {
+          const file = sample.files[0];
+          if (!file || this.isRecording) return;
+          sample.value = '';
+          this.modelSelect.disabled = this.languageSelect.disabled = this.startBtn.disabled = this.testBtn.disabled = true;
+          this.testBtn.textContent = 'Обработка…';
           try {
-            // Load model if not loaded
-            if (!this.transcriber) {
-              await this.loadWhisperModel();
+            if (file.size > 25000000) throw new Error('Выберите файл до 25 МБ.');
+            const context = new OfflineAudioContext(1, 1, 16000);
+            const buffer = await context.decodeAudioData(await file.arrayBuffer());
+            if (buffer.duration > 300) throw new Error('Выберите запись до пяти минут.');
+            const mono = new Float32Array(buffer.length);
+            for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+              const samples = buffer.getChannelData(channel);
+              for (let i = 0; i < mono.length; i++) mono[i] += samples[i] / buffer.numberOfChannels;
             }
-            
-            // Show test result
+            if (!this.transcriber) await this.loadWhisperModel();
+            const language = this.languageSelect.value;
+            const options = {chunk_length_s: 30, stride_length_s: 5};
+            if (language !== 'auto' && !this.loadedModel.endsWith('.en')) options.language = language;
+            const result = await this.transcriber(mono, options);
+            if (!result.text.trim()) throw new Error('Речь не распознана.');
             this.transcriptionContainer.classList.add('active');
-            this.addTranscription('Тест успешен! Модель загружена и готова к работе.');
-            
+            this.addTranscription(result.text.trim());
           } catch (error) {
-            this.showError('Ошибка теста: ' + error.message);
+            this.showError(error.message);
           } finally {
-            this.testBtn.disabled = false;
-            this.testBtn.innerHTML = '<i class="fas fa-vial"></i> Тест транскрипции';
+            this.modelSelect.disabled = this.languageSelect.disabled = this.startBtn.disabled = this.testBtn.disabled = false;
+            this.testBtn.textContent = 'Распознать аудиофайл';
           }
-        });
+        };
+        this.languageSelect.addEventListener('change', () => { this.transcriber = null; });
+
         
         // Settings event listeners
         this.fontSizeRange.addEventListener('input', (e) => {
@@ -1013,7 +1028,7 @@
 
       async startRecording() {
         try {
-          // Show loading state
+          this.modelSelect.disabled = this.languageSelect.disabled = this.testBtn.disabled = true;
           this.startBtn.disabled = true;
           this.startBtn.innerHTML = '<span class="loading-spinner"></span> Загрузка...';
           
@@ -1060,6 +1075,7 @@
           this.startVisualization();
           
         } catch (error) {
+          this.stopRecording();
           console.error('Error starting recording:', error);
           
           let errorMessage = 'Не удалось получить доступ к микрофону';
@@ -1100,39 +1116,16 @@
           
           console.log('Loading Whisper model:', modelName);
           
-          // Use requestAnimationFrame to keep UI responsive during model loading
-          await new Promise((resolve) => {
-            requestAnimationFrame(async () => {
-              // Load Whisper model with progress callback
-              this.transcriber = await pipeline(
-                'automatic-speech-recognition',
-                modelName,
-                { 
-                  progress_callback: (data) => {
-                    console.log('Model loading progress:', data);
-                    
-                    // Update progress in next animation frame to avoid blocking
-                    requestAnimationFrame(() => {
-                      if (data.status === 'downloading') {
-                        const percent = Math.round((data.loaded / data.total) * 100);
-                        const loadingText = document.querySelector('#modelLoading p');
-                        if (loadingText) {
-                          loadingText.textContent = `Загрузка модели Whisper... ${percent}%`;
-                        }
-                      } else if (data.status === 'loading') {
-                        const loadingText = document.querySelector('#modelLoading p');
-                        if (loadingText) {
-                          loadingText.textContent = 'Инициализация модели...';
-                        }
-                      }
-                    });
-                  }
-                }
-              );
-              resolve();
-            });
+          const loadingText = document.querySelector('#modelLoading p');
+          loadingText.textContent = 'Загрузка Whisper…';
+          this.transcriber = await pipeline('automatic-speech-recognition', modelName, {
+            progress_callback: data => {
+              if (data.status === 'progress' && data.total) {
+                loadingText.textContent = data.file + ' · ' + Math.round(100 * data.loaded / data.total) + '%';
+              }
+            }
           });
-          
+          this.loadedModel = modelName;
           console.log('Model loaded successfully:', this.transcriber);
           
           this.modelLoading.style.display = 'none';
@@ -1152,9 +1145,9 @@
             errorMessage = 'Загрузка модели была прервана. Попробуйте снова.';
           }
           
-          this.showError(errorMessage);
           this.modelLoading.style.display = 'none';
           this.statusCard.style.display = 'block';
+          throw new Error(errorMessage);
         }
       }
 
@@ -1402,7 +1395,7 @@
           
           // Get selected language
           const selectedLanguage = this.languageSelect.value;
-          const language = selectedLanguage === 'auto' ? undefined : selectedLanguage;
+          const language = selectedLanguage === 'auto' || this.loadedModel?.endsWith('.en') ? undefined : selectedLanguage;
           
           console.log('Sending to Whisper with overlap:', {
             audioDataLength: audioData.length,
@@ -1506,7 +1499,7 @@
           
           // Get selected language
           const selectedLanguage = this.languageSelect.value;
-          const language = selectedLanguage === 'auto' ? undefined : selectedLanguage;
+          const language = selectedLanguage === 'auto' || this.loadedModel?.endsWith('.en') ? undefined : selectedLanguage;
           
           console.log('Sending raw audio to Whisper:', {
             audioDataLength: audioData.length,
@@ -1711,6 +1704,7 @@
       }
 
       stopRecording() {
+        this.modelSelect.disabled = this.languageSelect.disabled = this.testBtn.disabled = false;
         this.isRecording = false;
         
         // Stop visualization
@@ -1942,22 +1936,8 @@
         this.statusIcon.style.color = 'var(--error-color)';
         this.statusTitle.textContent = 'Ошибка';
         
-        // Show retry button if app was trying to start
-        if (this.startBtn.disabled) {
-          setTimeout(() => {
-            this.startBtn.disabled = false;
-            this.startBtn.innerHTML = '<i class="fas fa-redo"></i> Попробовать снова';
-            
-            // Reset retry action to restart the process
-            this.startBtn.onclick = () => {
-              this.startBtn.innerHTML = '<i class="fas fa-microphone"></i> Начать запись';
-              this.startBtn.onclick = null; // Remove custom handler
-              this.toggleRecording();
-            };
-          }, 2000);
-        }
       }
-      
+
       showWarning(message, details = null) {
         const warningDiv = document.createElement('div');
         warningDiv.className = 'warning-collapsible';

@@ -43,3 +43,22 @@ test('Язык прямой ссылки работает в меню экспе
   await expect(page.locator('#pages-menu a').first()).toHaveText('Избранное');
   await expect(page).toHaveURL(/lang=ru/);
 });
+
+test('Python IDE находится по старому названию в обоих языках', async ({ page }) => {
+  for (const [lang, query] of [
+    ['ru', 'Редактор Python'],
+    ['en', 'Python editor'],
+  ]) {
+    await page.goto(
+      `/experiments.html?scope=all&lang=${lang}&q=${encodeURIComponent(query)}`
+    );
+    const result = page.locator('#results li:visible a[href^="python_editor.html"]');
+    await expect(result.locator('strong > span:visible[lang]')).toHaveText(
+      'Python IDE',
+      {
+        useInnerText: true,
+      }
+    );
+    await expect(result).toContainText('NumPy', { useInnerText: true });
+  }
+});

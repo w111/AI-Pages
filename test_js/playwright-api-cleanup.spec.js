@@ -41,8 +41,28 @@ test.describe('Публичные ключи TheSportsDB и TheAudioDB', () => {
 
 test.describe('NASA Explorer без Mars Rover Photos', () => {
   test('нет вкладки и разметки марсоходов', async ({ page }) => {
-    await page.route('https://api.nasa.gov/**', route => route.fulfill(json({})));
+    await page.route('https://images-api.nasa.gov/**', route => {
+      expect(route.request().url()).not.toContain('api_key');
+      return route.fulfill(
+        json({
+          collection: {
+            items: [
+              {
+                data: [{ title: 'Orion', date_created: '2025-01-01' }],
+                links: [
+                  {
+                    rel: 'preview',
+                    href: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==',
+                  },
+                ],
+              },
+            ],
+          },
+        })
+      );
+    });
     await page.goto('/nasa_explorer.html');
+    await expect(page.locator('.apod-title')).toContainText('Orion');
     await expect(page.locator('.tab-btn')).toHaveCount(2);
     await expect(page.locator('[data-tab="mars"], #mars, #roverGallery')).toHaveCount(
       0

@@ -147,7 +147,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AI Pages Python (Pyodide)</title>
+    <title>Python IDE · AI Pages</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
     <!-- Основные библиотеки (React 18) -->
     <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
@@ -180,7 +180,6 @@
     <script src="https://unpkg.com/split.js@1.6.5/dist/split.min.js"></script>
     <!-- В head после других скриптов добавляем -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/addon/lint/lint.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/addon/lint/python-lint.min.js"></script>
     <link
       href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/addon/lint/lint.min.css"
       rel="stylesheet"
@@ -1762,7 +1761,7 @@ plt.show = _display
         return (
           <dialog className="settings-panel" ref={panelRef} aria-labelledby="settingsTitle" onClose={onClose}>
             <div className="settings-header">
-              <h3 id="settingsTitle">{en ? 'Python editor' : 'Редактор Python'}</h3>
+              <h3 id="settingsTitle">Python IDE</h3>
               <button className="close-button" aria-label={en ? 'Close' : 'Закрыть'}
                 onClick={() => panelRef.current.close()}>×</button>
             </div>
@@ -1841,7 +1840,6 @@ plt.show = _display
         React.useEffect(() => {
           document.documentElement.lang = en ? 'en' : 'ru';
           document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-          document.title = en ? 'Python editor · AI Pages' : 'Редактор Python · AI Pages';
         },[en,dark]);
         React.useEffect(() => {
           const sync = event => {
@@ -2073,7 +2071,7 @@ format_python_code(code_to_format)
               <i className="fas fa-cog"></i>
             </button>
             <div className="header">
-              <nav><a href="index.html">← AI Pages</a><h1>Python · Pyodide</h1>
+              <nav><a href="index.html">← AI Pages</a><h1>Python IDE</h1>
                 <button id="themeToggle" aria-label={en ? "Dark theme" : "Тёмная тема"} aria-pressed={dark}
                   onClick={() => {setDark(!dark); preferences.theme = dark ? 'light' : 'dark';}}>◐</button>
                 <button id="langToggle" aria-label={en ? "Switch to Russian" : "Переключить на английский"}

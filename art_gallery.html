@@ -1182,6 +1182,7 @@ API:
          target="_blank" rel="noopener">
         Metropolitan Museum API
       </a>
+      · <a href="https://openaccess-api.clevelandart.org/">Cleveland Museum of Art</a>
     </p>
   </footer>
 
@@ -1420,11 +1421,11 @@ API:
       const limit = 20;
       let url;
       if (query) {
-        url = `${AIC_BASE}/artworks/search?q=${encodeURIComponent(query)}&page=${page}&limit=${limit}&fields=id,title,artist_display,date_display,image_id,thumbnail,medium_display,dimensions,department_title,classification_titles,style_titles,description,credit_line,place_of_origin`;
+        url = `${AIC_BASE}/artworks/search?q=${encodeURIComponent(query)}&page=${page}&limit=${limit}&fields=id,title,artist_display,date_display,image_id,medium_display,classification_titles,style_titles,description,credit_line,dimensions,department_title,place_of_origin`;
       } else {
-        url = `${AIC_BASE}/artworks?page=${page}&limit=${limit}&fields=id,title,artist_display,date_display,image_id,thumbnail,medium_display,dimensions,department_title,classification_titles,style_titles,description,credit_line,place_of_origin`;
+        url = `${AIC_BASE}/artworks?page=${page}&limit=${limit}&fields=id,title,artist_display,date_display,image_id,medium_display,classification_titles,style_titles,description,credit_line,dimensions,department_title,place_of_origin`;
       }
-      const response = await fetch(url);
+      const response = await fetch(url,{signal:AbortSignal.timeout(12000)});
       if (!response.ok) {
         throw new Error(
           `AIC API error: ${response.status}`
@@ -1444,7 +1445,7 @@ API:
       const searchQuery = query || "painting";
       const url =
         `${MET_SEARCH}?hasImages=true&q=${encodeURIComponent(searchQuery)}`;
-      const response = await fetch(url);
+      const response = await fetch(url,{signal:AbortSignal.timeout(12000)});
       if (!response.ok) {
         throw new Error(
           `Met API error: ${response.status}`
@@ -1463,7 +1464,7 @@ API:
     async function fetchMetObject(objectId) {
       try {
         const url = `${MET_BASE}/objects/${objectId}`;
-        const response = await fetch(url);
+        const response = await fetch(url,{signal:AbortSignal.timeout(12000)});
         if (!response.ok) return null;
         const data = await response.json();
         if (!data.primaryImage &&
@@ -1613,14 +1614,14 @@ API:
         artwork.source === "aic"
           ? "badge-aic" : "badge-met";
       const museumShort =
-        artwork.source === "aic" ? "AIC" : "Met";
+        artwork.source === "cma" ? "CMA" : artwork.source === "aic" ? "AIC" : "Met";
 
       const imageHtml = artwork.hasImage
         ? `<img class="artwork-image"
                src="${esc(artwork.thumbUrl)}"
                alt="${esc(artwork.title)}"
                loading="lazy"
-               onerror="this.parentElement.innerHTML='<div class=\\'artwork-placeholder\\'><i class=\\'fas fa-image\\'></i></div>'">`
+               onerror="const box=document.createElement('div');box.className='artwork-placeholder';box.textContent=this.alt;this.replaceWith(box)">`
         : `<div class="artwork-placeholder">
              <i class="fas fa-image"></i>
            </div>`;
@@ -1776,9 +1777,33 @@ API:
      * @returns {Promise<Array>} Нормализованные произведения
      */
     async function loadAicBatch(searchTerm, style, searchId) {
-      const aicData = await fetchAicArtworks(
-        searchTerm, state.aicPage
-      );
+      let aicData;
+      try {
+        aicData = await fetchAicArtworks(searchTerm, state.aicPage);
+      } catch (error) {
+        if (searchId !== state.searchId) return [];
+        if (state.currentMuseum !== "all" || state.aicPage !== 1 ||
+            !["TypeError", "TimeoutError"].includes(error.name)) throw error;
+        const url = new URL("https://openaccess-api.clevelandart.org/api/artworks");
+        url.search = new URLSearchParams({q:searchTerm, has_image:"1", limit:"20"});
+        const response = await fetch(url, {signal:AbortSignal.timeout(10000)});
+        if (!response.ok) throw error;
+        const {data} = await response.json();
+        if (searchId !== state.searchId) return [];
+        state.hasMoreAic = false;
+        return data.filter(item => item.images?.web?.url).map(item => ({
+          id: `cma-${item.id}`, source: "cma",
+          title: item.title || t("unknown"),
+          artist: item.creators?.[0]?.description || t("unknown"),
+          date: item.creation_date || "",
+          imageUrl: item.images.web.url, thumbUrl: item.images.web.url,
+          hasImage: true, medium: item.technique || "",
+          dimensions: item.measurements || "", department: item.department || "",
+          classification: item.type || "", styles: [], description: item.description || "",
+          creditLine: item.creditline || "", culture: (item.culture || []).join(", "),
+          period: "", link: item.url, museumName: "Cleveland Museum of Art"
+        })).filter(a => matchesStyleFilter(a, style));
+      }
       if (searchId !== state.searchId) return [];
       const aicItems = aicData.data || [];
       if (aicItems.length === 0) {
@@ -1926,17 +1951,13 @@ API:
               new Date(today.getFullYear(), 0, 0)) /
             86400000
           );
-        const aicId = (dayOfYear % 500) + 1;
-
-        const url =
-          `${AIC_BASE}/artworks/${aicId}?fields=id,title,artist_display,date_display,image_id,description,credit_line,medium_display`;
-        const response = await fetch(url);
+        const ids = [16568,27992,27984,111628,28560,14655,14572];
+        const aicId = ids[dayOfYear % ids.length];
+        const url = `${AIC_BASE}/artworks/${aicId}?fields=id,title,artist_display,date_display,image_id,description,credit_line,medium_display`;
+        const response = await fetch(url,{signal:AbortSignal.timeout(9000)});
         if (!response.ok) return;
-        const result = await response.json();
-        const item = result.data;
-
-        if (!item || !item.image_id) return;
-
+        const {data:item} = await response.json();
+        if (!item?.image_id) return;
         const artwork = normalizeAicArtwork(item);
         const container =
           document.getElementById("artworkOfDay");
@@ -1987,6 +2008,10 @@ API:
      * @description Загружает случайное произведение
      */
     async function loadRandomArtwork() {
+      if (state.allArtworks.length) {
+        openModalWithData(state.allArtworks[Math.floor(Math.random() * state.allArtworks.length)]);
+        return;
+      }
       showLoading(true);
       document.getElementById("emptyState")
         .classList.remove("active");
@@ -2068,7 +2093,7 @@ API:
         if (source === "aic") {
           const url =
             `${AIC_BASE}/artworks/${rawId}?fields=id,title,artist_display,date_display,image_id,description,credit_line,medium_display,dimensions,department_title,classification_titles,style_titles,place_of_origin`;
-          const response = await fetch(url);
+          const response = await fetch(url,{signal:AbortSignal.timeout(12000)});
           const result = await response.json();
           if (result.data) {
             openModalWithData(

@@ -95,3 +95,65 @@ test('Таблица товаров учитывает выбранный пер
     expected.orders
   );
 });
+
+test('Анализ следует фильтрам и не загружает модель для готовых вопросов', async ({
+  page,
+}) => {
+  const requests = [];
+  page.on('request', request => {
+    if (request.url().includes('transformers@')) requests.push(request.url());
+  });
+  await page.click('[data-report="leader"]');
+  const report = page.locator('#insight');
+  await expect(report).toContainText('MacBook Air M3');
+  await page.selectOption('#periodFilter', '7');
+  await page.selectOption('#categoryFilter', 'beauty');
+  await expect(report).toContainText('2025-12-25');
+  await expect(report).toContainText('Красота');
+  await expect(report).not.toContainText('MacBook');
+  await page.click('#langToggle');
+  await expect(report).toContainText('Sample sales');
+  await page.click('[data-report="trend"]');
+  await expect(report).toContainText('2025-12-18');
+  await expect(report).toContainText('49,500 ₽ → 64,500 ₽ (+30.3%)');
+  await page.selectOption('#periodFilter', '365');
+  await expect(report).toContainText('No full prior period');
+  expect(requests).toHaveLength(0);
+});
+
+test('Ошибка загрузки модели оставляет доступными обычные расчёты', async ({
+  page,
+}) => {
+  await page.route('**/*transformers*', route => route.abort());
+  await page.fill('#question', 'Сколько заказов?');
+  await page.click('#askButton');
+  await expect(page.locator('#modelState')).toContainText('Модель недоступна', {
+    timeout: 5000,
+  });
+  await page.click('[data-report="peak"]');
+  await expect(page.locator('#insight strong')).toContainText('₽');
+});
+
+test('Ответ модели выбирает расчёт, а суммы следуют фильтрам', async ({ page }) => {
+  await page.route('**/*transformers*', route =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      body: `
+ export const env={backends:{onnx:{wasm:{}}}};
+ export async function pipeline(){return async inputs=>({tolist:()=>inputs.map(text=>text.includes('заказов')?[1,0]:[0,1])})}
+ `,
+    })
+  );
+  await page.fill('#question', 'Сколько заказов за март?');
+  await page.click('#askButton');
+  await expect(page.locator('#modelState')).toContainText('Выберите даты');
+  await page.fill('#question', 'Сколько заказов?');
+  await page.click('#askButton');
+  const answer = page.locator('#insight strong');
+  await expect(answer).toHaveText(/1\s*438/);
+  await page.selectOption('#periodFilter', '7');
+  await expect(answer).toHaveText('329');
+  await page.selectOption('#categoryFilter', 'beauty');
+  await expect(answer).toHaveText('43');
+});

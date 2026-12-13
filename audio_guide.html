@@ -577,7 +577,7 @@ RULES:
           <!-- Контейнер с текстом слева и фото справа -->
           <div class="poi-content-container flex flex-col lg:flex-row gap-6 mb-4">
             <!-- Левая часть: текст и кнопки -->
-            <div class="poi-text-container flex-1 lg:w-2/3">
+            <div class="poi-text-container flex-1 lg:w-full">
               <h2 id="poi-title" class="text-xl font-bold mb-2"></h2>
               <p id="poi-desc" class="mb-2 whitespace-pre-line leading-relaxed"></p>
               <p id="poi-addr" class="mb-4 text-sm font-semibold"></p>
@@ -589,15 +589,8 @@ RULES:
               </div>
             </div>
 
-            <!-- Правая часть: фото -->
-            <div class="poi-image-container lg:w-1/3">
-              <img
-                id="poi-img"
-                alt="Изображение достопримечательности"
-                class="w-full h-64 lg:h-auto object-cover rounded-xl"
-              />
             </div>
-          </div>
+          <p id="speechStatus" role="status"></p>
 
           <!-- Карта города под контентом -->
           <div id="city-map" class="hidden"></div>
@@ -736,7 +729,7 @@ RULES:
       const nav = document.getElementById('poi-nav');
       const card = document.getElementById('poi-card');
       const welcomeMessage = document.getElementById('welcome-message');
-      const img = document.getElementById('poi-img');
+
       const title = document.getElementById('poi-title');
       const desc = document.getElementById('poi-desc');
       const addrEl = document.getElementById('poi-addr');
@@ -828,6 +821,11 @@ RULES:
       }
 
       function populateVoices() {
+        if (!window.speechSynthesis) {
+          document.getElementById('speechStatus').textContent = 'Озвучивание недоступно. Маршруты можно читать на карте.';
+          tell.disabled = stop.disabled = voiceSelect.disabled = true;
+          return;
+        }
         voices = speechSynthesis.getVoices().filter(v => v.lang.startsWith('ru'));
         voiceSelect.innerHTML = '';
 
@@ -865,6 +863,12 @@ RULES:
           utterance.voice = voices[voiceIndex];
         }
 
+        const status = document.getElementById('speechStatus');
+        utterance.onstart = () => { status.textContent = 'Идёт рассказ'; };
+        utterance.onend = () => { status.textContent = ''; };
+        utterance.onerror = event => {
+          if (!['canceled','interrupted'].includes(event.error)) status.textContent = 'Не удалось озвучить текст. Проверьте наличие русского голоса в системе.';
+        };
         speechSynthesis.speak(utterance);
       }
 
@@ -1131,44 +1135,9 @@ RULES:
         current = index;
         const poi = config.pois[index];
 
-        // Показываем или скрываем изображение в зависимости от наличия атрибута img
-        const imgContainer = img.parentElement;
-        if (poi.img && poi.img.trim() !== '') {
-          // Показываем контейнер с индикатором загрузки
-          imgContainer.style.display = 'block';
-          imgContainer.classList.add('loading');
-
-          // Создаем новое изображение для проверки валидности
-          const testImg = new Image();
-          testImg.onload = function () {
-            // Если изображение загрузилось успешно, показываем его
-            img.src = poi.img;
-            imgContainer.classList.remove('loading');
-          };
-          testImg.onerror = function () {
-            // Если изображение не загрузилось, показываем плейсхолдер вместо скрытия
-            const placeholder =
-              "data:image/svg+xml;charset=UTF-8," +
-              encodeURIComponent(
-                '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450"><rect width="800" height="450" fill="#e5e7eb"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#6b7280" font-family="Arial, sans-serif" font-size="24">Изображение недоступно</text></svg>'
-              );
-            img.src = placeholder;
-            imgContainer.classList.remove('loading');
-            console.warn('Не удалось загрузить изображение:', poi.img);
-          };
-          testImg.src = poi.img;
-        } else {
-          // Если изображения нет, показываем плейсхолдер
-          const placeholder =
-            "data:image/svg+xml;charset=UTF-8," +
-            encodeURIComponent(
-              '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450"><rect width="800" height="450" fill="#e5e7eb"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#6b7280" font-family="Arial, sans-serif" font-size="24">Изображение отсутствует</text></svg>'
-            );
-          img.src = placeholder;
-          imgContainer.style.display = 'block';
-          imgContainer.classList.remove('loading');
-        }
-
+        // Останавливаем рассказ о предыдущей точке при переходе по маршруту.
+        window.speechSynthesis?.cancel();
+        document.getElementById('speechStatus').textContent = '';
         title.textContent = poi.name;
         desc.textContent = poi.text;
 
@@ -1222,7 +1191,7 @@ RULES:
       }
 
       // Обработчики событий
-      speechSynthesis.onvoiceschanged = () => {
+      if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => {
         populateVoices();
         // Устанавливаем сохраненный голос после загрузки списка
         if (voiceSelect.children.length > 0) {
@@ -1300,7 +1269,10 @@ RULES:
         speak(textToSpeak);
       };
 
-      stop.onclick = () => speechSynthesis.cancel();
+      stop.onclick = () => {
+        window.speechSynthesis?.cancel();
+        document.getElementById('speechStatus').textContent = '';
+      };
 
       // Мобильное меню
       menuToggle.onclick = () => {

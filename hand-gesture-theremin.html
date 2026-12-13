@@ -126,6 +126,7 @@ LAST UPDATED: 2025
     }
 
     #canvasElement {
+      object-fit: cover;
       position: absolute;
       top: 0;
       left: 0;
@@ -437,7 +438,7 @@ LAST UPDATED: 2025
 
           <div class="loading-overlay" id="loadingOverlay">
             <div class="spinner"></div>
-            <p>Загрузка MediaPipe...</p>
+            <p>Подключение камеры…</p>
           </div>
 
           <div class="error-message hidden" id="errorMessage">
@@ -503,7 +504,7 @@ LAST UPDATED: 2025
             <ul>
               <li>
                 <span class="hand-icon">👉</span>
-                <span><strong>Правая рука:</strong> движение влево-вправо меняет частоту</span>
+                <span><strong>Одна рука</strong> управляет высотой по горизонтали и громкостью по вертикали. При двух руках <strong>правая</strong> меняет частоту</span>
               </li>
               <li>
                 <span class="hand-icon">👈</span>
@@ -551,9 +552,8 @@ LAST UPDATED: 2025
   </div>
 
   <!-- MediaPipe Hands -->
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.3.1675466124/drawing_utils.js" crossorigin="anonymous"></script>
 
   <script>
     /**
@@ -580,7 +580,8 @@ LAST UPDATED: 2025
     const rightGestureEl = document.getElementById("rightGesture");
 
     // Состояние приложения
-    let camera = null;
+    let session = 0;
+    let videoFrame, soundFrame, silenceTimer;
     let hands = null;
     let audioContext = null;
     let oscillator = null;
@@ -646,7 +647,7 @@ LAST UPDATED: 2025
       volValue.textContent = Math.round(currentVol * 100) + "%";
       volBar.style.width = (currentVol * 100) + "%";
 
-      requestAnimationFrame(updateSound);
+      soundFrame = requestAnimationFrame(updateSound);
     }
 
     /**
@@ -752,6 +753,10 @@ LAST UPDATED: 2025
       canvasCtx.save();
       canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
 
+      clearTimeout(silenceTimer);
+      silenceTimer = setTimeout(silence, 1200);
+      leftGestureEl.textContent = rightGestureEl.textContent = "-";
+      let muted = false;
       let leftHand = null;
       let rightHand = null;
 
@@ -784,6 +789,7 @@ LAST UPDATED: 2025
 
           // Распознаем жест
           const gesture = recognizeGesture(landmarks);
+          muted ||= gesture.name === "fist";
           if (isRightHand) {
             rightGestureEl.textContent = gesture.emoji;
           } else {
@@ -792,37 +798,14 @@ LAST UPDATED: 2025
         }
       }
 
-      // Обновляем параметры звука на основе позиции рук
-      if (rightHand) {
-        // X-координата правой руки управляет частотой
-        const palmX = rightHand[LANDMARKS.WRIST].x;
-        targetFreq = MIN_FREQ + (1 - palmX) * (MAX_FREQ - MIN_FREQ);
-
-        // Проверяем жест - кулак отключает звук
-        const rightGesture = recognizeGesture(rightHand);
-        if (rightGesture.name === "fist") {
-          targetVol = 0;
-        }
+      // Одна рука управляет обеими осями. Кулак имеет приоритет.
+      const pitch = rightHand || leftHand;
+      const volume = leftHand || rightHand;
+      if (pitch) {
+        const x = Math.max(0, Math.min(1, 1 - pitch[LANDMARKS.WRIST].x));
+        targetFreq = MIN_FREQ + x * (MAX_FREQ - MIN_FREQ);
       }
-
-      if (leftHand) {
-        // Y-координата левой руки управляет громкостью
-        const palmY = leftHand[LANDMARKS.WRIST].y;
-        targetVol = Math.max(0, Math.min(1, 1 - palmY));
-
-        // Проверяем жест - кулак отключает звук
-        const leftGesture = recognizeGesture(leftHand);
-        if (leftGesture.name === "fist") {
-          targetVol = 0;
-        }
-      }
-
-      // Если нет рук в кадре
-      if (!leftHand && !rightHand) {
-        leftGestureEl.textContent = "-";
-        rightGestureEl.textContent = "-";
-        targetVol = 0;
-      }
+      targetVol = muted || !volume ? 0 : Math.max(0, Math.min(1, 1 - volume[LANDMARKS.WRIST].y));
 
       // Обновляем статус
       if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
@@ -843,7 +826,7 @@ LAST UPDATED: 2025
     async function initMediaPipe() {
       hands = new Hands({
         locateFile: (file) => {
-          return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
+          return `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${file}`;
         }
       });
 
@@ -854,72 +837,90 @@ LAST UPDATED: 2025
         minTrackingConfidence: 0.5
       });
 
-      hands.onResults(onResults);
+      const detector = hands;
+      hands.onResults(results => { if (isRunning && detector === hands) onResults(results); });
     }
 
     /**
      * Запуск камеры
      */
     async function startCamera() {
+      const id = ++session;
       try {
+        errorMessage.classList.add("hidden");
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
-            facingMode: "user"
-          }
+          video: { facingMode: "user", width: { ideal: 960 }, height: { ideal: 720 } }
         });
-
+        if (id !== session) {
+          stream.getTracks().forEach(track => track.stop());
+          return;
+        }
         videoElement.srcObject = stream;
+        stream.getVideoTracks()[0].onended = () => { if (id === session) stopCamera(); };
         await videoElement.play();
-
-        camera = new Camera(videoElement, {
-          onFrame: async () => {
-            await hands.send({ image: videoElement });
-          },
-          width: 1280,
-          height: 720
-        });
-
-        await camera.start();
-
+        if (id !== session) return;
+        await initMediaPipe();
+        if (id !== session) return;
+        await hands.initialize();
+        if (id !== session) return;
         loadingOverlay.classList.add("hidden");
-        startBtn.innerHTML = "<span>⏹</span> Остановить";
+        startBtn.textContent = "Остановить";
         soundBtn.disabled = false;
         isRunning = true;
+        statusText.textContent = "Покажите руки камере";
 
+        /** Обрабатываем следующий кадр только после завершения предыдущего. */
+        const processFrame = async () => {
+          if (id !== session) return;
+          try {
+            if (videoElement.readyState >= 2) await hands.send({ image: videoElement });
+            if (id === session) videoFrame = requestAnimationFrame(processFrame);
+          } catch (error) {
+            if (id === session) cameraError(error);
+          }
+        };
+        await processFrame();
       } catch (error) {
-        console.error("Ошибка камеры:", error);
-        loadingOverlay.classList.add("hidden");
-        errorMessage.classList.remove("hidden");
-        errorMessage.querySelector("p").textContent =
-          "Ошибка доступа к камере. Разрешите доступ и перезагрузите страницу.";
+        if (id === session) cameraError(error);
       }
     }
 
-    /**
-     * Остановка камеры
-     */
+    /** Останавливает поток при ошибке камеры или распознавания. */
+    function cameraError(error) {
+      stopCamera();
+      errorMessage.classList.remove("hidden");
+      errorMessage.querySelector("p").textContent =
+        error.name === "NotAllowedError" ? "Браузер не разрешил доступ к камере." :
+        error.name === "NotFoundError" ? "Камера не найдена." : "Не удалось запустить распознавание. Проверьте сеть и камеру.";
+    }
+
+    /** Убирает зависшую ноту, если камера перестала отдавать кадры. */
+    function silence() {
+      targetVol = 0;
+      leftGestureEl.textContent = rightGestureEl.textContent = "-";
+      statusDot.classList.remove("active");
+      statusText.textContent = isRunning ? "Покажите руки камере" : "Камера выключена";
+      canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+    }
+
+    /** Освобождает камеру, модель и аудиоустройства. */
     function stopCamera() {
-      if (camera) {
-        camera.stop();
-        camera = null;
-      }
-
-      const stream = videoElement.srcObject;
-      if (stream) {
-        stream.getTracks().forEach(track => track.stop());
-        videoElement.srcObject = null;
-      }
-
-      startBtn.innerHTML = "<span>▶</span> Запустить камеру";
-      soundBtn.disabled = true;
+      session++;
       isRunning = false;
-
-      // Отключаем звук
-      if (isSoundEnabled) {
-        toggleSound();
-      }
+      cancelAnimationFrame(videoFrame);
+      clearTimeout(silenceTimer);
+      silence();
+      if (isSoundEnabled) toggleSound();
+      audioContext?.close();
+      audioContext = oscillator = gainNode = null;
+      videoElement.srcObject?.getTracks().forEach(track => track.stop());
+      videoElement.srcObject = null;
+      const detector = hands;
+      hands = null;
+      if (detector) Promise.resolve(detector.close()).catch(() => {});
+      loadingOverlay.classList.add("hidden");
+      startBtn.textContent = "Запустить камеру";
+      soundBtn.disabled = true;
     }
 
     /**
@@ -945,21 +946,30 @@ LAST UPDATED: 2025
         soundBtn.innerHTML = "<span>🔊</span> Включить звук";
         soundBtn.classList.remove("btn-warning");
         soundBtn.classList.add("btn-success");
+        cancelAnimationFrame(soundFrame);
+        currentVol = 0;
+        volValue.textContent = "0%";
+        freqValue.textContent = "0";
+        volBar.style.width = freqBar.style.width = "0%";
         gainNode.gain.setValueAtTime(0, audioContext.currentTime);
       }
     }
 
     // Обработчики событий
     startBtn.addEventListener("click", async () => {
-      if (isRunning) {
+      if (isRunning || !loadingOverlay.classList.contains("hidden")) {
         stopCamera();
       } else {
         loadingOverlay.classList.remove("hidden");
-        await initMediaPipe();
+        startBtn.textContent = "Отменить";
         await startCamera();
       }
     });
 
+    window.addEventListener("pagehide", stopCamera);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stopCamera();
+    });
     soundBtn.addEventListener("click", toggleSound);
 
     waveformSelect.addEventListener("change", () => {

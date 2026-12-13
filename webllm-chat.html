@@ -1655,6 +1655,10 @@
               </div>
             </div>
 
+            <div class="model-option" data-model="cpu">
+              <div class="model-option-header"><span>SmolLM2 · CPU</span><span>182 МБ</span></div>
+              <div class="model-option-desc">Короткие вопросы на английском. Без WebGPU и сетевых инструментов.</div>
+            </div>
             <div class="model-option" data-model="demo">
               <div class="model-option-header">
                 <span>Демо-режим</span>
@@ -3112,7 +3116,7 @@
 
       // WebLLM Chat Application
       // Импорт WebLLM
-      import * as webllm from 'https://esm.run/@mlc-ai/web-llm';
+
 
 	      class WebLLMChat {
 	        constructor() {
@@ -3128,7 +3132,12 @@
 	          this.setupEventListeners();
 	          this.initializeModels();
 	          this.applyPlatformDefaults();
-	          this.checkWebGPUSupport();
+	          this.checkWebGPUSupport().then(ok => {
+              if (!ok && !this.isModelLoading && this.selectedModelId === "qwen-3-4b") {
+                this.selectModel(document.querySelector('[data-model="cpu"]'));
+                this.setStatus("ready","WebGPU недоступен. Выбран SmolLM2 для CPU · 182 МБ. Задавайте короткие вопросы на английском.");
+              }
+            });
 	        }
 	
 	        getPlatformInfo() {
@@ -3227,6 +3236,7 @@
 
         initializeModels() {
           this.models = {
+            cpu: {name:"SmolLM2 · CPU",vramRequired:"0GB"},
             'qwen-3-4b': {
               id: 'Qwen3-4B-q4f16_1-MLC',
               name: 'Qwen3-4B',
@@ -3360,6 +3370,7 @@
 	                ? 'WebGPU готов! На iPad выбирайте лёгкие модели (например, SmolLM2-1.7B).'
 	                : 'WebGPU готов! Выберите модель для начала.'
 	            );
+	            return true;
 	          } catch (error) {
 	            this.setStatus('error', `Ошибка WebGPU: ${error.message}`);
 	          }
@@ -3395,7 +3406,7 @@
           const model = this.models[modelId];
           if (model) {
             this.setStatus('ready', `Модель ${model.name} выбрана`);
-            this.currentModel = modelId;
+            this.currentModel = null;
           } else if (modelId === 'demo') {
             this.setStatus('ready', 'Демо-режим выбран');
             this.currentModel = 'demo';
@@ -3452,6 +3463,17 @@
             this.showProgress();
 
             // Создаем движок WebLLM
+            if (modelId === "cpu") {
+              const {pipeline,env} = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0");
+              env.allowLocalModels = false;
+              this.cpuChat ??= await pipeline("text-generation","HuggingFaceTB/SmolLM2-135M-Instruct",{dtype:"q4",device:"wasm"});
+              this.currentModel = "cpu";
+              this.hideProgress();
+              this.setStatus("ready","SmolLM2 · CPU · без инструментов");
+              this.enableChat();
+              return;
+            }
+            const webllm = await import("https://esm.run/@mlc-ai/web-llm@0.2.89");
             this.engine = new webllm.MLCEngine();
 
             // Настраиваем прогресс
@@ -3484,29 +3506,8 @@
 	                : '';
 	            this.setStatus('error', `Ошибка загрузки: ${msg}${hint}`);
 
-	            // При OOM пробуем предложить лёгкую модель, иначе демо-режим
-	            setTimeout(() => {
-	              const lightOption = document.querySelector('[data-model="smollm2-1.7b"]');
-	              if ((isOOM || isQuota) && navigator.gpu && lightOption) {
-	                // Сбрасываем движок, оставляем чат отключённым до успешной загрузки
-	                this.engine = null;
-	                this.currentModel = null;
-	                this.selectedModelId = 'smollm2-1.7b';
-	                this.selectModel(lightOption);
-	                this.setStatus('ready', 'Выбрана лёгкая модель. Нажмите «Загрузить».');
-	              } else {
-	                this.selectedModelId = 'demo';
-	                this.currentModel = 'demo';
-	                // Обновляем UI dropdown
-	                const demoOption = document.querySelector('[data-model="demo"]');
-	                if (demoOption) {
-	                  this.selectModel(demoOption);
-	                }
-	                this.setStatus('ready', 'Демо-режим активирован из-за ошибки загрузки');
-	                this.enableChat();
-	              }
-	            }, 3000);
-	          } finally {
+	            this.currentModel = null;
+            } finally {
 	            this.isModelLoading = false;
 	            this.loadModelBtn.disabled = false;
 	          }
@@ -3570,7 +3571,14 @@
 	          this.sendButton.disabled = true;
 
 	          try {
-	            if (this.currentModel === 'demo') {
+	            if (this.currentModel === "cpu") {
+              const turns = [...this.conversationHistory.slice(-4),{role:"user",content:message}];
+              const result = await this.cpuChat(turns,{max_new_tokens:96,do_sample:false,return_full_text:false});
+              const output = result[0].generated_text;
+              const answer = typeof output === "string" ? output : output.at(-1).content;
+              this.conversationHistory.push({role:"user",content:message},{role:"assistant",content:answer});
+              this.addMessage("ai",answer);
+            } else if (this.currentModel === 'demo') {
 	              // Демо-режим
 	              await this.simulateAIResponse(message);
 	            } else {

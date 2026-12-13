@@ -1031,6 +1031,7 @@
     <div id="ratedTab" class="tab-content" style="display: none;">
       <div class="movies-grid" id="ratedGrid"></div>
     </div>
+    <p class="progress-hint"><a href="https://www.tvmaze.com/" target="_blank" rel="noopener">TVmaze</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>
   </main>
 
   <!-- Movie Modal -->
@@ -1056,11 +1057,9 @@
     let ALL_GENRES = [...new Set(MOVIES_DATABASE.flatMap(m => m.genres || []))].sort();
 
     const TVMAZE_API_BASE = "https://api.tvmaze.com/shows?page=";
-    const TVMAZE_CACHE_KEY = "tvmazeShowsCache";
+    const TVMAZE_CACHE_KEY = "tvmazeShowsCache-v2";
     const TVMAZE_CACHE_VERSION = 4;
     const TVMAZE_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
-    const TVMAZE_MAX_PAGE_PROBE = 512;
-    const TVMAZE_RECENT_PAGES = 2;
     const GENRE_MAP = {
       "science-fiction": "sci-fi",
       "science fiction": "sci-fi",
@@ -1236,7 +1235,7 @@
 
     async function fetchShowsPage(page) {
       try {
-        const response = await fetch(`${TVMAZE_API_BASE}${page}`);
+        const response = await fetch(`${TVMAZE_API_BASE}${page}`, {signal:AbortSignal.timeout(15000)});
         if (!response.ok) return null;
         const data = await response.json();
         if (!Array.isArray(data) || data.length === 0) return null;
@@ -1246,52 +1245,8 @@
       }
     }
 
-    async function findLastPage() {
-      let lowPage = 0;
-      let lowData = null;
-      let highPage = 1;
-
-      let data = await fetchShowsPage(highPage);
-      if (!data) {
-        return null;
-      }
-
-      lowPage = highPage;
-      lowData = data;
-
-      while (highPage < TVMAZE_MAX_PAGE_PROBE) {
-        highPage *= 2;
-        data = await fetchShowsPage(highPage);
-        if (data) {
-          lowPage = highPage;
-          lowData = data;
-        } else {
-          break;
-        }
-      }
-
-      if (highPage >= TVMAZE_MAX_PAGE_PROBE && data) {
-        return { page: lowPage, data: lowData };
-      }
-
-      let left = lowPage + 1;
-      let right = highPage - 1;
-
-      while (left <= right) {
-        const mid = Math.floor((left + right) / 2);
-        const midData = await fetchShowsPage(mid);
-        if (midData) {
-          lowPage = mid;
-          lowData = midData;
-          left = mid + 1;
-        } else {
-          right = mid - 1;
-        }
-      }
-
-      return lowData ? { page: lowPage, data: lowData } : null;
-    }
-
+    // TVMaze отдаёт 404 за границей каталога. Загружаем две известные страницы
+    // с оценками и описаниями вместо перебора номеров до ошибки.
     async function loadShows() {
       const cached = readShowsCache();
       if (cached) {
@@ -1300,26 +1255,9 @@
       }
 
       try {
-        const lastPageResult = await findLastPage();
-        if (!lastPageResult) {
-          throw new Error("Failed to locate latest TVMaze page.");
-        }
-
-        const { page: lastPage, data: lastPageData } = lastPageResult;
-        const collected = [];
-
-        if (lastPageData) {
-          collected.push(...lastPageData);
-        }
-
-        const startPage = Math.max(0, lastPage - (TVMAZE_RECENT_PAGES - 1));
-        for (let page = lastPage - 1; page >= startPage; page--) {
-          const pageData = await fetchShowsPage(page);
-          if (pageData) {
-            collected.push(...pageData);
-          }
-        }
-
+        const pages = await Promise.all([fetchShowsPage(0),fetchShowsPage(1)]);
+        const collected = pages.filter(Boolean).flat();
+        if (!collected.length) throw new Error("TVMaze недоступен");
         const mapped = collected.map(mapShowToMovie).filter(movie => movie.title);
         const deduped = Array.from(new Map(mapped.map(movie => [movie.id, movie])).values());
 

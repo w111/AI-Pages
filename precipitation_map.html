@@ -7,7 +7,7 @@
 Функциональные требования:
 1. Интерактивная карта:
    - Отображение карты на базе OpenStreetMap через OpenLayers
-   - Слой осадков от OpenWeatherMap с визуальными эффектами
+   - Слой осадков от RainViewer с отметкой времени
    - Возможность масштабирования и перемещения по карте
    - Легенда интенсивности осадков с цветовой кодировкой
 
@@ -44,7 +44,7 @@
    - Оптимизированные запросы к внешним API
 
 3. Интеграция с внешними сервисами:
-   - OpenWeatherMap API для слоя осадков
+   - RainViewer API для слоя осадков
    - Open-Meteo API для погодных данных
    - Nominatim для геокодинга
    - OpenStreetMap для базовой карты
@@ -289,100 +289,10 @@
       <div class="autocomplete-list" id="autocompleteList"></div>
     </div>
     <div id="map"></div>
-    <div
-      id="rain-legend"
-      style="
-        position: absolute;
-        bottom: 30px;
-        left: 30px;
-        z-index: 1000;
-        background: var(--legend-bg);
-        color: var(--text-color);
-        transition: background-color 0.3s ease, color 0.3s ease;
-        border-radius: 6px;
-        padding: 8px 12px;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-        font-size: 13px;
-        line-height: 1.4;
-        pointer-events: none;
-        max-width: 220px;
-      "
-    >
-      <b>Легенда осадков (мм/ч):</b><br />
-      <span
-        style="
-          background: #01baff;
-          display: inline-block;
-          width: 24px;
-          height: 10px;
-          border: 1px solid #222;
-        "
-      ></span>
-      0.1–2<br />
-      <span
-        style="
-          background: #0099ff;
-          display: inline-block;
-          width: 24px;
-          height: 10px;
-          border: 1px solid #222;
-        "
-      ></span>
-      2–5<br />
-      <span
-        style="
-          background: #0055ff;
-          display: inline-block;
-          width: 24px;
-          height: 10px;
-          border: 1px solid #222;
-        "
-      ></span>
-      5–10<br />
-      <span
-        style="
-          background: #0000ff;
-          display: inline-block;
-          width: 24px;
-          height: 10px;
-          border: 1px solid #222;
-        "
-      ></span>
-      10–20<br />
-      <span
-        style="
-          background: #7700b3;
-          display: inline-block;
-          width: 24px;
-          height: 10px;
-          border: 1px solid #222;
-        "
-      ></span>
-      20–30<br />
-      <span
-        style="
-          background: #ff00ff;
-          display: inline-block;
-          width: 24px;
-          height: 10px;
-          border: 1px solid #222;
-        "
-      ></span>
-      30–40<br />
-      <span
-        style="
-          background: #ff0000;
-          display: inline-block;
-          width: 24px;
-          height: 10px;
-          border: 1px solid #222;
-        "
-      ></span>
-      40+<br />
-    </div>
+    <p id="rain-legend" role="status" style="padding:8px 14px">Загрузка радара…</p>
     <div class="attribution-footer">
       Weather data by <a href="https://open-meteo.com/" target="_blank">Open-Meteo</a> и
-      <a href="https://openweathermap.org/" target="_blank">OpenWeatherMap</a><br />
+      <a href="https://www.rainviewer.com/" target="_blank">RainViewer</a><br />
       Карта:
       <a href="https://www.openstreetmap.org/" target="_blank">OpenStreetMap</a> +
       <a href="https://openlayers.org/" target="_blank">OpenLayers</a>
@@ -411,10 +321,6 @@
 
       // --- Константы ---
       const CACHE_TTL = 10 * 60 * 1000;
-      // ВАЖНО: Получите бесплатный API ключ на https://openweathermap.org/api
-      // и вставьте его ниже вместо YOUR_API_KEY
-      const OWM_API_KEY = 'YOUR_API_KEY';
-
       // --- Кеширование ---
       const cache = {
         get: function (key) {
@@ -672,7 +578,7 @@
         let data = cache.get(cacheKey);
         if (data) return data;
         const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-          `&hourly=precipitation,temperature_2m,windspeed_10m,winddirection_10m` +
+          `&hourly=precipitation&forecast_hours=1` +
           `&current_weather=true&forecast_days=1`;
         const resp = await fetch(url);
         data = await resp.json();
@@ -757,14 +663,8 @@
         markerLayer = new ol.layer.Vector({
           source: new ol.source.Vector(),
         });
-        // Слой осадков OpenWeatherMap (яркий)
-        const precipLayer = new ol.layer.Tile({
-          source: new ol.source.XYZ({
-            url: `https://tile.openweathermap.org/map/precipitation_new/{z}/{x}/{y}.png?appid=${OWM_API_KEY}`,
-            crossOrigin: 'anonymous',
-          }),
-          opacity: 1,
-        });
+        const precipLayer = new ol.layer.Tile({opacity:0.8});
+        loadRadar(precipLayer);
         // OSM слой
         const darkLayer = new ol.layer.Tile({
           source: new ol.source.OSM(),
@@ -913,51 +813,28 @@
         // Инициализация автодополнения
         autocomplete.init();
         
-        // Настройка улучшения тайлов осадков
-        setupTileEnhancement();
-
         const lastCity = getLastCity() || 'Москва';
         showCity(lastCity);
       });
 
-      // --- Усиление яркости и контрастности слоя осадков ---
-      /**
-       * @function enhancePrecipitationTiles
-       * @description Применяет визуальные эффекты к тайлам слоя осадков
-       */
-      function enhancePrecipitationTiles() {
-        // Найти все img с src, содержащим precipitation_new
-        const imgs = document.querySelectorAll('img[src*="precipitation_new"]');
-        imgs.forEach(img => {
-          // Пропускаем уже обработанные изображения
-          if (img.dataset.enhanced) return;
-          
-          img.style.filter = 'contrast(5) brightness(2.2) saturate(4) ' + 
-            'drop-shadow(0 0 8px #00f) drop-shadow(0 0 16px #0ff)';
-          img.style.mixBlendMode = 'lighter';
-          img.dataset.enhanced = 'true';
-        });
-      }
-
-      /**
-       * @function setupTileEnhancement
-       * @description Настраивает автоматическое улучшение новых тайлов осадков
-       */
-      function setupTileEnhancement() {
-        // Применяем к существующим тайлам
-        enhancePrecipitationTiles();
-        
-        // Настраиваем наблюдатель для новых тайлов
-        const observer = new MutationObserver(() => {
-          enhancePrecipitationTiles();
-        });
-        
-        const mapElement = document.getElementById('map');
-        if (mapElement) {
-          observer.observe(mapElement, {
-            childList: true,
-            subtree: true
+      /** @function loadRadar @description Получает последний доступный радарный кадр. @param {Object} layer Слой OpenLayers. @returns {Promise<void>} */
+      async function loadRadar(layer) {
+        const status = document.getElementById('rain-legend');
+        try {
+          const response = await fetch('https://api.rainviewer.com/public/weather-maps.json');
+          if (!response.ok) throw new Error();
+          const {host,radar} = await response.json();
+          const frame = radar.past.at(-1);
+          const source = new ol.source.XYZ({
+            url: host + frame.path + '/256/{z}/{x}/{y}/2/1_1.png',
+            maxZoom:7, crossOrigin:'anonymous', attributions:'RainViewer'
           });
+          source.on('tileloaderror', () => { status.textContent = 'Часть радара недоступна. Нажмите на карту для числовых данных.'; });
+          layer.setSource(source);
+          status.textContent = 'Радар RainViewer · ' + new Date(frame.time*1000).toLocaleString('ru') +
+            '. Покрытие зависит от региона. Нажмите на карту для прогноза Open-Meteo.';
+        } catch {
+          status.textContent = 'Радар не загрузился. Доступны данные Open-Meteo по нажатию на карту.';
         }
       }
 

@@ -5,11 +5,7 @@
 Цель: Создать интерактивную страницу для исследования космоса с использованием NASA Open APIs.
 
 Функциональные требования:
-1. APOD (Astronomy Picture of the Day):
-   - Отображение астрономического фото дня
-   - Выбор даты для просмотра прошлых фотографий
-   - Отображение заголовка, описания и информации об авторских правах
-   - Поддержка видео (YouTube)
+1. Коллекции снимков NASA, описание, дата создания и источник.
 
 2. NASA Image Search:
    - Поиск изображений по ключевым словам
@@ -23,7 +19,7 @@
    - Анимации загрузки
 
 Технические требования:
-1. NASA Open APIs (DEMO_KEY для демонстрации)
+1. NASA Image and Video Library без ключа
 2. LocalStorage для кэширования и настроек
 3. CSS переменные для темизации
 4. Font Awesome для иконок
@@ -664,12 +660,12 @@
           <i class="fas fa-sun"></i>
         </button>
         <h1><i class="fas fa-rocket"></i> NASA Explorer</h1>
-        <p>Астрономическое фото дня и архив изображений NASA</p>
+        <p>Снимки из NASA Image and Video Library</p>
       </header>
 
       <div class="tabs">
         <button class="tab-btn active" data-tab="apod">
-          <i class="fas fa-image"></i> Фото дня
+          <i class="fas fa-image"></i> Коллекции
         </button>
         <button class="tab-btn" data-tab="search">
           <i class="fas fa-search"></i> Поиск NASA
@@ -680,9 +676,9 @@
       <div class="tab-content active" id="apod">
         <div class="apod-container">
           <div class="apod-controls">
-            <label for="apodDate">Выберите дату:</label>
-            <input type="date" id="apodDate" />
-            <button id="loadApod"><i class="fas fa-sync-alt"></i> Загрузить</button>
+            <label for="topic">Коллекция</label>
+            <select id="topic"><option value="nebula">Туманности</option><option value="moon">Луна</option>
+              <option value="mars">Марс</option><option value="galaxy">Галактики</option></select>
             <button class="random-btn" id="randomApod">
               <i class="fas fa-random"></i> Случайное фото
             </button>
@@ -690,7 +686,7 @@
           <div class="apod-content" id="apodContent">
             <div class="loading">
               <div class="spinner"></div>
-              <p>Загрузка астрономического фото дня...</p>
+              <p>Загрузка коллекции…</p>
             </div>
           </div>
         </div>
@@ -743,17 +739,7 @@
        * Использует NASA Open APIs для отображения космических изображений
        */
 
-      // API Configuration - для продакшна получите свой ключ на https://api.nasa.gov/
-      const NASA_API_KEY = localStorage.getItem("nasa-api-key") || "DEMO_KEY";
-      const NASA_API_BASE = "https://api.nasa.gov";
       const NASA_IMAGES_API = "https://images-api.nasa.gov";
-      
-      // Показать предупреждение о DEMO_KEY при первом использовании
-      if (NASA_API_KEY === "DEMO_KEY" && !localStorage.getItem("demo-key-warning-shown")) {
-        console.warn("⚠️ Используется DEMO_KEY с лимитом 30 запросов/час. Получите бесплатный API ключ на https://api.nasa.gov/ для полного доступа.");
-        localStorage.setItem("demo-key-warning-shown", "true");
-      }
-
       // Constants
       const SEARCH_RESULTS_PER_PAGE = 100;
       const API_TIMEOUT = 10000;
@@ -824,49 +810,49 @@
        * Инициализация APOD
        */
       function initAPOD() {
-        const dateInput = document.getElementById("apodDate");
-        const today = new Date().toISOString().split("T")[0];
-        dateInput.value = today;
-        dateInput.max = today;
-        dateInput.min = "1995-06-16"; // Первое APOD
+        const topic = document.getElementById("topic");
+        let revision = 0;
+        const cache = new Map();
+        /** @function load @description Показывает снимок из открытой медиатеки NASA. @returns {Promise<void>} */
+        async function load(attempt = 0) {
+          const id = ++revision;
+          const query = topic.value;
+          const container = document.getElementById("apodContent");
+          showLoading(container, "Загрузка коллекции…");
+          try {
+            if (!cache.has(query)) {
+              const response = await fetchWithTimeout(NASA_IMAGES_API + "/search?q=" + query + "&media_type=image&page=1");
+              const {collection} = await response.json();
+              const items = collection.items.filter(item => item.data?.[0] && item.links?.some(link => link.rel === "preview"));
+              if (!items.length) throw new Error();
+              cache.set(query,items);
+            }
+            if (id !== revision) return;
+            const items = cache.get(query);
+            const item = items[Math.floor(Math.random()*items.length)];
+            const data = item.data[0];
+            const url = item.links.find(link => link.rel === "preview").href.replace(/^http:/,"https:");
+            const img = new Image();
+            img.onload = () => {
+              if (id !== revision) return;
+              displayAPOD({url, title:data.title, date:data.date_created, explanation:data.description || "", copyright:data.photographer || data.center || "NASA"});
 
-        document.getElementById("loadApod").addEventListener("click", () => {
-          loadAPOD(dateInput.value);
-        });
-
-        document.getElementById("randomApod").addEventListener("click", () => {
-          const start = new Date("1995-06-16");
-          const end = new Date();
-          const randomDate = new Date(start.getTime() + Math.random() * (end.getTime() - start.getTime()));
-          const dateStr = randomDate.toISOString().split("T")[0];
-          dateInput.value = dateStr;
-          loadAPOD(dateStr);
-        });
-
-        loadAPOD(today);
-      }
-
-      /**
-       * Загрузка APOD
-       */
-      async function loadAPOD(date) {
-        const container = document.getElementById("apodContent");
-        showLoading(container, "Загрузка астрономического фото дня...");
-
-        try {
-          const response = await fetchWithTimeout(
-            `${NASA_API_BASE}/planetary/apod?api_key=${NASA_API_KEY}&date=${date}`
-          );
-          const data = await response.json();
-          displayAPOD(data);
-        } catch (error) {
-          showError(container, error.message);
+            };
+            img.onerror = () => {
+              if (id !== revision) return;
+              if (attempt < 2) load(attempt+1);
+              else showError(container,"Изображение недоступно. Выберите другой снимок.");
+            };
+            img.src = url;
+          } catch {
+            if (id === revision) showError(container,"Коллекция не загрузилась. Попробуйте другой раздел или повторите запрос.");
+          }
         }
+        topic.onchange = () => load();
+        document.getElementById("randomApod").onclick = () => load();
+        load();
       }
 
-      /**
-       * Отображение APOD
-       */
       function displayAPOD(data) {
         const container = document.getElementById("apodContent");
         const isVideo = data.media_type === "video";
@@ -875,14 +861,14 @@
         if (isVideo) {
           mediaHtml = `
             <div class="apod-media-container">
-              <iframe class="apod-video" src="${data.url}" allowfullscreen></iframe>
+              <iframe class="apod-video" src="${escapeHtml(data.url)}" allowfullscreen></iframe>
             </div>
           `;
         } else {
           const imageUrl = data.hdurl || data.url;
           mediaHtml = `
             <div class="apod-media-container">
-              <img class="apod-media" src="${data.url}" alt="${escapeHtml(data.title)}" data-modal-image="${escapeHtml(imageUrl)}" data-modal-title="${escapeHtml(data.title)}" style="cursor: pointer;" />
+              <img class="apod-media" src="${escapeHtml(data.url)}" alt="${escapeHtml(data.title)}" data-modal-image="${escapeHtml(imageUrl)}" data-modal-title="${escapeHtml(data.title)}" style="cursor: pointer;" />
             </div>
           `;
         }

@@ -2,10 +2,13 @@ import { test, expect } from '@playwright/test';
 
 test('Группы экспериментов и архив восстанавливаются по ссылке', async ({ page }) => {
   await page.goto('/experiments.html');
+  await expect(
+    page.locator('a[href="professions.html"], a[href="multi_compiler.html"]')
+  ).toHaveCount(0);
   const rows = page.locator('#results li:visible');
   for (const [stage, size] of [
     ['lab', 8],
-    ['demo', 34],
+    ['demo', 32],
     ['archive', 4],
   ]) {
     await page.locator('#scope').selectOption(stage);
@@ -93,4 +96,41 @@ test('Страница ошибки ведёт в поиск по всему с�
   await page.goto('/404.html');
   await page.getByRole('link', { name: 'Найти проект' }).click();
   await expect(page.locator('#scope')).toHaveValue('all');
+});
+
+test('Сапёр сохраняет безопасный первый ход после флага и сбрасывает таймер', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto('/minesweeper.html');
+  await page.locator('#hard').click();
+  await expect(page.locator('#flags')).toHaveText('099');
+  await page.locator('.cell').first().click({ button: 'right' });
+  await expect(page.locator('#flags')).toHaveText('098');
+  await page.clock.fastForward(1400);
+  await expect(page.locator('#timer')).toHaveText('000');
+  await page.locator('.cell').last().click();
+  await expect(page.locator('.cell').last()).toHaveClass(/revealed/);
+  await page.clock.fastForward(1400);
+  await expect(page.locator('#timer')).not.toHaveText('000');
+  await page.locator('#newGameBtn').click();
+  await page.clock.fastForward(1400);
+  await expect(page.locator('#timer')).toHaveText('000');
+});
+
+test('Janus позволяет прервать загрузку без потери запроса', async ({ page }) => {
+  await page.route('https://cdn.jsdelivr.net/**', route =>
+    route.fulfill({
+      contentType: 'application/javascript',
+      body: 'export const AutoProcessor={from_pretrained:()=>new Promise(()=>{})},MultiModalityCausalLM={};',
+    })
+  );
+  await page.goto('/web-stable-diffusion.html');
+  await page.fill('#prompt', 'apple');
+  await page.click('#generateBtn');
+  await page.click('#cancelJanus');
+  await expect(page.locator('#generateBtn')).toBeEnabled();
+  await expect(page.locator('#prompt')).toHaveValue('apple');
+  await expect(page.locator('#webgpuStatus')).toContainText('остановлена');
+  await expect(page.locator('#resultImage')).toBeHidden();
 });
