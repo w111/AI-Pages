@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test('Радио сохраняет тему и ищет страны на языке интерфейса без WebGL', async ({
-  page
+  page,
 }) => {
   await page.route(/^https:/, route => route.abort());
   await page.emulateMedia({ colorScheme: 'light' });
@@ -69,7 +69,7 @@ test('Регуляторы музыки имеют связанные подпи
 });
 
 test('Демо поиска открывает вторую страницу и не сохраняется в индексе', async ({
-  page
+  page,
 }) => {
   await page.route(/^https:/, route => route.abort());
   await page.goto('/rag-browser-search.html');
@@ -92,7 +92,7 @@ test('Демо поиска открывает вторую страницу и 
 });
 
 test('Выбранная на главной схема открывается в редакторе без отправки', async ({
-  page
+  page,
 }) => {
   await page.route(/^https:/, route => route.abort());
   await page.goto('/index.html');

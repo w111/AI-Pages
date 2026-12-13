@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test('Все выбранные проекты доступны из общего поиска без вложенных ссылок', async ({
-  page
+  page,
 }) => {
   await page.goto('/experiments.html?scope=all');
   await expect(page.locator('[data-work]')).toHaveCount(9);
@@ -16,14 +16,14 @@ test('Все выбранные проекты доступны из общег�
 });
 
 test('Поиск в тексте без модели, восстановление и удаление индекса', async ({
-  page
+  page,
 }) => {
   await page.goto('/rag-browser-search.html');
   await expect(page.locator('#uploadZone')).toBeEnabled();
   await page.locator('#fileInput').setInputFiles({
     name: 'Заметки.txt',
     mimeType: 'text/plain',
-    buffer: Buffer.from('Библиотека открыта по субботам.')
+    buffer: Buffer.from('Библиотека открыта по субботам.'),
   });
   await expect(page.locator('.file-item')).toBeVisible();
   await page.reload();

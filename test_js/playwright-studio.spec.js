@@ -6,7 +6,7 @@ test('Группы экспериментов и архив восстанавл
   for (const [stage, size] of [
     ['lab', 8],
     ['demo', 34],
-    ['archive', 4]
+    ['archive', 4],
   ]) {
     await page.locator('#scope').selectOption(stage);
     await expect(rows).toHaveCount(size);
@@ -42,7 +42,7 @@ test('Палитра без сети, ручное копирование и о�
   await page.locator('#file').setInputFiles({
     name: 'red.png',
     mimeType: 'image/png',
-    buffer: Buffer.from(png, 'base64')
+    buffer: Buffer.from(png, 'base64'),
   });
   // Декодирование файла асинхронно. Кнопка доступна после обновления палитры.
   await expect(page.locator('#copy')).toBeEnabled({ timeout: 8000 });
@@ -57,7 +57,7 @@ test('Палитра без сети, ручное копирование и о�
 });
 
 test('Панель эксперимента открывается с клавиатуры и возвращает в поиск', async ({
-  page
+  page,
 }) => {
   await page.route(/^https:/, route => route.abort());
   await page.goto('/experiments.html?q=Арканоид');

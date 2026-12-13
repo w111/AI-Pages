@@ -39,13 +39,13 @@ function expectedFromPage(page) {
       orders,
       hourlySum: hourly.reduce((a, b) => a + b, 0),
       // eslint-disable-next-line no-undef
-      slices: categoriesChart.data.labels.length
+      slices: categoriesChart.data.labels.length,
     };
   });
 }
 
 test('Фильтр категории меняет воронку, конверсию, категории и график по часам', async ({
-  page
+  page,
 }) => {
   const funnelTop = page.locator('#funnelChart .funnel-value').first();
   const conversion = page.locator('#kpiConversion');
