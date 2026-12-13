@@ -85,9 +85,13 @@ test('Смена периода меняет воронку и конверси�
   expect(after.hourlySum).toBe(after.orders);
 });
 
-test('Блоки без дат подписаны как общие демонстрационные данные', async ({ page }) => {
-  await expect(page.locator('.chart-note')).toHaveCount(2);
-  await expect(page.locator('.chart-note').first()).toContainText(
-    'фильтр дат не применяется'
+test('Таблица товаров учитывает выбранный период', async ({ page }) => {
+  await page.locator('#periodFilter').selectOption('7');
+  const expected = await expectedFromPage(page);
+  const quantities = await page
+    .locator('#ordersTableBody .product-category')
+    .allTextContents();
+  expect(quantities.reduce((total, text) => total + parseInt(text, 10), 0)).toBe(
+    expected.orders
   );
 });

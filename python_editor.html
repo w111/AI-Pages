@@ -143,7 +143,7 @@
 -->
 
 <!doctype html>
-<html lang="en">
+<html lang="ru">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -178,12 +178,6 @@
       rel="stylesheet"
     />
     <script src="https://unpkg.com/split.js@1.6.5/dist/split.min.js"></script>
-    <!-- Добавляем в head после других стилей -->
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/shepherd.js@10.0.1/dist/css/shepherd.css"
-    />
-    <script src="https://cdn.jsdelivr.net/npm/shepherd.js@10.0.1/dist/js/shepherd.min.js"></script>
     <!-- В head после других скриптов добавляем -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/addon/lint/lint.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/addon/lint/python-lint.min.js"></script>
@@ -528,7 +522,7 @@
       }
 
       .no-plots {
-        color: #666;
+        color: var(--text-color);
         text-align: center;
         padding: 20px;
         font-style: italic;
@@ -587,29 +581,17 @@
         transform: rotate(45deg);
       }
 
-      .settings-overlay {
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: transparent;
-        z-index: 999;
+      dialog.settings-panel {
+        position:fixed; inset:0; margin:auto; width:min(380px, calc(100vw - 40px));
+        box-sizing:border-box; max-height:85dvh; padding:22px; color:var(--text-color);
+        background:var(--card-bg); border:1px solid var(--border-color); border-radius:12px;
+        line-height:1.5; font-size:15px;
       }
-
-      .settings-panel {
-        position: fixed;
-        top: 40px;
-        right: 10px;
-        background: var(--output-background);
-        border: 1px solid var(--border-color);
-        border-radius: 8px;
-        padding: 15px;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-        z-index: 1000;
-        min-width: 200px;
-      }
-
+      .settings-panel::backdrop {background:rgb(10 14 20 / 55%)}
+      .settings-panel button {height:auto;min-height:40px}
+      .settings-panel .close-button {min-width:40px;color:inherit}
+      :root[data-theme='dark'] {color-scheme:dark}
+      :root[data-theme='dark'] .settings-button {color:var(--text-color)}
       .settings-header {
         display: flex;
         justify-content: space-between;
@@ -753,7 +735,7 @@
 
       /* Добавляем переменные для темной темы */
       :root[data-theme='dark'] {
-        --primary-color: #3b82f6;
+        --primary-color: #2252b7;
         --background-color: #1a1a1a;
         --editor-background: #1e1e1e;
         --output-background: #2d2d2d;
@@ -831,56 +813,6 @@
 
       /* Добавляем подключение шрифта */
       @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap');
-
-      /* Стили для подсветки элементов тура */
-      .shepherd-enabled.shepherd-element {
-        z-index: 9999;
-      }
-
-      .shepherd-target {
-        position: relative;
-      }
-
-      /* Кастомизация стилей тура */
-      .shepherd-element {
-        max-width: 400px;
-        border-radius: 8px;
-      }
-
-      .shepherd-element .shepherd-content {
-        padding: 15px;
-      }
-
-      .shepherd-element .shepherd-text {
-        color: #333;
-        line-height: 1.5;
-      }
-
-      .shepherd-element .shepherd-footer {
-        padding: 10px 15px;
-      }
-
-      .shepherd-button {
-        background: var(--primary-color);
-        color: white;
-        border: none;
-        padding: 8px 15px;
-        border-radius: 4px;
-        margin: 0 5px;
-        cursor: pointer;
-      }
-
-      .shepherd-button:hover {
-        background: #1d4ed8;
-      }
-
-      .shepherd-button.shepherd-button-secondary {
-        background: #6b7280;
-      }
-
-      .shepherd-button.shepherd-button-secondary:hover {
-        background: #4b5563;
-      }
 
       .error-line {
         background-color: rgba(255, 0, 0, 0.2);
@@ -1039,15 +971,121 @@
         z-index: 1000;
         color: var(--text-color);
       }
-    </style>
-  </head>
+      nav,.controls {display:flex;align-items:center;flex-wrap:wrap;height:auto;gap:8px;margin:0 0 10px}
+      nav {padding-right:48px;gap:18px}
+      nav a {color:inherit;text-decoration:none}
+      .header [role=status] {font-size:14px;margin:10px 0}
+      .controls button,.controls select {max-width:100%;height:auto;min-height:36px}
+      details {margin:0 0 8px;font-size:14px}
+      summary {cursor:pointer}
+      #stdin {width:100%;box-sizing:border-box;font:inherit}
+      .settings-button {position:absolute;right:10px;top:6px}
+      nav button {background:none;color:inherit;height:38px}
+      nav h1 {margin-right:auto}
+      @media(max-width:560px){nav{gap:4px}nav h1{order:4;width:100%}nav a{margin-right:auto}}
+      #runPython {background:#205880;color:white}
+      #stopPython {background:#9e341b;color:white}
+      .main-content>* {min-width:0}
+      @media(max-width:720px){
+        body,.container {height:auto;overflow:auto}
+        .main-content {display:block}
+        .editor-container,.right-column {width:100%!important;height:380px}
+        .main-content>.gutter {display:none}
+        .controls select {width:100%}
+        .controls button {font-size:13px;padding:6px}
+      }
+
+    /* Одинаковые размеры, фокус и состояние переключателей мастерской. */
+    #themeToggle, #langToggle {
+      box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center;
+      width:42px; height:42px; min-width:42px; padding:0; margin:0;
+      background:transparent; color:inherit; border:1px solid transparent;
+      border-radius:7px; font:600 14px/1 system-ui,sans-serif; cursor:pointer;
+    }
+    #themeToggle {font:22px/1 Arial,sans-serif}
+    #themeToggle:hover, #langToggle:hover {background:transparent; color:inherit; border-color:currentColor; transform:none}
+    #themeToggle:focus-visible, #langToggle:focus-visible, a[href="index.html"]:focus-visible {
+      outline:2px solid currentColor;outline-offset:1px;
+    }
+    @media (prefers-reduced-motion:reduce) {
+      #themeToggle, #langToggle, a[href="index.html"] {transition:none}
+    }
+  </style>
+  <script>
+  // Прямая ссылка выбирает язык до первого отображения страницы.
+  const linkedLanguage = new URLSearchParams(location.search).get('lang');
+  if (['ru','en'].includes(linkedLanguage)) {
+    document.documentElement.lang = linkedLanguage;
+    try { localStorage.setItem('lang', linkedLanguage); } catch { /* Настройка вкладки. */ }
+  }
+  // Сохраняем фильтры, номер примера и якорь при смене языка.
+  new MutationObserver(() => {
+    const url = new URL(location.href);
+    const lang = document.documentElement.lang;
+    if (url.searchParams.get('lang') === lang || !['ru','en'].includes(lang)) return;
+    if (!url.searchParams.has('lang') && lang === 'ru') return;
+    url.searchParams.set('lang', lang);
+    try { history.replaceState(history.state, '', url); } catch { /* Локальный файл. */ }
+  }).observe(document.documentElement, {attributes:true, attributeFilter:['lang']});
+</script>
+</head>
   <body>
     <div id="root"></div>
 
+    <!-- Выполнение изолировано от интерфейса, чтобы можно было остановить занятый интерпретатор. -->
+    <script type="text/plain" id="runtime">
+      const base = 'https://cdn.jsdelivr.net/pyodide/v0.27.2/full/';
+      importScripts(base + 'pyodide.js');
+      let runtime;
+      self.onmessage = async ({ data }) => {
+        try {
+          if (!runtime) {
+            postMessage({status:'Загрузка Python…'});
+            runtime = await loadPyodide({
+              indexURL:base,
+              stdout:line => postMessage({line}),
+              stderr:line => postMessage({line})
+            });
+            runtime.globals.set('display_plot', plot => postMessage({plot}));
+          }
+          postMessage({status:'Проверка импортов…'});
+          await runtime.loadPackagesFromImports(data.code);
+          if (/\b(matplotlib|seaborn|pylab)\b/.test(data.code)) {
+            await runtime.runPythonAsync(`
+import matplotlib
+matplotlib.use("agg")
+import matplotlib.pyplot as plt
+def _display(*args, **kwargs):
+    import io, base64
+    for n in plt.get_fignums():
+        image = io.BytesIO()
+        plt.figure(n).savefig(image, format="png", bbox_inches="tight")
+        display_plot(base64.b64encode(image.getvalue()).decode())
+    plt.close("all")
+plt.show = _display
+`);
+          }
+          runtime.globals.set('_provided_input', data.input);
+          await runtime.runPythonAsync('import builtins\nbuiltins.input = lambda prompt="": _provided_input');
+          postMessage({status:'Выполнение…'});
+          const result = await runtime.runPythonAsync(data.code);
+          if (result != null) postMessage({line:String(result)});
+          result?.destroy?.();
+          postMessage({done:true});
+        } catch (error) {
+          postMessage({error:error.message});
+        }
+      };
+    </script>
     <script type="text/babel">
+      // При запрете хранилища редактор продолжает работать в памяти вкладки.
+      const preferences = (() => {
+        try { return window.localStorage; }
+        catch { return {lang:document.documentElement.lang,getItem(key){return this[key] ?? null;},setItem(key,value){this[key]=value;},removeItem(key){delete this[key];}}; }
+      })();
       // Обновляем компонент Controls, добавляем параметр onLint
       const Controls = ({
-        onRun,
+        onRun, onStop, executing, en,
         onClear,
         onFormat,
         onLint,
@@ -1060,34 +1098,35 @@
         console.log('Controls rendered, onLint exists:', !!onLint); // Отладочный вывод
         return (
           <div className="controls">
-            <button onClick={onRun} disabled={isRunning}>
-              Run Code (Ctrl+Enter)
+            <button id="runPython" onClick={onRun} disabled={isRunning}>
+              {en ? 'Run · Ctrl+Enter' : 'Запустить · Ctrl+Enter'}
             </button>
-            <button onClick={onClear}>Clear Output</button>
+            {executing && <button id="stopPython" onClick={onStop}>{en ? 'Stop' : 'Остановить'}</button>}
+            <button onClick={onClear}>{en ? 'Clear output' : 'Очистить вывод'}</button>
             <button
               onClick={() => onFormat(code)}
               disabled={isRunning}
-              title="Format code (Alt+Shift+F)"
+              title={en ? "Format code (Alt+Shift+F)" : "Форматировать код (Alt+Shift+F)"}
               className={isRunning ? 'formatting' : ''}
             >
-              {isRunning ? 'Formatting...' : 'Format'}
+              {en ? 'Format' : 'Форматировать'}
             </button>
             <button
               onClick={() => {
                 console.log('Lint button clicked in Controls'); // Отладочный вывод
                 onLint();
               }}
-              title="Check code (Ctrl+L)"
+              title={en ? "Check code (Ctrl+L)" : "Проверить код (Ctrl+L)"}
               disabled={isRunning} // Добавляем disabled состояние
             >
-              {isRunning ? 'Processing...' : 'Lint Code'}
+              {en ? 'Lint' : 'Проверить'}
             </button>
             <select
-              className="examples-dropdown"
+              className="examples-dropdown" aria-label={en ? "Examples" : "Примеры"} disabled={isRunning}
               onChange={e => onExampleSelect(e.target.value)}
               value={selectedExample || ''}
             >
-              <option value="">-- Select Example --</option>
+              <option value="">{en ? 'My draft' : 'Мой черновик'}</option>
               <option value="hello">Hello World</option>
               <option value="fibonacci">Fibonacci Sequence</option>
               <option value="turtle">Colorful Spiral</option>
@@ -1132,7 +1171,7 @@
             {isRunning && (
               <div className="loading">
                 <div className="spinner" />
-                <span>Running...</span>
+                <span>{en ? 'Working…' : 'Работаю…'}</span>
               </div>
             )}
           </div>
@@ -1144,6 +1183,8 @@
         ({ code, onChange, onRun, onFormat, pyodide }, ref) => {
           const editorRef = React.useRef(null);
           const cmRef = React.useRef(null);
+          const actions = React.useRef({});
+          actions.current = {onRun, onFormat};
 
           // Экспортируем методы редактора через ref
           React.useImperativeHandle(ref, () => ({
@@ -1244,6 +1285,7 @@
               cmRef.current = CodeMirror(editorRef.current, {
                 value: code,
                 mode: 'python',
+                screenReaderLabel: 'Python',
                 theme: 'monokai',
                 lineNumbers: true,
                 indentUnit: 4,
@@ -1262,8 +1304,8 @@
                 ],
                 highlightSelectionMatches: { showToken: /\w/, annotateScrollbar: true },
                 extraKeys: {
-                  'Ctrl-Enter': onRun,
-                  'Cmd-Enter': onRun,
+                  'Ctrl-Enter': () => actions.current.onRun(),
+                  'Cmd-Enter': () => actions.current.onRun(),
                   'Ctrl-Space': function (cm) {
                     CodeMirror.commands.autocomplete(cm, null, {
                       completeSingle: false,
@@ -1298,7 +1340,7 @@
                     commentCode(cm);
                   },
                   'Alt-Shift-F': cm => {
-                    onFormat(cm.getValue());
+                    actions.current.onFormat(cm.getValue());
                   },
                   'Ctrl-L': cm => {
                     cm.performLint();
@@ -1523,7 +1565,7 @@
                 lint: {
                   async getAnnotations(text) {
                     // Проверяем, что Pyodide и pyflakes инициализированы
-                    if (!pyodide) return [];
+                    if (!pyodide.isPyflakesInstalled) return [];
 
                     try {
                       // Устанавливаем pyflakes если еще не установлен
@@ -1588,7 +1630,9 @@
               });
 
               // Добавляем обработчик изменений для обновления линтера
-              cmRef.current.on('change', () => {
+              cmRef.current.on('change', cm => {
+                onChange(cm.getValue());
+
                 if (cmRef.current.state.lint) {
                   clearTimeout(cmRef.current.state.lint.timeout);
                   cmRef.current.state.lint.timeout = setTimeout(() => {
@@ -1614,14 +1658,6 @@
               cmRef.current.focus();
             }
           }, [code]);
-
-          // Восстанавливаем последний код при загрузке
-          React.useEffect(() => {
-            const lastCode = localStorage.getItem('lastCode');
-            if (lastCode && cmRef.current) {
-              cmRef.current.setValue(lastCode);
-            }
-          }, []);
 
           return <div ref={editorRef} className="code-editor" />;
         }
@@ -1657,7 +1693,7 @@
       );
 
       // Обновленный компонент PlotsPanel
-      const PlotsPanel = ({ plots, onRemovePlot }) => {
+      const PlotsPanel = ({ en, plots, onRemovePlot }) => {
         const [fullscreenPlot, setFullscreenPlot] = React.useState(null);
 
         const downloadPlot = (src, index) => {
@@ -1672,7 +1708,7 @@
         return (
           <div className="plots-container">
             {plots.length === 0 ? (
-              <div className="no-plots">No plots to display</div>
+              <div className="no-plots">{en ? 'Use plt.show() to display a plot' : 'Графики появятся после plt.show()'}</div>
             ) : (
               plots.map((plot, index) => (
                 <div key={index} className="plot-item">
@@ -1716,93 +1752,41 @@
         );
       };
 
-      // Компонент статуса инициализации
-      const InitStatus = ({ status, progress }) => (
-        <div className="init-status">
-          <div className="spinner" />
-          <div className="status-text">Initializing AI Pages Python...</div>
-          <div className="status-details">
-            {status} {progress && `${progress}%`}
-          </div>
-        </div>
-      );
-
-      // Компонент настроек
-      const Settings = ({ onReset, isOpen, onClose, onStartTour }) => {
+      /** @function Settings @description Справка и раскладка с нативным управлением фокусом. @param {object} props Настройки окна. @returns {JSX.Element} Диалог. */
+      const Settings = ({ en, onReset, isOpen, onClose }) => {
         const panelRef = React.useRef(null);
-        const [isDarkTheme, setIsDarkTheme] = React.useState(
-          localStorage.getItem('theme') === 'dark'
-        );
-
-        const toggleTheme = () => {
-          const newTheme = isDarkTheme ? 'light' : 'dark';
-          setIsDarkTheme(!isDarkTheme);
-          localStorage.setItem('theme', newTheme);
-          document.documentElement.setAttribute('data-theme', newTheme);
-        };
-
         React.useEffect(() => {
-          const savedTheme = localStorage.getItem('theme') || 'light';
-          document.documentElement.setAttribute('data-theme', savedTheme);
-        }, []);
-
-        const handleOverlayClick = e => {
-          if (!panelRef.current.contains(e.target)) {
-            onClose();
-          }
-        };
-
-        if (!isOpen) return null;
-
+          if (isOpen) panelRef.current.showModal();
+          else panelRef.current.close();
+        }, [isOpen]);
         return (
-          <div className="settings-overlay" onClick={handleOverlayClick}>
-            <div className="settings-panel" ref={panelRef}>
-              <div className="settings-header">
-                <h3>Settings</h3>
-                <button className="close-button" onClick={onClose}>
-                  ×
-                </button>
-              </div>
-              <div className="settings-content">
-                <div className="theme-switch">
-                  <span className="theme-label">Dark Theme</span>
-                  <label className="switch">
-                    <input
-                      type="checkbox"
-                      checked={isDarkTheme}
-                      onChange={toggleTheme}
-                    />
-                    <span className="slider"></span>
-                  </label>
-                </div>
-                <button
-                  className="reset-button"
-                  onClick={() => {
-                    localStorage.removeItem('tourCompleted');
-                    onStartTour();
-                    onClose();
-                  }}
-                  style={{ marginBottom: '10px' }}
-                >
-                  Start Product Tour
-                </button>
-                <button className="reset-button" onClick={onReset}>
-                  Reset Layout
-                </button>
-              </div>
+          <dialog className="settings-panel" ref={panelRef} aria-labelledby="settingsTitle" onClose={onClose}>
+            <div className="settings-header">
+              <h3 id="settingsTitle">{en ? 'Python editor' : 'Редактор Python'}</h3>
+              <button className="close-button" aria-label={en ? 'Close' : 'Закрыть'}
+                onClick={() => panelRef.current.close()}>×</button>
             </div>
-          </div>
+            <p>{en ? 'Ctrl+Enter runs the code. The first run downloads Python. Stop ends the session and clears its variables.' :
+              'Ctrl+Enter запускает код. При первом запуске загрузится Python. Остановка завершает сеанс и очищает переменные.'}</p>
+            <p>{en ? 'For input(), enter one answer per line before running. Call plt.show() to display a plot.' :
+              'Для input() заранее введите ответы по одному на строку. Чтобы вывести график, вызовите plt.show().'}</p>
+            <p>{en ? 'This browser saves your draft and edits to each example separately.' :
+              'Браузер сохраняет черновик и изменения каждого примера отдельно.'}</p>
+            <button className="reset-button" onClick={onReset}>
+              {en ? 'Reset layout' : 'Сбросить раскладку'}
+            </button>
+          </dialog>
         );
       };
 
       // Обновляем правую колонку
-      const RightColumn = ({ output, plots, onRemovePlot }) => {
+      const RightColumn = ({ en, output, plots, onRemovePlot }) => {
         const splitRef = React.useRef(null);
         const defaultSizes = [40, 60];
 
         React.useEffect(() => {
           if (splitRef.current) {
-            const savedSizes = localStorage.getItem('verticalSplit');
+            const savedSizes = preferences.getItem('verticalSplit');
             const sizes = savedSizes ? JSON.parse(savedSizes) : defaultSizes;
 
             Split(splitRef.current.children, {
@@ -1812,7 +1796,7 @@
               gutterSize: 6,
               cursor: 'row-resize',
               onDragEnd: sizes => {
-                localStorage.setItem('verticalSplit', JSON.stringify(sizes));
+                preferences.setItem('verticalSplit', JSON.stringify(sizes));
               },
             });
           }
@@ -1825,7 +1809,7 @@
                 <Output content={output} />
               </div>
               <div className="split-item">
-                <PlotsPanel plots={plots} onRemovePlot={onRemovePlot} />
+                <PlotsPanel en={en} plots={plots} onRemovePlot={onRemovePlot} />
               </div>
             </div>
           </div>
@@ -1834,19 +1818,46 @@
 
       // Главный компонент приложения
       const App = () => {
-        const [pyodide, setPyodide] = React.useState(null);
-        const [code, setCode] = React.useState('print("Hello, World!")');
+        // Отдельная среда форматтера и линтера создаётся только по запросу.
+        const pyodide = React.useMemo(() => {
+          let pending;
+          const ready = () => pending ||= loadPyodide().catch(error => { pending = null; throw error; });
+          return {
+            globals: {set:(key,value) => ready().then(py => py.globals.set(key,value))},
+            loadPackage:async name => (await ready()).loadPackage(name),
+            runPythonAsync:async script => (await ready()).runPythonAsync(script)
+          };
+        }, []);
+        const [code, setCode] = React.useState(() => {
+          const example = preferences.selectedExample;
+          return example && examples[example] ? preferences.getItem('pythonExample:' + example) ?? examples[example]
+            : preferences.lastCode ?? 'print("Hello, World!")';
+        });
         const [output, setOutput] = React.useState('');
         const [isRunning, setIsRunning] = React.useState(false);
         const [initStatus, setInitStatus] = React.useState('');
-        const [initProgress, setInitProgress] = React.useState(0);
+        const [en, setEn] = React.useState(preferences.lang === 'en');
+        const [dark, setDark] = React.useState(preferences.theme ? preferences.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+        React.useEffect(() => {
+          document.documentElement.lang = en ? 'en' : 'ru';
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+          document.title = en ? 'Python editor · AI Pages' : 'Редактор Python · AI Pages';
+        },[en,dark]);
+        React.useEffect(() => {
+          const sync = event => {
+            if (event.key === 'theme') setDark(event.newValue === 'dark');
+            if (event.key === 'lang') setEn(event.newValue === 'en');
+          };
+          window.addEventListener('storage',sync);
+          return () => window.removeEventListener('storage',sync);
+        },[]);
         const [plots, setPlots] = React.useState([]);
         const [isSettingsOpen, setIsSettingsOpen] = React.useState(false);
         const mainContentRef = React.useRef(null);
         const editorRef = React.useRef(null); // Добавляем ref для редактора
         const defaultSizes = [50, 50];
         const [selectedExample, setSelectedExample] = React.useState(
-          localStorage.getItem('selectedExample') || ''
+          preferences.getItem('selectedExample') || ''
         );
 
         // Добавляем обработчик для линтера
@@ -1879,8 +1890,8 @@
         }, [pyodide]);
 
         React.useEffect(() => {
-          if (mainContentRef.current) {
-            const savedSizes = localStorage.getItem('horizontalSplit');
+          if (mainContentRef.current && window.innerWidth > 720) {
+            const savedSizes = preferences.getItem('horizontalSplit');
             const sizes = savedSizes ? JSON.parse(savedSizes) : defaultSizes;
 
             Split(mainContentRef.current.children, {
@@ -1889,193 +1900,78 @@
               minSize: [300, 300],
               gutterSize: 6,
               onDragEnd: sizes => {
-                localStorage.setItem('horizontalSplit', JSON.stringify(sizes));
+                preferences.setItem('horizontalSplit', JSON.stringify(sizes));
               },
             });
           }
         }, []);
 
-        // Инициализация Pyodide
-        React.useEffect(() => {
-          const initPyodide = async () => {
-            try {
-              setInitStatus('Downloading Python core...');
-              const pyodideInstance = await loadPyodide({
-                stdout: text => setOutput(prev => prev + text + '\n'),
-                stderr: text => setOutput(prev => prev + 'Error: ' + text + '\n'),
-                progress: progress => {
-                  if (progress.loaded && progress.total) {
-                    setInitProgress(
-                      Math.round((progress.loaded / progress.total) * 100)
-                    );
-                  }
-                },
-              });
+        const worker = React.useRef(null);
+        const timer = React.useRef(null);
+        const [executing, setExecuting] = React.useState(false);
 
-              setInitStatus('Loading NumPy package...');
-              await pyodideInstance.loadPackage('numpy');
-
-              setInitStatus('Loading Matplotlib package...');
-              await pyodideInstance.loadPackage('matplotlib');
-
-              setInitStatus('Loading Pandas package...');
-              await pyodideInstance.loadPackage('pandas');
-
-              setInitStatus('Loading Pillow package...');
-              await pyodideInstance.loadPackage('pillow');
-
-              setInitStatus('Loading SciPy package...');
-              await pyodideInstance.loadPackage('scipy');
-
-              setInitStatus('Loading SymPy package...');
-              await pyodideInstance.loadPackage('sympy');
-
-              setInitStatus('Loading NetworkX package...');
-              await pyodideInstance.loadPackage('networkx');
-
-              setInitStatus('Loading scikit-learn package...');
-              await pyodideInstance.loadPackage('scikit-learn');
-
-              setInitStatus('Loading statsmodels package...');
-              await pyodideInstance.loadPackage('statsmodels');
-
-              setInitStatus('Loading scikit-image package...');
-              await pyodideInstance.loadPackage('scikit-image');
-
-              setInitStatus('Loading wordcloud package...');
-              await pyodideInstance.loadPackage('wordcloud');
-
-              setInitStatus('Loading xgboost package...');
-              await pyodideInstance.loadPackage('xgboost');
-
-              setInitStatus('Loading zarr package...');
-              await pyodideInstance.loadPackage('zarr');
-
-              setInitStatus('Loading xarray package...');
-              await pyodideInstance.loadPackage('xarray');
-
-              setInitStatus('Loading boost-histogram package...');
-              await pyodideInstance.loadPackage('boost-histogram');
-
-              // Настраиваем matplotlib для работы с нашим интерфейсом
-              await pyodideInstance.runPythonAsync(`
-                            import matplotlib.pyplot as plt
-                            import io, base64
-
-                            def show_plot():
-                                buf = io.BytesIO()
-                                plt.savefig(buf, format='png', bbox_inches='tight')
-                                buf.seek(0)
-                                img_str = base64.b64encode(buf.getvalue()).decode('utf-8')
-                                plt.close()
-                                return img_str
-
-                            def custom_show():
-                                img_str = show_plot()
-                                display_plot(img_str)
-                                
-                            plt.show = custom_show
-
-                            # Добавляем собственную реализацию input
-                            def input(prompt=''):
-                                # Сначала выводим prompt
-                                print(prompt, end='')
-                                # Затем вызываем JavaScript prompt
-                                return js_input(prompt)
-                        `);
-
-              // Добавляем функцию js_input в глобальное пространство Python
-              pyodideInstance.globals.set('js_input', prompt => {
-                return prompt ? window.prompt(prompt) : window.prompt();
-              });
-
-              // Добавляем функцию для отображения графиков в нашем интерфейсе
-              pyodideInstance.globals.set('display_plot', img_str => {
-                setPlots(prev => [
-                  ...prev,
-                  { src: `data:image/png;base64,${img_str}` },
-                ]);
-              });
-
-              setPyodide(pyodideInstance);
-              setInitStatus('');
-            } catch (error) {
-              setInitStatus(`Error: ${error.message}`);
-              console.error('Failed to initialize Pyodide:', error);
-            }
-          };
-
-          initPyodide();
-        }, []);
-
-        // Выполнение кода
-        const runCode = async () => {
-          if (!pyodide) return;
-
+        /** @function finish @description Снимает ограничение времени и разблокирует редактор. @returns {void} */
+        const finish = () => {
+          clearTimeout(timer.current);
+          setExecuting(false);
+          setIsRunning(false);
+          setInitStatus('');
+        };
+        /** @function stopCode @description Останавливает интерпретатор вместе с текущей задачей. @param {string} reason Причина. @returns {void} */
+        const stopCode = (reason = en ? 'Execution stopped.' : 'Выполнение остановлено.') => {
+          worker.current?.terminate();
+          worker.current = null;
+          finish();
+          setOutput(prev => prev + reason + '\n');
+        };
+        /** @function runCode @description Запускает текущий документ в отдельном потоке. @returns {void} */
+        const runCode = () => {
+          if (isRunning) return;
+          const input = document.getElementById('stdin').value;
           setIsRunning(true);
+          setExecuting(true);
           setOutput('');
           setPlots([]);
-
           try {
-            // Добавляем обработку timeout
-            const timeoutPromise = new Promise((_, reject) => {
-              setTimeout(() => reject(new Error('Execution timeout')), 30000);
-            });
-
-            const executionPromise = pyodide.runPythonAsync(code);
-            await Promise.race([executionPromise, timeoutPromise]);
-          } catch (error) {
-            let errorMessage = error.message;
-
-            // Улучшенная обработка ошибок Python
-            if (error.type === 'PythonError') {
-              const lines = error.message.split('\n');
-              const lastLine = lines[lines.length - 1];
-              errorMessage = `Python Error: ${lastLine}\n\nTraceback:\n${error.message}`;
+            if (!worker.current) {
+              const url = URL.createObjectURL(new Blob([document.getElementById('runtime').textContent], {type:'text/javascript'}));
+              try { worker.current = new Worker(url); }
+              finally { URL.revokeObjectURL(url); }
             }
-
-            setOutput(`Error: ${errorMessage}\n`);
-
-            // Подсвечиваем строку с ошибкой в редакторе
-            if (error.lineno) {
-              cmRef.current.addLineClass(error.lineno - 1, 'background', 'error-line');
-              setTimeout(() => {
-                cmRef.current.removeLineClass(
-                  error.lineno - 1,
-                  'background',
-                  'error-line'
-                );
-              }, 3000);
-            }
-          } finally {
-            setIsRunning(false);
-          }
+            const active = worker.current;
+            active.onerror = e => { if (active === worker.current) stopCode(e.message || (en ? 'Could not start Python' : 'Не удалось запустить Python')); };
+            active.onmessage = ({data}) => {
+              if (active !== worker.current) return;
+              if (data.status) setInitStatus(en ? ({
+                'Загрузка Python…':'Loading Python…','Проверка импортов…':'Checking imports…','Выполнение…':'Running…'
+              }[data.status] || data.status) : data.status);
+              if (data.line !== undefined) setOutput(prev => (prev + data.line + '\n').slice(-100000));
+              if (data.plot) setPlots(prev => [...prev, {src:'data:image/png;base64,' + data.plot}]);
+              if (data.error) stopCode(data.error);
+              if (data.done) finish();
+            };
+            timer.current = setTimeout(() => stopCode(en ? '120 second timeout.' : 'Превышен лимит в 120 секунд.'), 120000);
+            active.postMessage({code, input});
+          } catch (error) { stopCode(error.message); }
         };
 
         // Загрузка примеров
         const loadExample = exampleKey => {
-          if (examples[exampleKey]) {
-            setCode(examples[exampleKey]);
-            setSelectedExample(exampleKey);
-            localStorage.setItem('selectedExample', exampleKey);
-            // Очищаем вывод при загрузке нового примера
-            setOutput('');
-            setPlots([]);
-          }
+          if (exampleKey && !examples[exampleKey]) return;
+          const key = exampleKey ? 'pythonExample:' + exampleKey : 'lastCode';
+          setCode(preferences.getItem(key) ?? examples[exampleKey] ?? 'print("Hello, World!")');
+          setSelectedExample(exampleKey);
+          preferences.setItem('selectedExample', exampleKey);
+          setOutput('');
+          setPlots([]);
         };
 
-        // Добавим загрузку последнего примера при инициализации
+
         React.useEffect(() => {
-          const lastExample = localStorage.getItem('selectedExample');
-          // Проверяем также наличие сохраненного кода
-          const lastCode = localStorage.getItem('lastCode');
-          if (lastCode) {
-            setCode(lastCode);
-          } else if (lastExample && examples[lastExample]) {
-            setCode(examples[lastExample]);
-            setSelectedExample(lastExample);
-          }
-        }, []);
+          const key = selectedExample ? 'pythonExample:' + selectedExample : 'lastCode';
+          try { preferences.setItem(key, code); }
+          catch { setInitStatus('Не удалось сохранить код в браузере.'); }
+        }, [code, selectedExample]);
 
         // Очистка вывода
         const clearOutput = () => {
@@ -2099,235 +1995,9 @@
         };
 
         const resetLayout = () => {
-          localStorage.removeItem('horizontalSplit');
-          localStorage.removeItem('verticalSplit');
-          localStorage.removeItem('selectedExample');
+          preferences.removeItem('horizontalSplit');
+          preferences.removeItem('verticalSplit');
           window.location.reload();
-        };
-
-        React.useEffect(() => {
-          const savedTheme = localStorage.getItem('theme') || 'light';
-          document.documentElement.setAttribute('data-theme', savedTheme);
-        }, []);
-
-        // В компоненте App добавляем:
-        React.useEffect(() => {
-          // Инициализация тура
-          const tour = new Shepherd.Tour({
-            useModalOverlay: true,
-            defaultStepOptions: {
-              classes: 'shadow-md',
-              scrollTo: true,
-              cancelIcon: {
-                enabled: true,
-              },
-            },
-          });
-
-          // Добавляем шаги тура
-          tour.addStep({
-            id: 'welcome',
-            text: 'Добро пожаловать в AI Pages Python! Давайте познакомимся с основными возможностями редактора.',
-            buttons: [
-              {
-                text: 'Пропустить',
-                action: tour.complete,
-              },
-              {
-                text: 'Далее',
-                action: tour.next,
-              },
-            ],
-          });
-
-          tour.addStep({
-            id: 'editor',
-            attachTo: {
-              element: '.editor-container',
-              on: 'right',
-            },
-            text: 'Здесь вы можете писать и редактировать Python код. Редактор поддерживает подсветку синтаксиса и автоматические отступы.',
-            buttons: [
-              {
-                text: 'Назад',
-                action: tour.back,
-              },
-              {
-                text: 'Далее',
-                action: tour.next,
-              },
-            ],
-          });
-
-          tour.addStep({
-            id: 'run-button',
-            attachTo: {
-              element: 'button:first-of-type',
-              on: 'bottom',
-            },
-            text: 'Нажмите эту кнопку или используйте Ctrl+Enter для запуска кода.',
-            buttons: [
-              {
-                text: 'Назад',
-                action: tour.back,
-              },
-              {
-                text: 'Далее',
-                action: tour.next,
-              },
-            ],
-          });
-
-          tour.addStep({
-            id: 'examples',
-            attachTo: {
-              element: '.examples-dropdown',
-              on: 'bottom',
-            },
-            text: 'Выберите один из готовых примеров для изучения различных возможностей Python.',
-            buttons: [
-              {
-                text: 'Назад',
-                action: tour.back,
-              },
-              {
-                text: 'Далее',
-                action: tour.next,
-              },
-            ],
-          });
-
-          tour.addStep({
-            id: 'output',
-            attachTo: {
-              element: '.output-container',
-              on: 'left',
-            },
-            text: 'Здесь будет отображаться вывод вашей программы и сообщения об ошибках.',
-            buttons: [
-              {
-                text: 'Назад',
-                action: tour.back,
-              },
-              {
-                text: 'Далее',
-                action: tour.next,
-              },
-            ],
-          });
-
-          tour.addStep({
-            id: 'plots',
-            attachTo: {
-              element: '.plots-container',
-              on: 'left',
-            },
-            text: 'В этой области будут отображаться графики, созданные с помощью matplotlib и других библиотек визуализации.',
-            buttons: [
-              {
-                text: 'Назад',
-                action: tour.back,
-              },
-              {
-                text: 'Далее',
-                action: tour.next,
-              },
-            ],
-          });
-
-          tour.addStep({
-            id: 'settings',
-            attachTo: {
-              element: '.settings-button',
-              on: 'left',
-            },
-            text: 'Нажмите здесь для доступа к настройкам редактора, включая выбор темы и сброс layout.',
-            buttons: [
-              {
-                text: 'Назад',
-                action: tour.back,
-              },
-              {
-                text: 'Завершить',
-                action: tour.complete,
-              },
-            ],
-          });
-
-          // Запускаем тур после инициализации Pyodide
-          if (!pyodide) {
-            const startTour = () => {
-              // Проверяем, не был ли тур уже показан
-              if (!localStorage.getItem('tourCompleted')) {
-                tour.start();
-                localStorage.setItem('tourCompleted', 'true');
-              }
-            };
-
-            const checkPyodide = setInterval(() => {
-              if (pyodide) {
-                clearInterval(checkPyodide);
-                startTour();
-              }
-            }, 1000);
-          }
-
-          return () => {
-            tour.complete();
-          };
-        }, [pyodide]);
-
-        const startTour = () => {
-          const tour = new Shepherd.Tour({
-            useModalOverlay: true,
-            defaultStepOptions: {
-              classes: 'shadow-md',
-              scrollTo: true,
-              cancelIcon: {
-                enabled: true,
-              },
-            },
-          });
-
-          // Добавляем шаги тура
-          tour.addStep({
-            id: 'welcome',
-            text: 'Добро пожаловать в AI Pages Python! Давайте познакомимся с основными возможностями редактора.',
-            buttons: [
-              {
-                text: 'Пропустить',
-                action: tour.complete,
-              },
-              {
-                text: 'Далее',
-                action: tour.next,
-              },
-            ],
-          });
-
-          // Добавляем остальные шаги...
-          tour.addStep({
-            id: 'editor',
-            attachTo: {
-              element: '.editor-container',
-              on: 'right',
-            },
-            text: 'Здесь вы можете писать и редактировать Python код. Редактор поддерживает подсветку синтаксиса и автоматические отступы.',
-            buttons: [
-              {
-                text: 'Назад',
-                action: tour.back,
-              },
-              {
-                text: 'Далее',
-                action: tour.next,
-              },
-            ],
-          });
-
-          // ... добавляем остальные шаги как в useEffect ...
-
-          tour.start();
         };
 
         // Функция форматирования кода
@@ -2335,19 +2005,20 @@
           if (!pyodide) return;
 
           setIsRunning(true);
-          setOutput('Formatting code...\n');
+          setOutput(en ? 'Formatting code...\n' : 'Форматирование кода…\n');
 
           try {
             // Инициализируем black если еще не установлен
-            if (!pyodide.globals.get('black')) {
-              setOutput('Installing black formatter...\n');
+            if (!pyodide.blackInstalled) {
+              setOutput(en ? 'Installing black formatter...\n' : 'Установка форматтера Black…\n');
               await pyodide.loadPackage('micropip');
               await pyodide.runPythonAsync(`
 import micropip
 await micropip.install('black')
 import black
                         `);
-              setOutput('Black formatter installed successfully.\n');
+              pyodide.blackInstalled = true;
+              setOutput(en ? 'Black formatter installed successfully.\n' : 'Black установлен.\n');
             }
 
             // Форматируем код
@@ -2367,7 +2038,7 @@ def format_python_code(code):
                        `;
 
             await pyodide.runPythonAsync(formatScript);
-            pyodide.globals.set('code_to_format', code);
+            await pyodide.globals.set('code_to_format', code);
 
             const result = await pyodide.runPythonAsync(`
 format_python_code(code_to_format)
@@ -2376,7 +2047,7 @@ format_python_code(code_to_format)
             console.log('Format result:', result);
 
             if (result) {
-              setOutput('Code formatted successfully.\n');
+              setOutput(en ? 'Code formatted successfully.\n' : 'Код отформатирован.\n');
               const formattedCode = result.trimEnd();
               setCode(formattedCode);
               return formattedCode;
@@ -2395,34 +2066,22 @@ format_python_code(code_to_format)
         return (
           <div className="container">
             <button
-              className="settings-button"
+              className="settings-button" aria-haspopup="dialog"
               onClick={() => setIsSettingsOpen(!isSettingsOpen)}
-              title="Settings"
+              title={en ? "Settings" : "Настройки"}
             >
               <i className="fas fa-cog"></i>
             </button>
-            <button
-              className="tour-button"
-              onClick={startTour}
-              style={{
-                position: 'fixed',
-                top: '10px',
-                right: '50px',
-                background: 'var(--primary-color)',
-                color: 'white',
-                border: 'none',
-                padding: '5px 10px',
-                borderRadius: '4px',
-                cursor: 'pointer',
-                zIndex: 1000,
-              }}
-            >
-              Start Tour
-            </button>
             <div className="header">
-              <h1>AI Pages Python (Pyodide)</h1>
+              <nav><a href="index.html">← AI Pages</a><h1>Python · Pyodide</h1>
+                <button id="themeToggle" aria-label={en ? "Dark theme" : "Тёмная тема"} aria-pressed={dark}
+                  onClick={() => {setDark(!dark); preferences.theme = dark ? 'light' : 'dark';}}>◐</button>
+                <button id="langToggle" aria-label={en ? "Switch to Russian" : "Переключить на английский"}
+                  onClick={() => {setEn(!en); preferences.lang = en ? 'ru' : 'en';}}>{en ? "RU" : "EN"}</button>
+              </nav>
+              <div role="status">{initStatus || (en ? 'Code stays in this browser. Packages load on import.' : 'Код сохраняется в этом браузере. Пакеты загружаются по импорту.')}</div>
               <Controls
-                onRun={runCode}
+                en={en} onRun={runCode} onStop={() => stopCode()} executing={executing}
                 onClear={clearOutput}
                 onFormat={formatCode}
                 onLint={handleLint}
@@ -2433,6 +2092,10 @@ format_python_code(code_to_format)
                 code={code}
               />
             </div>
+            <details open={/\binput\s*\(/.test(code)}>
+              <summary>{en ? 'Input for input()' : 'Ввод для input()'}</summary>
+              <textarea id="stdin" rows="2" aria-label={en ? "Standard input" : "Стандартный ввод"} placeholder={en ? "One answer per line" : "Каждый ответ с новой строки"} />
+            </details>
             <div className="main-content" ref={mainContentRef}>
               <div className="editor-container">
                 <CodeEditor
@@ -2444,14 +2107,13 @@ format_python_code(code_to_format)
                   pyodide={pyodide} // Передаем pyodide в CodeEditor
                 />
               </div>
-              <RightColumn output={output} plots={plots} onRemovePlot={removePlot} />
+              <RightColumn en={en} output={output} plots={plots} onRemovePlot={removePlot} />
             </div>
-            {initStatus && <InitStatus status={initStatus} progress={initProgress} />}
-            <Settings
+
+            <Settings en={en}
               isOpen={isSettingsOpen}
               onClose={() => setIsSettingsOpen(false)}
               onReset={resetLayout}
-              onStartTour={startTour}
             />
           </div>
         );
@@ -5725,5 +5387,18 @@ print(f"Frequency resolution: {fs/len(t):.2f} Hz")`,
       const root = ReactDOM.createRoot(document.getElementById('root'));
       root.render(<App />);
     </script>
-  </body>
+  <script>
+    if (location.hash === '#from-search' && document.referrer) {
+      const from = new URL(document.referrer);
+      if (from.origin === location.origin && from.pathname === new URL('experiments.html', location.href).pathname) {
+        document.addEventListener('click', event => {
+          if (!event.target.closest('a[href="index.html"]') || event.metaKey || event.ctrlKey || event.shiftKey) return;
+          event.preventDefault();
+          if (history.length > 1) history.back();
+          else location.assign(from.href);
+        });
+      }
+    }
+  </script>
+</body>
 </html>

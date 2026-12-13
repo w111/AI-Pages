@@ -12,12 +12,15 @@
 - Вверху файла — HTML-комментарий с техническим заданием приложения (образец — `snake.html`).
 - Один файл — одно приложение: CSS и JS встроены, vanilla JS без фреймворков. Библиотеки — с CDN с фиксированной версией
   из `docs/ARCHITECTURE.md` → CDN Dependencies Registry; 3D — Three.js, физика — Cannon.js.
-- Иконки в приложениях — Font Awesome (`index.html` использует Lucide).
-- Переключатели (тема, язык) — `label.toggle-switch` с `span.slider`, как в `index.html`. Пункт настроек —
-  `.settings-option` с `label` и toggle-switch (шаблон — `docs/ARCHITECTURE.md` → Стандартная система тем).
+- Иконки в приложениях — Font Awesome (у каталога встроенные SVG).
+- В каталоге и выбранных работах используйте кнопки темы (`aria-pressed`) и языка в таком порядке. Сохраняйте явный
+  выбор в `theme` и `lang`, слушайте `storage`. Для старых панелей настроек используйте `label.toggle-switch` с
+  `span.slider` и подписанным полем.
 - Внешние данные — бесплатный API из каталога <https://github.com/public-apis/public-apis>.
-- Новое приложение добавь в каталог: объект в массиве `tools` в `index.html` (`category` — `id` из массива `categories`)
-  и скриншот `screenshots/<имя>.png` для поля `preview`.
+- Новую работу добавьте статической строкой `#results > li` в `experiments.html` и внесите путь в `tests/catalog.json`.
+  Укажите `data-category`, `data-tags`, название и задачу на русском и английском, известные ограничения. Перед
+  переносом на главную проверьте основной сценарий в браузере на телефоне и компьютере. Переносите ссылку в `index.html`
+  как `article.work` с примером и исходником. Сохраняйте адрес и исключайте дубли.
 
 ## UI-гигиена (анти-LLM-slop)
 
