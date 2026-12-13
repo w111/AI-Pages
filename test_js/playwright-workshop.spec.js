@@ -9,7 +9,8 @@ test('Все выбранные проекты доступны из общег�
   await page.locator('#searchInput').fill('Three.js');
   await expect(page.locator('li:visible')).toHaveCount(3);
   await page.locator('#searchInput').fill('MiniLM');
-  await page.locator('li:visible a').click();
+  await expect(page.locator('li:visible')).toHaveCount(2);
+  await page.locator('li:visible a[href^="rag-browser-search.html"]').click();
   await expect(page.locator('#queryInput')).toBeVisible();
   await page.locator('nav a').click();
   await expect(page.locator('#searchInput')).toHaveValue('MiniLM');

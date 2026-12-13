@@ -16,7 +16,7 @@ test('Навигация, исходники и запуск проектов', 
   );
   await page.locator('.actions a').click();
   await expect(page.locator('#scope')).toHaveValue('all');
-  await expect(page.locator('li:visible')).toHaveCount(55);
+  await expect(page.locator('li:visible')).toHaveCount(53);
   await page.locator('.brand').click();
   await expect(page.locator('.work')).toHaveCount(9);
 });
