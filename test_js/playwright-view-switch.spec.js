@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test('Область поиска, направление и строка восстанавливаются из адреса', async ({
-  page
+  page,
 }) => {
   await page.goto('/experiments.html');
   await page.locator('#scope').selectOption('all');

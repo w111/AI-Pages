@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('Редактор отправляет текст только по команде и отбрасывает старый ответ', async ({
-  page
+  page,
 }) => {
   const requests = [];
   let release;
@@ -18,7 +18,7 @@ test('Редактор отправляет текст только по ком�
     await pending;
     await route.fulfill({
       contentType: 'image/svg+xml',
-      body: '<svg xmlns="http://www.w3.org/2000/svg"><text>old</text></svg>'
+      body: '<svg xmlns="http://www.w3.org/2000/svg"><text>old</text></svg>',
     });
   });
   await page.clock.install();
@@ -38,7 +38,7 @@ test('Редактор отправляет текст только по ком�
 });
 
 test('После отказа источника можно повторить запрос, пропуски отличаются от нуля', async ({
-  page
+  page,
 }) => {
   await page.route('https://api.worldbank.org/**', route => route.abort());
   await page.goto('/world-data-infographic.html');
@@ -49,9 +49,9 @@ test('После отказа источника можно повторить �
         {},
         [
           { countryiso3code: 'JPN', date: '2023', value: null },
-          { countryiso3code: 'DEU', date: '2023', value: 0 }
-        ]
-      ]
+          { countryiso3code: 'DEU', date: '2023', value: 0 },
+        ],
+      ],
     })
   );
   await page.locator('#retry').click();

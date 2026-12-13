@@ -178,13 +178,13 @@ test('Кнопка копирования работает', async ({ page, cont
 });
 
 test('Массив TOML сохраняет запятые в строках и вложенные значения', async ({
-  page
+  page,
 }) => {
   await page.locator('#inputFormat').selectOption('toml');
   await page.locator('#outputFormat').selectOption('json');
   await page.locator('#inputEditor').fill('names = [["a,b", "c"], ["d"],]');
   await page.locator('button:has-text("Конвертировать")').click();
   expect(JSON.parse(await page.locator('#outputCode').textContent())).toEqual({
-    names: [['a,b', 'c'], ['d']]
+    names: [['a,b', 'c'], ['d']],
   });
 });

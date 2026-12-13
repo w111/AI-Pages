@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test('Настройки синхронизируются в соседней вкладке без потери данных', async ({
   page,
-  context
+  context,
 }) => {
   await page.goto('/index.html');
   await page.evaluate(() => localStorage.setItem('viewMode', 'grid'));

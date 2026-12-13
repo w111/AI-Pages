@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test('При ограниченном движении примеры статичны и доступны без наведения', async ({
-  page
+  page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/index.html');

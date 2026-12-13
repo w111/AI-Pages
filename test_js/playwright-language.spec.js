@@ -1,4 +1,4 @@
-import { URL } from "node:url";
+import { URL } from 'node:url';
 import { test, expect } from '@playwright/test';
 
 test('Язык меняет заголовок, описание, фильтры и сохраняется', async ({ page }) => {
@@ -14,7 +14,7 @@ test('Язык меняет заголовок, описание, фильтры
 });
 
 test('Прямая ссылка выбирает язык и сохраняет параметры при переключении', async ({
-  page
+  page,
 }) => {
   await page.goto('/?lang=en');
   await expect(page.locator('h1')).toHaveText(/Web workshop/);
@@ -35,11 +35,11 @@ test('Прямая ссылка выбирает язык и сохраняет 
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
 });
 
-test('Язык прямой ссылки работает в меню эксперимента', async ({page}) => {
- await page.goto('/snake.html?lang=en');
- await page.locator('#pages-menu #open').click();
- await expect(page.locator('#pages-menu a').first()).toHaveText('Selected work');
- await page.locator('#pages-menu #locale').click();
- await expect(page.locator('#pages-menu a').first()).toHaveText('Избранное');
- await expect(page).toHaveURL(/lang=ru/);
+test('Язык прямой ссылки работает в меню эксперимента', async ({ page }) => {
+  await page.goto('/snake.html?lang=en');
+  await page.locator('#pages-menu #open').click();
+  await expect(page.locator('#pages-menu a').first()).toHaveText('Selected work');
+  await page.locator('#pages-menu #locale').click();
+  await expect(page.locator('#pages-menu a').first()).toHaveText('Избранное');
+  await expect(page).toHaveURL(/lang=ru/);
 });

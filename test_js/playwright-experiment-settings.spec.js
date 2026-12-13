@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('Настройки возвращают фокус и синхронизируют тему и язык с меню', async ({
-  page
+  page,
 }) => {
   await page.goto('/crypto-tracker.html');
   const button = page.locator('#settingsButton');
@@ -33,7 +33,7 @@ test('Настройки возвращают фокус и синхронизи
 });
 
 test('Язык библиотеки сохраняется при перезагрузке и меняется обратно', async ({
-  page
+  page,
 }) => {
   await page.goto('/book_library.html');
   await page.locator('#langEn').click();
@@ -49,7 +49,7 @@ test('Настройки работают при запрете хранилищ
     Object.defineProperty(window, 'localStorage', {
       get() {
         throw new Error('Недоступно');
-      }
+      },
     })
   );
   await page.goto('/crypto-tracker.html');

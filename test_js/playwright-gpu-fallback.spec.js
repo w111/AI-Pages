@@ -39,7 +39,7 @@ async function routeExternal(page, stubs = {}) {
     return route.fulfill({
       contentType: 'application/javascript',
       headers: { 'access-control-allow-origin': '*' },
-      body: stubs[prefix]
+      body: stubs[prefix],
     });
   });
 }
@@ -52,7 +52,7 @@ test.describe('Страницы без WebGL', () => {
 
   test('3D-шарики: сообщение «Требуется WebGL», контролы скрыты', async ({
     page,
-    baseURL
+    baseURL,
   }) => {
     await page.goto(`${baseURL}/3d_balls.html`);
     await expect(page.locator('#webglRequired')).toBeVisible();
@@ -62,7 +62,7 @@ test.describe('Страницы без WebGL', () => {
 
   test('Радио-глобус: загрузка остановлена, показано сообщение про WebGL', async ({
     page,
-    baseURL
+    baseURL,
   }) => {
     await page.goto(`${baseURL}/radio-globe.html`);
     await expect(page.locator('#loading-text')).toContainText('WebGL');
@@ -72,7 +72,7 @@ test.describe('Страницы без WebGL', () => {
 
   test('MP3-визуализатор: ошибка WebGL, а не ошибка аудиопотока', async ({
     page,
-    baseURL
+    baseURL,
   }) => {
     await page.goto(`${baseURL}/mp3_effects.html`);
     await expect(page.locator('#webglError')).toContainText('WebGL');
@@ -103,13 +103,13 @@ test.describe('RAG Search: бэкенд модели', () => {
   const gpuVariants = {
     'navigator.gpu отсутствует': 'none',
     'requestAdapter возвращает null': 'null',
-    'адаптер WebGPU есть': 'adapter'
+    'адаптер WebGPU есть': 'adapter',
   };
 
   for (const [title, variant] of Object.entries(gpuVariants)) {
     test(`${title}: WebGPU не заявлен, показан фактический WASM`, async ({
       page,
-      baseURL
+      baseURL,
     }) => {
       await page.addInitScript(mode => {
         const gpu =
@@ -118,11 +118,11 @@ test.describe('RAG Search: бэкенд модели', () => {
             : { requestAdapter: async () => (mode === 'null' ? null : {}) };
         Object.defineProperty(window.Navigator.prototype, 'gpu', {
           configurable: true,
-          get: () => gpu
+          get: () => gpu,
         });
       }, variant);
       await routeExternal(page, {
-        'https://cdn.jsdelivr.net/npm/@xenova/transformers': TRANSFORMERS_STUB
+        'https://cdn.jsdelivr.net/npm/@xenova/transformers': TRANSFORMERS_STUB,
       });
       await page.goto(`${baseURL}/rag-browser-search.html`);
       await expect(page.locator('.model-status')).toContainText('WASM');
@@ -130,7 +130,7 @@ test.describe('RAG Search: бэкенд модели', () => {
       await page.locator('#fileInput').setInputFiles({
         name: 'sample.txt',
         mimeType: 'text/plain',
-        buffer: Buffer.from('Текст документа для поиска')
+        buffer: Buffer.from('Текст документа для поиска'),
       });
       await expect(page.locator('#filesList')).toContainText('sample.txt');
       await page.locator('#semantic').check();
@@ -144,13 +144,13 @@ test.describe('RAG Search: бэкенд модели', () => {
 test.describe('WebLLM Chat: приватность и сетевые инструменты', () => {
   test.beforeEach(async ({ page }) => {
     await routeExternal(page, {
-      'https://esm.run/@mlc-ai/web-llm': 'export class MLCEngine {}'
+      'https://esm.run/@mlc-ai/web-llm': 'export class MLCEngine {}',
     });
   });
 
   test('По умолчанию инструменты включены: предупреждение о внешних запросах', async ({
     page,
-    baseURL
+    baseURL,
   }) => {
     await page.goto(`${baseURL}/webllm-chat.html`);
     await expect(page.locator('#privacyToolsNote')).toContainText('внешние сервисы');
@@ -163,7 +163,7 @@ test.describe('WebLLM Chat: приватность и сетевые инстр�
   test('Все инструменты выключены: данные чата не покидают устройство', async ({
     page,
     baseURL,
-    isMobile
+    isMobile,
   }) => {
     // Логика приватности от устройства не зависит; на мобильном открытый сайдбар перекрывает шапку
     test.skip(isMobile, 'Проверяется на десктопных проектах');

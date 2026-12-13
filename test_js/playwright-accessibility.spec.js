@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test('Панель языка доступна последовательной навигацией Tab', async ({
   page,
-  browserName
+  browserName,
 }) => {
   const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
   await page.goto('/index.html');
