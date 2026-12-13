@@ -59,6 +59,8 @@
       }
 
       .difficulty {
+        flex-wrap: wrap;
+        justify-content: center;
         display: flex;
         gap: 10px;
         margin-bottom: 20px;
@@ -90,6 +92,7 @@
       }
 
       .game-container {
+        max-width: calc(100vw - 24px);
         position: relative;
         margin-bottom: 20px;
         border: 3px solid;
@@ -116,7 +119,7 @@
       .counter {
         background-color: #000;
         color: #f00;
-        font-family: 'LCD', 'Digital', monospace;
+        font-family: 'SFMono-Regular', Consolas, monospace;
         font-size: 24px;
         padding: 0;
         width: 48px;
@@ -155,6 +158,8 @@
       }
 
       .game-board {
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
         display: grid;
         gap: 0;
         border: 3px solid;
@@ -163,8 +168,8 @@
       }
 
       .cell {
-        width: 16px;
-        height: 16px;
+        width: 24px;
+        height: 24px;
         font-size: 12px;
         font-weight: bold;
         display: flex;
@@ -279,41 +284,6 @@
         color: white;
       }
 
-      @font-face {
-        font-family: 'LCD';
-        src: url('https://cdn.jsdelivr.net/npm/digital-7-mono@1.0.0/index.ttf');
-      }
-
-      /* Windows 98 стиль для мин и флагов */
-      .cell.mine::after {
-        content: '';
-        width: 8px;
-        height: 8px;
-        background-color: black;
-        border-radius: 50%;
-        position: absolute;
-      }
-
-      .cell.flag::after {
-        content: '';
-        width: 0;
-        height: 0;
-        border-left: 2px solid transparent;
-        border-right: 2px solid transparent;
-        border-bottom: 8px solid red;
-        position: absolute;
-        top: 2px;
-      }
-
-      .cell.flag::before {
-        content: '';
-        width: 2px;
-        height: 9px;
-        background-color: black;
-        position: absolute;
-        left: 8px;
-        top: 2px;
-      }
     </style>
   </head>
   <body>
@@ -479,8 +449,8 @@
           boardElement.innerHTML = '';
 
           // Устанавливаем размер сетки
-          boardElement.style.gridTemplateColumns = `repeat(${this.cols}, 16px)`;
-          boardElement.style.gridTemplateRows = `repeat(${this.rows}, 16px)`;
+          boardElement.style.gridTemplateColumns = `repeat(${this.cols}, 24px)`;
+          boardElement.style.gridTemplateRows = `repeat(${this.rows}, 24px)`;
 
           for (let i = 0; i < this.rows; i++) {
             for (let j = 0; j < this.cols; j++) {
@@ -590,12 +560,6 @@
         toggleFlag(row, col) {
           if (this.gameOver || this.board[row][col].isRevealed) {
             return;
-          }
-
-          if (this.firstClick) {
-            this.firstClick = false;
-            this.placeMines(row, col);
-            this.startTimer();
           }
 
           if (this.board[row][col].isFlagged) {
@@ -715,6 +679,9 @@
           if (this.firstClick) {
             const centerRow = Math.floor(this.rows / 2);
             const centerCol = Math.floor(this.cols / 2);
+            if (this.board[centerRow][centerCol].isFlagged) {
+              this.toggleFlag(centerRow, centerCol);
+            }
             this.handleCellClick(centerRow, centerCol);
           }
 
@@ -883,6 +850,7 @@
 
       // Функция для создания новой игры
       function startNewGame() {
+        game.resetTimer();
         // Если автоигра запущена - останавливаем
         if (game.autoplayMode) {
           game.stopAutoplay();
@@ -927,15 +895,8 @@
         });
         document.getElementById(difficulty).classList.add('active');
 
-        // Обновляем ширину контейнера
-        const gameContainer = document.querySelector('.game-container');
-        if (difficulty === 'easy') {
-          gameContainer.style.width = '240px';
-        } else if (difficulty === 'medium') {
-          gameContainer.style.width = '380px';
-        } else {
-          gameContainer.style.width = '600px';
-        }
+        document.querySelector('.game-container').style.width =
+          (DIFFICULTY[difficulty].cols * 24 + 24) + 'px';
 
         startNewGame();
       }

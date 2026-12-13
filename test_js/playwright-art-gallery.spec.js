@@ -166,3 +166,31 @@ test.describe('Галерея искусства — данные API не ис�
     expect(await page.evaluate(() => window.__xss)).toBeUndefined();
   });
 });
+
+test('При сетевой ошибке Чикаго карточка и описание сохраняют авторство Кливленда', async ({
+  page,
+}) => {
+  await mockMuseums(page, { aicOk: false, metOk: true });
+  await page.route('https://api.artic.edu/**', route => route.abort());
+  await page.route('https://openaccess-api.clevelandart.org/**', route =>
+    route.fulfill({
+      json: {
+        data: [
+          {
+            id: 10,
+            title: 'Cleveland landscape',
+            images: { web: { url: MET_OBJECT.primaryImage } },
+            url: 'https://www.clevelandart.org/art/10',
+          },
+        ],
+      },
+    })
+  );
+  await page.goto('/art_gallery.html');
+  const card = page.locator('.artwork-card').filter({ hasText: 'Cleveland landscape' });
+  await expect(card).toContainText('CMA');
+  await card.click();
+  await expect(page.locator('#modalMuseumBadge')).toContainText(
+    'Cleveland Museum of Art'
+  );
+});

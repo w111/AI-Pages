@@ -47,7 +47,7 @@ CORE FEATURES:
 6. External Dependencies:
    - Three.js v0.137.0 (3D graphics library)
    - Various Three.js shaders and post-processing modules
-   - Radio Swiss Jazz stream (http://stream.srg-ssr.ch/m/rsj/aacp_96)
+   - Radio Swiss Jazz stream (https://stream.srg-ssr.ch/m/rsj/aacp_96)
 
 7. Performance Optimizations:
    - Canvas resizing on window events
@@ -67,19 +67,6 @@ LAST UPDATED: 2025
     <title>Winamp-Style MP3 Visualizer</title>
     <!-- Updated Three.js version and additional libraries -->
     <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
-    <!-- First load shaders, then post-processing -->
-    <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/examples/js/shaders/CopyShader.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/examples/js/shaders/GaussianBlurShader.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/examples/js/shaders/RGBShiftShader.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/examples/js/shaders/ColorCorrectionShader.js"></script>
-    <!--  FIX: Add missing LuminosityHighPassShader for UnrealBloomPass -->
-    <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
-    <!-- Then load post-processing modules -->
-    <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/examples/js/postprocessing/EffectComposer.js"></script>
-    <!-- FIX: Correct typo in RenderPass URL (tree -> three) -->
-    <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/examples/js/postprocessing/RenderPass.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/examples/js/postprocessing/ShaderPass.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
     <style>
       body {
         margin: 0;
@@ -576,7 +563,7 @@ LAST UPDATED: 2025
             <input
               type="text"
               id="streamUrl"
-              value="http://stream.srg-ssr.ch/m/rsj/aacp_96"
+              value="https://stream.srg-ssr.ch/m/rsj/aacp_96"
               placeholder="Stream URL"
             />
             <div class="stream-info">

@@ -3,39 +3,50 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Web Stable Diffusion Playground</title>
+    <title>Janus · AI Pages</title>
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
     />
-    <script type="module">
-      // Импорт Transformers.js для text-to-image генерации
-      window.transformersLoaded = false;
-      window.loadTransformers = async () => {
+    <script type="text/plain" id="janusWorker">
+      import { AutoProcessor, MultiModalityCausalLM } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
+      let model, processor;
+      self.onmessage = async ({data:{id, device, prompt}}) => {
         try {
-          const { AutoProcessor, MultiModalityCausalLM } = await import(
-            'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1'
-          );
-          window.AutoProcessor = AutoProcessor;
-          window.MultiModalityCausalLM = MultiModalityCausalLM;
-          window.transformersLoaded = true;
-          console.log('Transformers.js loaded successfully');
+          if (!model) {
+            processor = await AutoProcessor.from_pretrained(id);
+            let last = 0;
+            model = await MultiModalityCausalLM.from_pretrained(id, {
+              device, dtype: device === 'wasm' ? 'q8' : 'q4',
+              progress_callback: info => {
+                if (info.status === 'progress' && Date.now() - last < 120) return;
+                last = Date.now();
+                self.postMessage({progress:info});
+              }
+            });
+          }
+          self.postMessage({ready:true});
+          const inputs = await processor([{role:'User',content:prompt}], {chat_template:'text_to_image'});
+          const tokens = processor.num_image_tokens || 576;
+          const [image] = await model.generate_images({
+            ...inputs, min_new_tokens:tokens, max_new_tokens:tokens, do_sample:true
+          });
+          self.postMessage({blob:await image.toCanvas().convertToBlob({type:'image/png'})});
         } catch (error) {
-          console.error('Failed to load Transformers.js:', error);
-          throw error;
+          self.postMessage({error:error.message || String(error)});
         }
       };
     </script>
 
     <!-- 
     Техническое задание:
-    - Web Stable Diffusion на клиенте с WebGPU поддержкой
+    - Janus на клиенте с WebGPU поддержкой
     - Генерация изображений без сервера (полностью в браузере)
     - Пресеты: обои, аватарка, мем
     - Требует Chrome с включенным WebGPU
     
     История изменений:
-    2025-01-26: Первоначальная версия Web Stable Diffusion Playground
+    2025-01-26: Первоначальная версия Janus · AI Pages
   -->
 
     <style>
@@ -758,7 +769,7 @@
           <div class="app-header-section">
             <div class="app-title">
               <i class="fas fa-image"></i>
-              Web Stable Diffusion
+              Janus · изображения
             </div>
             <p class="app-subtitle">Генерация изображений в браузере</p>
           </div>
@@ -788,20 +799,6 @@
               Инициализация системы
             </div>
             
-            <div class="model-progress-stats" id="modelProgressStats">
-              <div class="progress-stat">
-                <span class="progress-stat-value" id="progressFiles">0/0</span>
-                <span class="progress-stat-label">Файлы</span>
-              </div>
-              <div class="progress-stat">
-                <span class="progress-stat-value" id="progressSpeed">0 MB/с</span>
-                <span class="progress-stat-label">Скорость</span>
-              </div>
-              <div class="progress-stat">
-                <span class="progress-stat-value" id="progressETA">-- мин</span>
-                <span class="progress-stat-label">Осталось</span>
-              </div>
-            </div>
           </div>
 
           <!-- Выбор модели -->
@@ -812,10 +809,10 @@
             </div>
             <select id="modelSelect" class="model-select">
               <option value="janus-1.3b">
-                Janus-1.3B (WASM - Рекомендуется) - 1.5GB
+                Janus-1.3B (WASM - Рекомендуется) - ~2.1 ГБ
               </option>
               <option value="janus-webgpu">
-                Janus-1.3B (WebGPU - Экспериментальная) - 1.5GB
+                Janus-1.3B (WebGPU - Экспериментальная) - ~2.1 ГБ
               </option>
               <option value="demo">Демо-режим (без загрузки)</option>
             </select>
@@ -869,6 +866,7 @@
                 ></textarea>
               </div>
 
+              <div hidden>
               <div class="form-group">
                 <label for="negativePrompt">Негативный prompt:</label>
                 <textarea
@@ -923,6 +921,7 @@
                 </div>
               </div>
 
+              </div>
               <!-- Прогресс генерации -->
               <div class="progress-container" id="progressContainer">
                 <div class="progress-bar">
@@ -933,6 +932,7 @@
                 </div>
               </div>
 
+              <button type="button" hidden id="cancelJanus">Остановить</button>
               <button type="submit" class="generate-btn" id="generateBtn">
                 <i class="fas fa-paint-brush"></i>
                 Сгенерировать изображение
@@ -948,10 +948,10 @@
             </div>
             <div class="requirements-content collapsed" id="requirementsContent">
               <ul>
-                <li>Chrome 113+ или Edge 113+ с поддержкой WebGPU</li>
-                <li>GPU с минимум 4GB видеопамяти (рекомендуется 6GB+)</li>
-                <li>Стабильное интернет-соединение для загрузки модели (~1.5GB)</li>
-                <li>Лучшая производительность: Mac M1/M2, RTX 3060+, RTX 4000+</li>
+                <li>Для расчёта на CPU нужен WebAssembly. Режим WebGPU доступен на совместимых устройствах.</li>
+                <li>Модели требуется несколько гигабайт свободной памяти.</li>
+                <li>Стабильное интернет-соединение для загрузки модели (~2.1 ГБ)</li>
+                <li>На CPU генерация может занять больше 10 минут.</li>
               </ul>
             </div>
           </div>
@@ -1049,18 +1049,21 @@
           this.initializeElements();
           this.setupEventListeners();
           this.setupResizer();
-          this.checkWebGPUSupport();
+
           this.initializePresets();
           this.initializeModels();
-          this.model = null;
-          this.processor = null;
+          this.worker = null;
           this.isModelLoading = false;
           this.demoMode = false;
-          this.currentModelId = 'janus-1.3b';
+          this.currentModelId = this.modelSelect.value;
+          this.handleModelChange(this.currentModelId);
+          this.checkWebGPUSupport();
         }
 
         initializeElements() {
           this.form = document.getElementById('generationForm');
+          this.cancelBtn = document.getElementById('cancelJanus');
+          this.cancelBtn.onclick = () => this.abortJob?.();
           this.generateBtn = document.getElementById('generateBtn');
           this.progressContainer = document.getElementById('progressContainer');
           this.progressFill = document.getElementById('progressFill');
@@ -1115,310 +1118,10 @@
         }
 
         async checkWebGPUSupport() {
-          try {
-            if (!navigator.gpu) {
-              const suggestions = [
-                'Используйте Chrome 113+ или Edge 113+',
-                'Включите WebGPU в chrome://flags',
-                'Убедитесь что GPU драйверы обновлены',
-              ];
-
-              this.showError(
-                'WebGPU не поддерживается',
-                'Ваш браузер не поддерживает WebGPU API',
-                suggestions
-              );
-              return;
-            }
-
-            const adapter = await navigator.gpu.requestAdapter();
-            if (!adapter) {
-              const suggestions = [
-                'Проверьте что GPU включен в системе',
-                'Обновите драйверы видеокарты',
-                'Перезапустите браузер с флагом --enable-unsafe-webgpu',
-              ];
-
-              this.showError(
-                'WebGPU адаптер недоступен',
-                'Не удалось получить доступ к GPU',
-                suggestions
-              );
-              return;
-            }
-
-            this.webgpuStatus.className = 'webgpu-status success';
-            this.webgpuStatus.innerHTML = `
-            <i class="fas fa-check-circle"></i> 
-            WebGPU поддерживается! Загружаем библиотеку Transformers.js...
-          `;
-
-            // Загружаем Transformers.js
-            await this.loadTransformersLibrary();
-          } catch (error) {
-            const suggestions = [
-              'Попробуйте перезагрузить страницу',
-              'Используйте Chrome Canary с включенным WebGPU',
-              'Проверьте что хватает видеопамяти (минимум 4GB)',
-            ];
-
-            this.showError('Ошибка инициализации WebGPU', error.message, suggestions);
-          }
-        }
-
-        async loadTransformersLibrary() {
-          try {
-            this.webgpuStatus.innerHTML = `
-            <i class="fas fa-spinner fa-spin"></i> 
-            Загружаем библиотеку Transformers.js...
-          `;
-
-            await window.loadTransformers();
-
-            this.webgpuStatus.className = 'webgpu-status success';
-            this.webgpuStatus.innerHTML = `
-            <i class="fas fa-check-circle"></i> 
-            Transformers.js загружен! Готов к генерации изображений.
-          `;
-
-            this.generateBtn.disabled = false;
-          } catch (error) {
-            console.warn(
-              'Transformers.js не удалось загрузить, переключаемся на демо-режим:',
-              error
-            );
-
-            this.webgpuStatus.className = 'webgpu-status';
-            this.webgpuStatus.innerHTML = `
-            <i class="fas fa-info-circle"></i> 
-            Демо-режим: Transformers.js недоступен. Работаем с демонстрационными изображениями.
-          `;
-
-            this.generateBtn.disabled = false;
-            this.demoMode = true;
-          }
-        }
-
-        async initializeModel() {
-          if (this.model && this.processor) {
-            return { model: this.model, processor: this.processor };
-          }
-
-          if (this.isModelLoading) {
-            return null;
-          }
-
-          this.isModelLoading = true;
-
-          // Получаем текущую выбранную модель
-          const currentModel = this.models[this.currentModelId];
-          if (!currentModel || !currentModel.id) {
-            throw new Error('Модель не выбрана или недоступна');
-          }
-
-          this.webgpuStatus.innerHTML = `
-          <i class="fas fa-spinner fa-spin"></i> 
-          Загружаем модель ${currentModel.name} для генерации изображений (${currentModel.size})...
-        `;
-
-          // Показываем прогресс загрузки
-          this.showModelLoadingProgress();
-
-          try {
-            const model_id = currentModel.id;
-
-            // Создаем callback для отслеживания прогресса с throttling
-            let lastLogTime = 0;
-            const progressCallback = info => {
-              const now = Date.now();
-              // Логируем только раз в секунду
-              if (now - lastLogTime > 1000) {
-                console.log('Progress callback received:', info);
-                lastLogTime = now;
-              }
-              this.updateModelLoadingProgress(info);
-            };
-
-            // Загружаем процессор с отслеживанием прогресса
-            this.updateModelLoadingProgress({
-              status: 'Загрузка процессора модели...',
-              name: 'AutoProcessor',
-            });
-
-            // Используем предопределенное устройство из конфигурации модели
-            let device = currentModel.device || 'wasm';
-            let dtype = 'fp32'; // Используем fp32 для лучшей совместимости
-
-            // Имитируем прогресс для процессора
-            const processorProgressInterval = setInterval(() => {
-              const currentWidth = parseFloat(this.modelProgressFill.style.width) || 0;
-              if (currentWidth < 30) {
-                this.modelProgressFill.style.width = `${currentWidth + 2}%`;
-                this.modelProgressText.textContent = `Загрузка процессора модели... ${Math.round(currentWidth)}%`;
-              }
-            }, 100);
-
-            try {
-              this.processor = await window.AutoProcessor.from_pretrained(model_id, {
-                device: device,
-                progress_callback: progressCallback,
-              });
-              clearInterval(processorProgressInterval);
-              this.modelProgressFill.style.width = '30%';
-              this.modelProgressText.textContent = 'Процессор модели загружен';
-            } catch (webgpuError) {
-              clearInterval(processorProgressInterval);
-              console.warn(
-                'WebGPU failed for processor, falling back to WASM:',
-                webgpuError
-              );
-              device = 'wasm';
-
-              this.updateModelLoadingProgress({
-                status: 'Переключение на CPU...',
-                name: 'AutoProcessor',
-              });
-
-              this.processor = await window.AutoProcessor.from_pretrained(model_id, {
-                device: device,
-                progress_callback: progressCallback,
-              });
-              this.modelProgressFill.style.width = '30%';
-              this.modelProgressText.textContent = 'Процессор модели загружен (WASM)';
-            }
-
-            // Загружаем модель с отслеживанием прогресса
-            this.updateModelLoadingProgress({
-              status: `Загрузка основной модели (${device.toUpperCase()})...`,
-              name: 'MultiModalityCausalLM',
-            });
-
-            // Имитируем прогресс для основной модели
-            const modelProgressInterval = setInterval(() => {
-              const currentWidth = parseFloat(this.modelProgressFill.style.width) || 30;
-              if (currentWidth < 90) {
-                this.modelProgressFill.style.width = `${currentWidth + 1}%`;
-                this.modelProgressText.textContent = `Загрузка основной модели... ${Math.round(currentWidth)}%`;
-              }
-            }, 150);
-
-            try {
-              this.model = await window.MultiModalityCausalLM.from_pretrained(
-                model_id,
-                {
-                  device: device,
-                  dtype: dtype,
-                  progress_callback: progressCallback,
-                }
-              );
-              clearInterval(modelProgressInterval);
-              this.modelProgressFill.style.width = '100%';
-              this.modelProgressText.textContent = 'Модель полностью загружена!';
-            } catch (webgpuError) {
-              clearInterval(modelProgressInterval);
-              if (device === 'webgpu') {
-                console.warn(
-                  'WebGPU failed for model, falling back to WASM:',
-                  webgpuError
-                );
-                device = 'wasm';
-                dtype = 'fp32';
-
-                this.updateModelLoadingProgress({
-                  status: 'WebGPU недоступен, загрузка на WASM...',
-                  name: 'MultiModalityCausalLM',
-                });
-
-                // Перезапускаем прогресс для CPU
-                const cpuProgressInterval = setInterval(() => {
-                  const currentWidth =
-                    parseFloat(this.modelProgressFill.style.width) || 30;
-                  if (currentWidth < 90) {
-                    this.modelProgressFill.style.width = `${currentWidth + 1}%`;
-                    this.modelProgressText.textContent = `Загрузка на WASM... ${Math.round(currentWidth)}%`;
-                  }
-                }, 200);
-
-                this.model = await window.MultiModalityCausalLM.from_pretrained(
-                  model_id,
-                  {
-                    device: device,
-                    dtype: dtype,
-                    progress_callback: progressCallback,
-                  }
-                );
-
-                clearInterval(cpuProgressInterval);
-                this.modelProgressFill.style.width = '100%';
-                this.modelProgressText.textContent = 'Модель загружена на WASM!';
-              } else {
-                throw webgpuError;
-              }
-            }
-
-            // Скрываем прогресс загрузки с небольшой задержкой
-            setTimeout(() => {
-              this.hideModelLoadingProgress();
-            }, 1500);
-
-            this.webgpuStatus.className = 'webgpu-status success';
-            this.webgpuStatus.innerHTML = `
-            <i class="fas fa-check-circle"></i> 
-            Модель ${currentModel.name} загружена на ${device === 'wasm' ? 'WASM' : device.toUpperCase()}! Готов к генерации.
-          `;
-
-            return { model: this.model, processor: this.processor };
-          } catch (error) {
-            let errorMessage = 'Не удалось загрузить модель';
-            let details = error.message;
-            let suggestions = [];
-
-            if (error.message.includes('fetch')) {
-              errorMessage = 'Ошибка загрузки модели из сети';
-              details = 'Проблема с подключением к серверу HuggingFace';
-              suggestions = [
-                'Проверьте интернет-соединение',
-                'Попробуйте позже (сервер может быть перегружен)',
-                'Используйте VPN если доступ заблокирован',
-              ];
-            } else if (
-              error.message.includes('memory') ||
-              error.message.includes('allocation')
-            ) {
-              errorMessage = 'Недостаточно видеопамяти';
-              details = 'GPU не хватает памяти для загрузки модели';
-              suggestions = [
-                'Закройте другие вкладки и приложения',
-                'Используйте GPU с большим объемом памяти (6GB+)',
-                'Попробуйте уменьшить разрешение изображения',
-              ];
-            } else if (
-              error.message.includes('webgpu') ||
-              error.message.includes('device')
-            ) {
-              errorMessage = 'Ошибка WebGPU устройства';
-              details = 'Проблема с инициализацией GPU';
-              suggestions = [
-                'Перезапустите браузер',
-                'Обновите драйверы видеокарты',
-                'Проверьте поддержку WebGPU в chrome://gpu',
-              ];
-            } else {
-              suggestions = [
-                'Попробуйте перезагрузить страницу',
-                'Убедитесь что системные требования выполнены',
-                'Проверьте консоль браузера для деталей',
-              ];
-            }
-
-            // Скрываем прогресс загрузки при ошибке
-            this.hideModelLoadingProgress();
-
-            this.showError(errorMessage, details, suggestions);
-            throw error;
-          } finally {
-            this.isModelLoading = false;
-          }
+          const adapter = await navigator.gpu?.requestAdapter().catch(() => null);
+          this.modelSelect.querySelector('[value="janus-webgpu"]').disabled = !adapter;
+          this.webgpuStatus.textContent = adapter ? 'Доступны CPU и WebGPU.' : 'Режим CPU. WebGPU недоступен.';
+          if (!this.abortJob) this.generateBtn.disabled = false;
         }
 
         initializeModels() {
@@ -1428,8 +1131,8 @@
               name: 'Janus-1.3B (WASM)',
               description:
                 'Универсальная модель для генерации изображений. Работает на WASM для лучшей совместимости.',
-              size: '1.5GB',
-              vramRequired: '2GB RAM',
+              size: '~2.1 ГБ',
+              vramRequired: 'от 4 ГБ RAM',
               speed: 'Средняя',
               quality: 'Высокое',
               features: ['Text-to-Image', 'Мультимодальность', 'WASM совместимость'],
@@ -1441,7 +1144,7 @@
               name: 'Janus-1.3B (WebGPU)',
               description:
                 'GPU-ускоренная версия для современных браузеров с поддержкой WebGPU.',
-              size: '1.5GB',
+              size: '~2.1 ГБ',
               vramRequired: '4GB',
               speed: 'Быстрая',
               quality: 'Высокое',
@@ -1503,6 +1206,7 @@
         }
 
         handleModelChange(modelId) {
+          const changed = this.currentModelId !== modelId;
           this.currentModelId = modelId;
           const model = this.models[modelId];
 
@@ -1536,13 +1240,13 @@
           this.modelInfo.classList.add('show');
 
           // Сбрасываем загруженную модель если изменилась
-          if (this.model && this.currentModelId !== modelId) {
-            this.model = null;
-            this.processor = null;
+          if (changed) {
+            this.disposeWorker();
           }
 
           // Включаем/выключаем демо-режим
           this.demoMode = modelId === 'demo';
+          if (changed) this.hideResult();
 
           console.log(`Выбрана модель: ${model.name} (${modelId})`);
         }
@@ -1553,208 +1257,20 @@
           this.modelProgressText.textContent = 'Инициализация загрузки...';
           this.modelProgressDetails.textContent = 'Подготовка к загрузке модели';
           
-          // Показываем статистики
-          const statsElement = document.getElementById('modelProgressStats');
-          if (statsElement) {
-            statsElement.style.display = 'grid';
-          }
-          
-          // Сбрасываем статистики
-          this.updateProgressStats(0, 0, 0, 0);
-          
-          // Инициализируем трекер времени
-          this.loadingStartTime = Date.now();
         }
 
         hideModelLoadingProgress() {
           this.modelLoadingProgress.classList.remove('show');
-          
-          // Скрываем статистики
-          const statsElement = document.getElementById('modelProgressStats');
-          if (statsElement) {
-            statsElement.style.display = 'none';
-          }
-          
-          // Сбрасываем трекер файлов
-          this.fileTracker = null;
-          this.loadingStartTime = null;
-        }
-
-        updateProgressStats(completedFiles, totalFiles, speedMBps, totalProgress) {
-          const progressFiles = document.getElementById('progressFiles');
-          const progressSpeed = document.getElementById('progressSpeed');
-          const progressETA = document.getElementById('progressETA');
-          
-          if (progressFiles) {
-            progressFiles.textContent = `${completedFiles}/${totalFiles}`;
-          }
-          
-          if (progressSpeed) {
-            if (speedMBps > 0) {
-              progressSpeed.textContent = `${speedMBps.toFixed(1)} MB/с`;
-            } else {
-              progressSpeed.textContent = '-- MB/с';
-            }
-          }
-          
-          if (progressETA && this.loadingStartTime && totalProgress > 5) {
-            const elapsedTime = (Date.now() - this.loadingStartTime) / 1000; // в секундах
-            const estimatedTotalTime = (elapsedTime / totalProgress) * 100;
-            const remainingTime = estimatedTotalTime - elapsedTime;
-            
-            if (remainingTime > 0) {
-              const minutes = Math.ceil(remainingTime / 60);
-              progressETA.textContent = minutes === 1 ? '< 1 мин' : `${minutes} мин`;
-            } else {
-              progressETA.textContent = '< 1 мин';
-            }
-          } else if (progressETA) {
-            progressETA.textContent = '-- мин';
-          }
         }
 
         updateModelLoadingProgress(info) {
-          if (!info) return;
-
-          // Показываем прогресс-бар если он скрыт
-          if (this.modelLoadingProgress && !this.modelLoadingProgress.classList.contains('show')) {
-            this.modelLoadingProgress.classList.add('show');
-          }
-
-          // Инициализируем трекер файлов если его нет
-          if (!this.fileTracker) {
-            this.fileTracker = {
-              files: new Map(),
-              totalFiles: 0,
-              completedFiles: 0,
-              currentFile: null,
-              totalBytesLoaded: 0,
-              totalBytesTotal: 0,
-            };
-          }
-
-          if (info.file) {
-            const fileName = info.file.split('/').pop();
-
-            // Регистрируем новый файл
-            if (!this.fileTracker.files.has(fileName)) {
-              this.fileTracker.files.set(fileName, {
-                loaded: 0,
-                total: info.total || 0,
-                progress: 0,
-                completed: false,
-                startTime: Date.now(),
-              });
-              this.fileTracker.totalFiles++;
-              this.fileTracker.totalBytesTotal += info.total || 0;
-            }
-
-            // Обновляем прогресс файла
-            if (info.loaded && info.total) {
-              const fileData = this.fileTracker.files.get(fileName);
-              const fileProgress = (info.loaded / info.total) * 100;
-              
-              // Обновляем общее количество загруженных байт
-              const prevLoaded = fileData.loaded;
-              this.fileTracker.totalBytesLoaded += (info.loaded - prevLoaded);
-
-              fileData.loaded = info.loaded;
-              fileData.total = info.total;
-              fileData.progress = fileProgress;
-
-              // Если файл завершен, отмечаем это
-              if (fileProgress >= 100 && !fileData.completed) {
-                fileData.completed = true;
-                this.fileTracker.completedFiles++;
-              }
-
-              this.fileTracker.currentFile = fileName;
-
-              // Рассчитываем общий прогресс по всем файлам
-              let totalProgress = 0;
-              let totalFilesProgress = 0;
-
-              this.fileTracker.files.forEach(data => {
-                totalFilesProgress += Math.min(data.progress, 100);
-              });
-
-              if (this.fileTracker.totalFiles > 0) {
-                totalProgress = totalFilesProgress / this.fileTracker.totalFiles;
-              }
-
-              // Рассчитываем скорость загрузки
-              let speedMBps = 0;
-              
-              // Используем rate из info если доступен
-              if (info.rate && info.rate > 0) {
-                speedMBps = info.rate / (1024 * 1024);
-              } else if (this.loadingStartTime) {
-                // Иначе рассчитываем среднюю скорость
-                const elapsedTime = (Date.now() - this.loadingStartTime) / 1000; // секунды
-                if (elapsedTime > 0 && this.fileTracker.totalBytesLoaded > 0) {
-                  const speedBps = this.fileTracker.totalBytesLoaded / elapsedTime;
-                  speedMBps = speedBps / (1024 * 1024);
-                }
-              }
-
-              // Отображаем информацию о текущем файле
-              const loadedMB = (info.loaded / 1024 / 1024).toFixed(1);
-              const totalMB = (info.total / 1024 / 1024).toFixed(1);
-              const fileSpeedMBps = info.rate ? (info.rate / 1024 / 1024).toFixed(1) : null;
-
-              // Обновляем основной текст
-              if (fileName.length > 25) {
-                this.modelProgressText.textContent = `Загрузка: ...${fileName.slice(-22)}`;
-              } else {
-                this.modelProgressText.textContent = `Загрузка: ${fileName}`;
-              }
-
-              // Обновляем детали
-              let details = `${loadedMB}MB из ${totalMB}MB`;
-              if (fileSpeedMBps) {
-                details += ` • ${fileSpeedMBps} MB/с`;
-              }
-              if (totalProgress > 0) {
-                details += ` • ${totalProgress.toFixed(0)}% завершено`;
-              }
-
-              this.modelProgressDetails.textContent = details;
-
-              // Обновляем визуальный прогресс
-              this.modelProgressFill.style.width = `${Math.min(totalProgress, 100)}%`;
-
-              // Обновляем статистики
-              this.updateProgressStats(
-                this.fileTracker.completedFiles,
-                this.fileTracker.totalFiles,
-                speedMBps,
-                totalProgress
-              );
-
-              // Логируем общий прогресс только периодически
-              if (!this.lastProgressLogTime || Date.now() - this.lastProgressLogTime > 1000) {
-                console.log(
-                  `Общий прогресс загрузки: ${totalProgress.toFixed(1)}% (файлов: ${this.fileTracker.completedFiles}/${this.fileTracker.totalFiles}), скорость: ${speedMBps.toFixed(1)} MB/с`
-                );
-                this.lastProgressLogTime = Date.now();
-              }
-            } else {
-              this.modelProgressText.textContent = `Подготовка: ${fileName}`;
-              this.modelProgressDetails.textContent = 'Инициализация файла...';
-            }
-          } else if (info.status) {
-            this.modelProgressText.textContent = info.status;
-            this.modelProgressDetails.textContent =
-              info.name || 'Обработка компонентов модели';
-
-            // Для статусных сообщений показываем базовый прогресс
-            if (!this.fileTracker || !this.fileTracker.totalFiles) {
-              this.modelProgressFill.style.width = '10%';
-            }
-          } else {
-            this.modelProgressText.textContent = 'Загрузка модели...';
-            this.modelProgressDetails.textContent = 'Инициализация системы...';
-          }
+          if (info.status !== 'progress' || !info.total) return;
+          const percent = Math.min(100, info.loaded * 100 / info.total);
+          const mb = bytes => (bytes / 1048576).toFixed(1);
+          this.modelProgressText.textContent = info.file || 'Загрузка модели';
+          this.modelProgressDetails.textContent =
+            `Файл: ${mb(info.loaded)} из ${mb(info.total)} МБ · ${Math.floor(percent)}%`;
+          this.modelProgressFill.style.width = percent + '%';
         }
 
         applyPreset(presetName) {
@@ -1787,7 +1303,8 @@
             return;
           }
 
-          this.generateBtn.disabled = true;
+          this.cancelBtn.hidden = false;
+          this.modelSelect.disabled = this.generateBtn.disabled = true;
           this.generateBtn.innerHTML =
             '<i class="fas fa-spinner fa-spin"></i> Генерация...';
           this.progressContainer.style.display = 'block';
@@ -1796,36 +1313,24 @@
           try {
             // Получаем параметры генерации
             const prompt = document.getElementById('prompt').value.trim();
-            const negativePrompt = document
-              .getElementById('negativePrompt')
-              .value.trim();
-            const steps = parseInt(document.getElementById('steps').value);
-            const guidance = parseFloat(document.getElementById('guidance').value);
-            const width = parseInt(document.getElementById('width').value);
-            const height = parseInt(document.getElementById('height').value);
-
             if (!prompt) {
               throw new Error('Пожалуйста, введите описание изображения');
             }
 
             // Проверяем режим работы
-            if (this.demoMode || !window.transformersLoaded) {
+            if (this.demoMode) {
               // Демо-режим
-              await this.simulateGeneration();
+              this.webgpuStatus.textContent = "Демо: пример оформления без запуска модели.";
               this.showMockResult();
             } else {
               // Реальная генерация
-              await this.initializeModel();
-              await this.generateImage({
-                prompt,
-                negativePrompt,
-                numInferenceSteps: steps,
-                guidanceScale: guidance,
-                width,
-                height,
-              });
+              await this.generateImage(prompt);
             }
           } catch (error) {
+            if (error.name === 'AbortError') {
+              this.webgpuStatus.textContent = 'Генерация остановлена.';
+              return;
+            }
             let errorMessage = 'Ошибка генерации изображения';
             let details = error.message;
             let suggestions = [];
@@ -1880,178 +1385,60 @@
 
             this.showError(errorMessage, details, suggestions);
           } finally {
-            this.generateBtn.disabled = false;
+            this.cancelBtn.hidden = true;
+            this.modelSelect.disabled = this.generateBtn.disabled = false;
             this.generateBtn.innerHTML =
               '<i class="fas fa-paint-brush"></i> Сгенерировать изображение';
             this.progressContainer.style.display = 'none';
           }
         }
 
-        async generateImage(params) {
-          let progressInterval = null;
-
-          try {
-            this.progressText.textContent = 'Генерируем изображение...';
-            this.progressFill.style.width = '10%';
-
-            // Имитируем прогресс для UI
-            progressInterval = setInterval(() => {
-              const currentWidth = parseFloat(this.progressFill.style.width) || 0;
-              if (currentWidth < 90) {
-                this.progressFill.style.width = `${currentWidth + 5}%`;
-              }
-            }, 200);
-
-            // Подготавливаем разговор для модели Janus
-            const conversation = [
-              {
-                role: 'User',
-                content: params.prompt,
-              },
-            ];
-
-            // Обрабатываем ввод
-            const inputs = await this.processor(conversation, {
-              chat_template: 'text_to_image',
-            });
-
-            if (progressInterval) {
-              clearInterval(progressInterval);
-              progressInterval = null;
-            }
-            this.progressFill.style.width = '70%';
-            this.progressText.textContent = 'Генерируем изображение с помощью ИИ...';
-
-            // Генерируем изображение
-            const num_image_tokens = this.processor.num_image_tokens || 576;
-            console.log('Generating with num_image_tokens:', num_image_tokens);
-
-            const outputs = await this.model.generate_images({
-              ...inputs,
-              min_new_tokens: num_image_tokens,
-              max_new_tokens: num_image_tokens,
-              do_sample: true,
-            });
-
-            console.log('Generation outputs:', outputs);
-
-            this.progressFill.style.width = '100%';
-            this.progressText.textContent = 'Обработка результата...';
-
-            // Конвертируем результат в изображение
-            if (outputs && outputs.length > 0) {
-              // Получаем первое сгенерированное изображение
-              const generatedImage = outputs[0];
-
-              // Конвертируем RawImage в canvas, затем в blob
-              const canvas = generatedImage.toCanvas();
-              const imageBlob = await new Promise((resolve, reject) => {
-                canvas.toBlob((blob) => {
-                  if (blob) {
-                    resolve(blob);
-                  } else {
-                    reject(new Error('Не удалось создать blob из canvas'));
-                  }
-                }, 'image/png');
-              });
-              const imageUrl = URL.createObjectURL(imageBlob);
-
-              // Показываем результат
-              this.showResult(imageUrl);
-            } else {
-              throw new Error('Не удалось сгенерировать изображение');
-            }
-          } catch (error) {
-            console.error('Ошибка генерации:', error);
-
-            // Анализируем тип ошибки для детального описания
-            let errorMessage = 'Ошибка в процессе генерации';
-            let details = error.message;
-            let suggestions = [];
-
-            if (
-              error.message.includes('processor') ||
-              error.message.includes('inputs')
-            ) {
-              errorMessage = 'Ошибка обработки текста';
-              details = 'Не удалось обработать описание изображения';
-              suggestions = [
-                'Попробуйте упростить описание',
-                'Используйте английский язык для описания',
-                'Проверьте что описание не содержит спецсимволов',
-              ];
-            } else if (
-              error.message.includes('generate_images') ||
-              error.message.includes('num_image_tokens')
-            ) {
-              errorMessage = 'Ошибка генерации изображения';
-              details = 'Модель не смогла сгенерировать изображение';
-              suggestions = [
-                'Попробуйте другое описание',
-                'Уменьшите сложность запроса',
-                'Проверьте что модель полностью загружена',
-              ];
-            } else if (
-              error.message.includes('WebGPU') ||
-              error.message.includes('Unsupported data type')
-            ) {
-              errorMessage = 'Ошибка совместимости WebGPU';
-              details = 'Используемый тип данных не поддерживается в WebGPU';
-              suggestions = [
-                'Переключитесь на CPU версию модели',
-                'Обновите браузер до последней версии',
-                'Используйте браузер с полной поддержкой WebGPU',
-              ];
-            } else if (
-              error.message.includes('blob') ||
-              error.message.includes('toBlob')
-            ) {
-              errorMessage = 'Ошибка обработки результата';
-              details = 'Не удалось преобразовать изображение';
-              suggestions = [
-                'Попробуйте сгенерировать заново',
-                'Проверьте свободное место на диске',
-                'Перезапустите браузер',
-              ];
-            } else {
-              suggestions = [
-                'Попробуйте перезагрузить страницу',
-                'Используйте демо-режим',
-                'Проверьте системные требования',
-              ];
-            }
-
-            // Показываем детальную ошибку
-            console.warn('Детальная ошибка генерации:', errorMessage, details);
-
-            // Откатываемся к демо-режиму
-            console.log('Переключаемся на демо-режим из-за ошибки генерации');
-            if (progressInterval) {
-              clearInterval(progressInterval); // Останавливаем прогресс если есть
-            }
-            await this.simulateGeneration();
-            this.showMockResult();
-
-            // Показываем предупреждение что переключились на демо
-            setTimeout(() => {
-              this.webgpuStatus.className = 'webgpu-status';
-              this.webgpuStatus.innerHTML = `
-              <i class="fas fa-info-circle"></i> 
-              Переключились на демо-режим. Причина: ${errorMessage}
-            `;
-            }, 2000);
-          }
+        disposeWorker() {
+          this.worker?.terminate();
+          if (this.workerUrl) URL.revokeObjectURL(this.workerUrl);
+          this.workerUrl = this.worker = null;
         }
 
-        async simulateGeneration() {
-          const steps = parseInt(document.getElementById('steps').value);
-
-          for (let i = 0; i <= steps; i++) {
-            const progress = (i / steps) * 100;
-            this.progressFill.style.width = `${progress}%`;
-            this.progressText.textContent = `Шаг ${i} из ${steps}...`;
-
-            await new Promise(resolve => setTimeout(resolve, 100));
+        async generateImage(prompt) {
+          const {id, device, name, size} = this.models[this.currentModelId];
+          this.webgpuStatus.className = 'webgpu-status';
+          this.webgpuStatus.textContent = name + ' · ' + size;
+          this.progressText.textContent = 'Подготовка модели…';
+          this.progressFill.style.width = '0%';
+          if (!this.worker) {
+            const source = document.getElementById('janusWorker').textContent;
+            const url = URL.createObjectURL(new Blob([source], {type:'text/javascript'}));
+            try {
+              this.worker = new Worker(url, {type:'module'});
+              this.workerUrl = url;
+            } catch (error) {
+              URL.revokeObjectURL(url);
+              throw error;
+            }
+            this.showModelLoadingProgress();
+          }
+          try {
+            const blob = await new Promise((resolve, reject) => {
+              this.abortJob = () => reject(new DOMException('Остановлено', 'AbortError'));
+              this.worker.onerror = e => reject(new Error(e.message || 'Не удалось запустить модель'));
+              this.worker.onmessage = ({data}) => {
+                if (data.error) reject(new Error(data.error));
+                else if (data.progress) this.updateModelLoadingProgress(data.progress);
+                else if (data.ready) {
+                  this.hideModelLoadingProgress();
+                  this.webgpuStatus.textContent = name + ' · модель загружена';
+                  this.progressText.textContent = 'Генерация изображения. На CPU может занять несколько минут.';
+                } else if (data.blob) resolve(data.blob);
+              };
+              this.worker.postMessage({prompt, id, device});
+            });
+            this.showResult(URL.createObjectURL(blob));
+          } catch (error) {
+            this.disposeWorker();
+            throw error;
+          } finally {
+            this.abortJob = null;
+            this.hideModelLoadingProgress();
           }
         }
 
@@ -2076,7 +1463,7 @@
           ctx.font = '24px Arial';
           ctx.textAlign = 'center';
           ctx.fillText('Демо изображение', width / 2, height / 2 - 20);
-          ctx.fillText('Web Stable Diffusion', width / 2, height / 2 + 20);
+          ctx.fillText('Janus', width / 2, height / 2 + 20);
 
           const dataURL = canvas.toDataURL();
           this.showResult(dataURL);
@@ -2084,6 +1471,7 @@
 
         showResult(imageUrl) {
           this.resultPlaceholder.style.display = 'none';
+          if (this.resultImage.src.startsWith('blob:')) URL.revokeObjectURL(this.resultImage.src);
           this.resultImage.src = imageUrl;
           this.resultImage.style.display = 'block';
           this.downloadBtn.style.display = 'block';
@@ -2096,48 +1484,17 @@
         }
 
         showError(message, details = null, suggestions = []) {
-          console.error('Web Stable Diffusion Error:', message, details);
+          console.error('Janus Error:', message, details);
 
           this.webgpuStatus.className = 'webgpu-status error';
 
-          let errorHtml = `
-          <i class="fas fa-exclamation-triangle"></i> 
-          <strong>Ошибка генерации:</strong> ${message}
-        `;
-
-          if (details) {
-            errorHtml += `<br><small><strong>Детали:</strong> ${details}</small>`;
-          }
-
-          if (suggestions.length > 0) {
-            errorHtml += `<br><small><strong>Рекомендации:</strong></small>`;
-            errorHtml += `<ul style="margin: 5px 0 0 20px; font-size: 0.9em;">`;
-            suggestions.forEach(suggestion => {
-              errorHtml += `<li>${suggestion}</li>`;
-            });
-            errorHtml += `</ul>`;
-          }
-
-          this.webgpuStatus.innerHTML = errorHtml;
-
-          // Автоматически переключаемся в демо-режим через 3 секунды
-          setTimeout(() => {
-            if (this.webgpuStatus.className === 'webgpu-status error') {
-              this.webgpuStatus.className = 'webgpu-status';
-              this.webgpuStatus.innerHTML = `
-              <i class="fas fa-info-circle"></i> 
-              Переключился в демо-режим. Используйте кнопку генерации для демонстрации.
-            `;
-              this.demoMode = true;
-              this.generateBtn.disabled = false;
-            }
-          }, 3000);
+          this.webgpuStatus.textContent = [message,details].filter(Boolean).join(' · ');
         }
 
         downloadImage() {
           if (this.resultImage.src) {
             const link = document.createElement('a');
-            link.download = `stable-diffusion-${Date.now()}.png`;
+            link.download = `janus-${Date.now()}.png`;
             link.href = this.resultImage.src;
             link.click();
           }

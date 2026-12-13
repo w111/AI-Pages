@@ -76,6 +76,13 @@
       input[type='range'] {
         width: 100px;
       }
+      #controls {background:#111922ed;border:1px solid #384553;border-radius:12px;max-height:44vh;overflow:auto;font:14px/1.6 system-ui}
+      #controls button {background:#d2e7ec;color:#15242a;padding:8px 10px;min-height:38px}
+      #controls button:disabled {opacity:.45;cursor:default}
+      #controls input {accent-color:#82dbd2;vertical-align:middle}
+      #stats {color:#9cf0df;font-variant-numeric:tabular-nums}
+      canvas {touch-action:none}
+      @media(max-width:600px){#controls {bottom:8px;left:8px;width:calc(100% - 16px);max-width:none!important} #controls button {padding:6px;font-size:13px}}
     #controls {max-width:calc(100% - 40px);box-sizing:border-box} #info {padding:0 12px;box-sizing:border-box}
       #webglRequired {
         max-width: 480px;
@@ -100,18 +107,21 @@
     </div>
     <div id="controls">
       <div>
-        <button id="reset">Reset Positions</button>
-        <button id="explode">Explode!</button>
+        <button id="reset">Reset</button>
+        <button id="explode">Impulse</button>
+        <button id="pause" type="button" aria-pressed="false">Pause</button>
+        <button id="step" type="button" disabled>+1/60 s</button>
+        <div id="stats"></div>
       </div>
       <div style="margin-top: 10px">
         <label for="gravity">Gravity: </label>
-        <input type="range" id="gravity" min="0" max="20" value="9.82" step="0.1" />
+        <input type="range" id="gravity" min="0" max="20" value="9.82" step="0.01" />
         <span id="gravityValue">9.82</span>
       </div>
       <div>
-        <label for="elasticity">Elasticity: </label>
+        <label for="elasticity">Stiffness: </label>
         <input type="range" id="elasticity" min="1" max="20" value="5" step="0.5" />
-        <span id="elasticityValue">10</span>
+        <span id="elasticityValue">5</span>
       </div>
       <div>
         <label for="ballCount">Ball Count: </label>
@@ -267,173 +277,44 @@
       let springElasticity = 5;
       let connectionDensity = 100; // Percentage of possible connections to create (0-100%)
 
-      // Ball material
-      const ballPhysMaterial = new THREE.MeshPhongMaterial({
-        color: 0x156289,
-        emissive: 0x072534,
-        side: THREE.DoubleSide,
-        flatShading: true,
-        shininess: 100,
-      });
-
       // Ball creation parameters
       let ballCount = 10;
       const ballRadius = 0.8;
       const ballDistance = 3;
 
-      // Load textures for balls
-      const textureLoader = new THREE.TextureLoader();
-      const textures = [
-        textureLoader.load(
-          'https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg'
-        ),
-        textureLoader.load(
-          'https://threejs.org/examples/textures/planets/jupiter_2048.jpg'
-        ),
-        textureLoader.load(
-          'https://threejs.org/examples/textures/planets/mars_2048.jpg'
-        ),
-        textureLoader.load(
-          'https://threejs.org/examples/textures/planets/moon_2048.jpg'
-        ),
-        textureLoader.load(
-          'https://threejs.org/examples/textures/planets/neptune_2048.jpg'
-        ),
-        textureLoader.load(
-          'https://threejs.org/examples/textures/planets/saturn_2048.jpg'
-        ),
-        textureLoader.load(
-          'https://threejs.org/examples/textures/planets/venus_2048.jpg'
-        ),
-      ];
-
-      // Normal maps for added detail
-      const normalMaps = [
-        textureLoader.load(
-          'https://threejs.org/examples/textures/planets/earth_normal_2048.jpg'
-        ),
-        textureLoader.load(
-          'https://threejs.org/examples/textures/planets/moon_normal_2048.jpg'
-        ),
-      ];
-
-      // Environment map for reflections
-      const envMapTexture = new THREE.CubeTextureLoader()
-        .setPath('https://threejs.org/examples/textures/cube/Park3Med/')
-        .load(['px.jpg', 'nx.jpg', 'py.jpg', 'ny.jpg', 'pz.jpg', 'nz.jpg']);
-      // Don't set the environment map as background
-      // scene.background = envMapTexture;
-
-      // Set a solid background color instead
-      scene.background = new THREE.Color(0x000000);
-
-      // Connect all balls to each other with springs
+      scene.background = new THREE.Color(0x0b1119);
+      const grid = new THREE.GridHelper(18,18,0x6d879f,0x3b5060);
+      grid.position.y = -9.98;
+      scene.add(grid);
+      world.addContactMaterial(new CANNON.ContactMaterial(ballMaterial,ballMaterial,{friction:0.18,restitution:0.65}));
+      // Ограничиваем объём плоскостями, чтобы импульс не выбрасывал шары за пределы сцены.
+      for (const [x,y,z] of [[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,-1,0]]) {
+        const wall = new CANNON.Body({mass:0,material:groundMaterial});
+        wall.addShape(new CANNON.Plane());
+        wall.position.set(-x*9,-y*9,-z*9);
+        wall.quaternion.setFromVectors(new CANNON.Vec3(0,0,1),new CANNON.Vec3(x,y,z));
+        world.addBody(wall);
+      }
+      /** @function connectBalls @description Связывает ближайшие соседние пары без дублей. @returns {void} */
       function connectBalls() {
-        // Calculate total possible connections
-        const totalPossibleConnections = (ballCount * (ballCount - 1)) / 2;
-
-        // Calculate how many connections to create based on density
-        const connectionsToCreate = Math.floor(
-          (totalPossibleConnections * connectionDensity) / 100
-        );
-
-        if (connectionDensity === 100) {
-          // Connect all balls to each other (full mesh)
-          for (let i = 0; i < ballCount; i++) {
-            for (let j = i + 1; j < ballCount; j++) {
-              createSpring(i, j);
-            }
-          }
-        } else {
-          // Create priority connections first (nearest neighbors in the pattern)
-          // This ensures the structure stays connected
-          for (let i = 0; i < ballCount; i++) {
-            const next = (i + 1) % ballCount;
-            const opposite = (i + Math.floor(ballCount / 2)) % ballCount;
-            createSpring(i, next);
-
-            // Only create opposite connection if different from next
-            if (opposite !== next && opposite !== i) {
-              createSpring(i, opposite);
-            }
-          }
-
-          // If we need more connections beyond the minimum
-          if (connectionDensity > 30) {
-            // Create an array of all possible remaining connections
-            const remainingConnections = [];
-            for (let i = 0; i < ballCount; i++) {
-              for (let j = i + 1; j < ballCount; j++) {
-                // Skip connections we already made
-                const next = (i + 1) % ballCount;
-                const opposite = (i + Math.floor(ballCount / 2)) % ballCount;
-                if (j !== next && j !== opposite) {
-                  remainingConnections.push([i, j]);
-                }
-              }
-            }
-
-            // Shuffle the array to get random connections
-            for (let i = remainingConnections.length - 1; i > 0; i--) {
-              const j = Math.floor(Math.random() * (i + 1));
-              [remainingConnections[i], remainingConnections[j]] = [
-                remainingConnections[j],
-                remainingConnections[i],
-              ];
-            }
-
-            // Calculate how many additional connections to create
-            const minConnections = Math.min(ballCount * 2, totalPossibleConnections); // Already created connections
-            const additionalNeeded = connectionsToCreate - minConnections;
-
-            // Create additional random connections if needed
-            for (
-              let i = 0;
-              i < Math.min(additionalNeeded, remainingConnections.length);
-              i++
-            ) {
-              createSpring(remainingConnections[i][0], remainingConnections[i][1]);
-            }
+        const pairs = [];
+        for (let gap=1;gap<=Math.floor(ballCount/2);gap++) {
+          for (let i=0;i<ballCount;i++) {
+            const j=(i+gap)%ballCount;
+            if (2*gap !== ballCount || i<j) pairs.push([i,j]);
           }
         }
+        for (const [i,j] of pairs.slice(0,Math.round(pairs.length*connectionDensity/100))) createSpring(i,j);
       }
 
       // Create a visual representation
       function createBallMesh(index) {
         const ballGeometry = new THREE.SphereGeometry(ballRadius, 32, 32);
 
-        // Choose from just two material types for better reliability (no dark/gray balls)
-        let material;
-        const materialType = Math.floor(Math.random() * 2);
-
-        // Better color generation with brighter colors
-        const hue = (index / ballCount + Math.random() * 0.2) % 1;
-        const saturation = 0.7 + Math.random() * 0.3; // Higher saturation
-        const lightness = 0.5 + Math.random() * 0.3; // Brighter colors
-
-        if (materialType === 0) {
-          // Glossy colored material
-          material = new THREE.MeshStandardMaterial({
-            color: new THREE.Color().setHSL(hue, saturation, lightness),
-            metalness: 0.6,
-            roughness: 0.3,
-            envMap: envMapTexture,
-            envMapIntensity: 0.8,
-          });
-        } else {
-          // Shiny material with slight transparency
-          material = new THREE.MeshPhysicalMaterial({
-            color: new THREE.Color().setHSL(hue, saturation, lightness),
-            metalness: 0.2,
-            roughness: 0.1,
-            transmission: 0.3,
-            opacity: 1.0,
-            clearcoat: 1.0,
-            clearcoatRoughness: 0.1,
-            envMap: envMapTexture,
-            envMapIntensity: 0.7,
-          });
-        }
+        const material = new THREE.MeshStandardMaterial({
+          color: new THREE.Color().setHSL((index / ballCount + 0.48) % 1,0.74,0.58),
+          metalness:0.12, roughness:0.28
+        });
 
         const ball = new THREE.Mesh(ballGeometry, material);
         ball.castShadow = true;
@@ -452,16 +333,17 @@
           // Position in a 3D pattern
           const angle = (i / ballCount) * Math.PI * 2;
           const height = Math.sin((i / (ballCount / 2)) * Math.PI) * 2;
-          const x = Math.cos(angle) * ballDistance;
+          const radius = Math.max(ballDistance,(ballRadius+0.08)/Math.sin(Math.PI/ballCount));
+          const x = Math.cos(angle) * radius;
           const y = height;
-          const z = Math.sin(angle) * ballDistance;
+          const z = Math.sin(angle) * radius;
 
           // Store initial position
           initialPositions.push(new CANNON.Vec3(x, y, z));
 
           // Create physics body
           const ballBody = new CANNON.Body({
-            mass: 0.5 + Math.random() * 0.5, // Small random variation in mass
+            mass: 1,
             position: new CANNON.Vec3(x, y, z),
             shape: new CANNON.Sphere(ballRadius),
             material: ballMaterial,
@@ -484,6 +366,8 @@
 
       // Function to clear all balls, constraints, and their visual elements
       function clearBallSystem() {
+        isDragging = false;
+        selectedBall = null;
         // Remove all physics bodies from world
         for (let i = 0; i < ballBodies.length; i++) {
           world.removeBody(ballBodies[i]);
@@ -492,11 +376,15 @@
         // Remove all visual elements from scene
         for (let i = 0; i < balls.length; i++) {
           scene.remove(balls[i]);
+          balls[i].geometry.dispose();
+          balls[i].material.dispose();
         }
 
         // Remove all constraint lines
         for (let i = 0; i < constraints.length; i++) {
           scene.remove(constraints[i].line);
+          constraints[i].line.geometry.dispose();
+          constraints[i].line.material.dispose();
         }
 
         // Clear all arrays
@@ -510,7 +398,7 @@
       function createSpring(i, j) {
         // Create spring constraint between balls
         const constraint = new CANNON.Spring(ballBodies[i], ballBodies[j], {
-          restLength: ballBodies[i].position.distanceTo(ballBodies[j].position) * 0.8,
+          restLength: ballBodies[i].position.distanceTo(ballBodies[j].position),
           stiffness: springElasticity,
           damping: 0.3, // Damping factor
         });
@@ -576,7 +464,7 @@
 
       // Apply random forces to all balls (explosion effect)
       function explodeBalls() {
-        const explosionStrength = 50;
+        const explosionStrength = 12;
         for (let i = 0; i < ballBodies.length; i++) {
           const force = new CANNON.Vec3(
             (Math.random() - 0.5) * explosionStrength,
@@ -610,7 +498,7 @@
       let isDragging = false;
       let selectedBall = null;
       let selectedBallIndex = -1;
-      let mouseConstraint = null;
+      const dragPlane = new THREE.Plane();
 
       // Create a virtual body at mouse position
       const mouseBody = new CANNON.Body({
@@ -618,9 +506,10 @@
         shape: new CANNON.Sphere(0.1),
         position: new CANNON.Vec3(0, 0, 0),
       });
-      world.addBody(mouseBody);
+      // Цель перетаскивания не участвует в столкновениях.
 
-      document.addEventListener('mousedown', event => {
+      renderer.domElement.addEventListener('pointerdown', event => {
+        renderer.domElement.setPointerCapture(event.pointerId);
         mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
         mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
 
@@ -633,9 +522,9 @@
           selectedBallIndex = balls.indexOf(selectedBall);
 
           // Get world position for the mouse
-          const planeZ = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+          dragPlane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()),selectedBall.position);
           const worldPos = new THREE.Vector3();
-          raycaster.ray.intersectPlane(planeZ, worldPos);
+          raycaster.ray.intersectPlane(dragPlane, worldPos);
 
           // Update mouse body position
           mouseBody.position.set(worldPos.x, worldPos.y, worldPos.z);
@@ -651,32 +540,19 @@
         }
       });
 
-      document.addEventListener('mousemove', event => {
+      renderer.domElement.addEventListener('pointermove', event => {
         mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
         mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
 
         if (isDragging && selectedBall) {
           // Update mouse position
-          const planeZ = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
           const worldPos = new THREE.Vector3();
           raycaster.setFromCamera(mouse, camera);
-          raycaster.ray.intersectPlane(planeZ, worldPos);
+          raycaster.ray.intersectPlane(dragPlane, worldPos);
 
           // Set mouse body position
           mouseBody.position.set(worldPos.x, worldPos.y, worldPos.z);
 
-          // Directly move the ball toward mouse position with a strong spring-like effect
-          const ballBody = ballBodies[selectedBallIndex];
-          const direction = new CANNON.Vec3()
-            .copy(mouseBody.position)
-            .vsub(ballBody.position);
-          const distance = direction.length();
-          const maxForce = 50; // Stronger pull force
-          const targetStrength = Math.min(distance * 10, maxForce);
-
-          direction.normalize();
-          direction.scale(targetStrength, direction);
-          ballBody.applyForce(direction, ballBody.position);
         } else {
           // Hover effect
           raycaster.setFromCamera(mouse, camera);
@@ -713,7 +589,7 @@
         }
       });
 
-      document.addEventListener('mouseup', () => {
+      renderer.domElement.addEventListener('lostpointercapture', () => {
         if (isDragging && selectedBall) {
           // Reset the visual appearance of the previously selected ball
           if (selectedBall.material.emissive) {
@@ -732,7 +608,7 @@
 
       // Keyboard controls
       document.addEventListener('keydown', event => {
-        if (event.code === 'Space') {
+        if (event.code === 'Space' && event.target === document.body) {
           applyRandomForces();
         }
       });
@@ -741,6 +617,7 @@
       document.getElementById('reset').addEventListener('click', resetPositions);
       document.getElementById('explode').addEventListener('click', explodeBalls);
       document.getElementById('applyBallCount').addEventListener('click', () => {
+        ballCount = Number(ballCountSlider.value);
         createInitialBalls();
       });
 
@@ -766,7 +643,7 @@
       ballCountSlider.addEventListener('input', () => {
         const value = parseInt(ballCountSlider.value);
         ballCountValue.textContent = value;
-        ballCount = value;
+
       });
 
       const connectionDensitySlider = document.getElementById('connectionDensity');
@@ -788,36 +665,51 @@
         renderer.setSize(window.innerWidth, window.innerHeight);
       });
 
-      // Animation loop
-      function animate() {
+      let paused = false, accumulator = 0, previousTime = performance.now(), orbit = 0;
+      const pause = document.getElementById('pause');
+      const step = document.getElementById('step');
+      pause.onclick = () => {
+        paused = !paused;
+        pause.textContent = paused ? 'Resume' : 'Pause';
+        pause.setAttribute('aria-pressed',paused);
+        step.disabled = !paused;
+      };
+      step.onclick = () => { if (paused) { advance(); advance(); } };
+      /** @function advance @description Два подшага на 1/60 секунды, силы считаются перед каждым шагом. @returns {void} */
+      function advance() {
+        for (const spring of constraints) spring.applyForce();
+        if (isDragging) {
+          const body = ballBodies[selectedBallIndex];
+          const pull = mouseBody.position.vsub(body.position);
+          pull.scale(45,pull);
+          pull.vsub(body.velocity.scale(9),pull);
+          if (pull.length() > 180) pull.scale(180/pull.length(),pull);
+          body.applyForce(pull,body.position);
+        }
+        world.step(1/120);
+      }
+      /** @function animate @description Отделяет время физики от частоты экрана. @param {number} now Время кадра. @returns {void} */
+      function animate(now = performance.now()) {
         requestAnimationFrame(animate);
-
-        const currentTime = Date.now();
-
-        // Animate point lights for dynamic lighting
-        pointLight1.position.x = 5 * Math.sin(currentTime * 0.001);
-        pointLight1.position.z = 5 * Math.cos(currentTime * 0.001);
-
-        pointLight2.position.x = 5 * Math.sin(currentTime * 0.001 + Math.PI);
-        pointLight2.position.z = 5 * Math.cos(currentTime * 0.001 + Math.PI);
-
-        // Step physics world
-        world.step(1 / 60);
-
-        // Apply spring forces manually
+        const elapsed = Math.min(0.1,Math.max(0,(now-previousTime)/1000));
+        previousTime = now;
+        if (!paused) {
+          accumulator += elapsed;
+          while (accumulator >= 1/120) { advance(); accumulator -= 1/120; }
+          if (!isDragging && !matchMedia('(prefers-reduced-motion: reduce)').matches) orbit += elapsed*0.08;
+        }
+        const energy = ballBodies.reduce((sum,b) => sum + 0.5*b.mass*b.velocity.lengthSquared(),0);
+        document.getElementById('stats').textContent = constraints.length + ' springs · Translational energy ' + energy.toFixed(1) + ' J';
         constraints.forEach(constraint => {
-          constraint.applyForce();
-
           // Update spring visualizations
           const posA = constraint.bodyA.position;
           const posB = constraint.bodyB.position;
 
-          const points = [
-            new THREE.Vector3(posA.x, posA.y, posA.z),
-            new THREE.Vector3(posB.x, posB.y, posB.z),
-          ];
-
-          constraint.line.geometry.setFromPoints(points);
+          const attr = constraint.line.geometry.attributes.position;
+          attr.setXYZ(0,posA.x,posA.y,posA.z);
+          attr.setXYZ(1,posB.x,posB.y,posB.z);
+          attr.needsUpdate = true;
+          constraint.line.frustumCulled = false;
           updateSpringVisuals(constraint);
         });
 
@@ -826,17 +718,10 @@
           balls[i].position.copy(ballBodies[i].position);
           balls[i].quaternion.copy(ballBodies[i].quaternion);
 
-          // Add subtle rotation to textured balls to make them more interesting
-          if (balls[i].material.map) {
-            balls[i].rotation.y += 0.005;
-          }
         }
-
-        // Slowly rotate the camera to show 3D effect
-        camera.position.x = 20 * Math.sin(currentTime * 0.0001);
-        camera.position.z = 20 * Math.cos(currentTime * 0.0001);
-        camera.position.y = 5 + 3 * Math.sin(currentTime * 0.0002);
-        camera.lookAt(0, 0, 0);
+        const distance = camera.aspect < 1 ? 32 : 22;
+        camera.position.set(distance*Math.sin(orbit),6,distance*Math.cos(orbit));
+        camera.lookAt(0,camera.aspect < 1 ? -12 : -2,0);
 
         renderer.render(scene, camera);
       }

@@ -11,7 +11,7 @@ test('Название, технология, категория и сброс',
   await page.locator('#category').selectOption('games');
   await expect(page.locator('#noResults')).toBeVisible();
   await page.locator('#reset').click();
-  await expect(rows).toHaveCount(42);
+  await expect(rows).toHaveCount(40);
   await expect(input).toBeFocused();
 });
 

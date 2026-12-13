@@ -608,6 +608,19 @@
     @media (prefers-reduced-motion:reduce) {
       #themeToggle, #langToggle, a[href="index.html"] {transition:none}
     }
+    #analysis {margin:0 0 24px;padding:clamp(14px,3vw,26px);background:var(--card-bg);border:1px solid var(--border-color);border-radius:12px}
+    #askTitle {font-size:1.25rem;margin:0 0 10px}
+    #shortcuts,#askForm {display:flex;flex-wrap:wrap;gap:8px}
+    #analysis button,#question {font:inherit;min-height:44px;border-radius:7px;padding:9px 12px;color:inherit;background:transparent;border:1px solid var(--secondary-color)}
+    #analysis button {cursor:pointer}
+    #analysis button:disabled {opacity:.6;cursor:default}
+    #analysis button:hover:not(:disabled),#analysis #askButton {background:var(--text-color);color:var(--card-bg)}
+    #askForm {margin-top:16px}
+    #question {flex:1 1 260px;min-width:0}
+    #question::placeholder,#analysis small,#modelNote {color:var(--secondary-color)}
+    #modelNote,#modelState:not(:empty) {margin:10px 0 0;font-size:.9rem;line-height:1.5}
+    #insight {margin:16px 0;line-height:1.55;overflow-wrap:anywhere}
+    #insight strong {display:block;font-size:clamp(18px,2vw,24px)}
   </style>
 <script>
   // Прямая ссылка выбирает язык до первого отображения страницы.
@@ -635,7 +648,7 @@
       <div class="header-left">
         <h1>
           <i class="fas fa-chart-line"></i>
-          Продажи магазина
+          Аналитика продаж
         </h1>
         <p class="subtitle">Учебный набор за 2025 год · один товар в каждом заказе</p>
       </div>
@@ -679,6 +692,24 @@
         <input type="date" id="endDate">
       </div>
     </div>
+
+    <!-- Запросы и расчёты используют текущие фильтры. -->
+    <section id="analysis" aria-labelledby="askTitle">
+      <h2 id="askTitle">Вопросы по выбранным данным</h2>
+      <div id="shortcuts">
+        <button type="button" data-report="peak">Когда выручка была максимальной?</button>
+        <button type="button" data-report="leader">Какой товар принёс больше всего?</button>
+        <button type="button" data-report="trend">Как изменилась выручка?</button>
+      </div>
+      <div id="insight" role="status" hidden></div>
+      <form id="askForm">
+        <input type="search" maxlength="240" id="question" required autocomplete="off">
+        <button id="askButton">Загрузить модель и спросить</button>
+        <button type="button" id="stopAsk" hidden>Отменить</button>
+      </form>
+      <p id="modelNote">MiniLM · первая загрузка около 150 МБ. Вопрос обрабатывается на устройстве. Кнопки выше работают без модели.</p>
+      <p role="status" id="modelState"></p>
+    </section>
 
     <!-- KPI Cards -->
     <p role="status" hidden id="rangeError">Выберите корректный диапазон в пределах 2025 года.</p>
@@ -821,7 +852,13 @@
 
   <script>
     const words = {
-      "Продажи магазина": "Store sales",
+      "Вопросы по выбранным данным":"Ask about the filtered data",
+      "Когда выручка была максимальной?":"When did revenue peak?",
+      "Какой товар принёс больше всего?":"Which product earned the most?",
+      "Как изменилась выручка?":"How did revenue change?",
+      "Отменить":"Cancel",
+      "MiniLM · первая загрузка около 150 МБ. Вопрос обрабатывается на устройстве. Кнопки выше работают без модели.":"MiniLM · first download about 150 MB. Questions stay on this device. Suggested questions work without the model.",
+      "Аналитика продаж": "Sales analysis",
       "Учебный набор за 2025 год · один товар в каждом заказе": "Sample data for 2025 · one item per order",
       "Период": "Period",
       "7 дней": "7 days",
@@ -888,7 +925,7 @@
       function applyLanguage(value) {
         const en = value === "en";
         document.documentElement.lang = en ? "en" : "ru";
-        document.title = translate("Продажи магазина") + " · AI Pages";
+        document.title = translate("Аналитика продаж") + " · AI Pages";
         lang.textContent = en ? "RU" : "EN";
         lang.ariaLabel = en ? "Switch to Russian" : "Переключить на английский";
         theme.title = theme.ariaLabel = en ? "Dark theme" : "Тёмная тема";
@@ -985,6 +1022,164 @@
 
     /** @function formatNumber @description Группирует разряды. @param {number} n Число. @returns {string} */
     function formatNumber(n) { return n.toLocaleString(document.documentElement.lang); }
+
+    // Модель выбирает тип расчёта. Все цифры получаем из строк таблицы.
+    const analysis = document.getElementById("analysis");
+    const question = document.getElementById("question");
+    const askButton = document.getElementById("askButton");
+    const stopAsk = document.getElementById("stopAsk");
+    const insight = document.getElementById("insight");
+    const modelState = document.getElementById("modelState");
+    const intents = {
+      peak: ["В какой день выручка была максимальной?", "Which day had the highest revenue?"],
+      leader: ["Какой товар принёс больше всего выручки?", "Which product generated the most revenue?"],
+      volume: ["Какой товар чаще всего покупали?", "Which product sold the most units?"],
+      trend: ["Как изменилась выручка по сравнению с предыдущим периодом?", "How did revenue change compared with the previous period?"],
+      orders: ["Сколько всего заказов?", "How many orders were placed?"],
+      revenue: ["Какая общая выручка?", "What was the total revenue?"],
+      average: ["Какой средний чек?", "What was the average order value?"],
+      conversion: ["Какая конверсия посетителей в покупателей?", "What was the conversion rate?"],
+      category: ["Какая категория лидирует по выручке?", "Which category earned the most revenue?"]
+    };
+    let worker, workerUrl, ready = false, selected = "", pending = false, timeout;
+    /** @function local @description Выбирает подпись. @param {string} ru Русский. @param {string} en Английский. @returns {string} */
+    function local(ru,en) { return document.documentElement.lang === "en" ? en : ru; }
+    /** @function showReport @description Выводит расчёт для выбранного среза. @param {string} key Вид расчёта. @returns {void} */
+    function showReport(key) {
+      selected = key;
+      const {daily,products,categories} = getFilteredData();
+      insight.hidden = !key || !daily.length;
+      if (insight.hidden) { insight.replaceChildren(); return; }
+      const start = daily[0].date, end = daily.at(-1).date;
+      const total = rows => rows.reduce((sum,row) => sum + row.revenue,0);
+      const money = value => formatNumber(value) + " ₽";
+      const revenue = total(daily);
+      const result = document.createElement("strong");
+      const title = document.createElement("div");
+      title.textContent = local(...intents[key]);
+      const metric = {orders:"kpiOrders",revenue:"kpiRevenue",average:"kpiAvgCheck",conversion:"kpiConversion"}[key];
+      if (metric) result.textContent = document.getElementById(metric).textContent;
+      else if (key === "trend") {
+        const shift = Date.parse(end) - Date.parse(start) + 86400000;
+        const previous = new Date(Date.parse(start) - shift).toISOString().slice(0,10);
+        const category = document.getElementById("categoryFilter").value;
+        const base = total(salesData.daily.filter(row => row.date >= previous && row.date < start &&
+          (category === "all" || row.category === category)));
+        const pct = (revenue / base - 1) * 100;
+        result.textContent = previous < "2025-01-01" || !base
+          ? local("Нет полного предыдущего периода в наборе за 2025 год.","No full prior period in the 2025 dataset.")
+          : money(base) + " → " + money(revenue) + " (" + (pct > 0 ? "+" : "") +
+            pct.toLocaleString(document.documentElement.lang,{maximumFractionDigits:1}) + "%)";
+        if (previous >= "2025-01-01") title.textContent += " " + local("Сравнение с ","Compared with ") +
+          previous + " — " + new Date(Date.parse(start)-86400000).toISOString().slice(0,10);
+      } else {
+        const days = new Map();
+        for (const row of daily) days.set(row.date,(days.get(row.date)||0)+row.revenue);
+        const rows = key === "peak" ? Array.from(days,([name,value]) => ({name,value})) :
+          key === "category" ? categories : products.map(p => ({name:p.name,value:key === "volume" ? p.quantity : p.sales}));
+        const max = Math.max(...rows.map(r => r.value));
+        const names = rows.filter(r => r.value === max).map(r => r.name);
+        result.textContent = names.slice(0,3).join(", ") + (names.length > 3 ? " +" + (names.length-3) : "") +
+          " · " + (key === "volume" ? formatNumber(max) + local(" шт."," units") : money(max) +
+          " (" + (100*max/revenue).toLocaleString(document.documentElement.lang,{maximumFractionDigits:1}) + "%)");
+      }
+      const source = document.createElement("small");
+      source.textContent = local("Учебные продажи · ","Sample sales · ") + start + " — " + end + " · " +
+        document.getElementById("categoryFilter").selectedOptions[0].textContent.trim() + " · " +
+        local("Строк: ","Rows: ") + daily.length;
+      insight.replaceChildren(title,result,source);
+    }
+    /** @function refreshAnalysis @description Синхронизирует ответ и доступность формы. @returns {void} */
+    function refreshAnalysis() {
+      const invalid = !document.getElementById("rangeError").hidden;
+      if (invalid && pending) return cancelQuestion(false);
+      question.placeholder = question.ariaLabel = local("Например, какой средний чек?","What was the average order value?");
+      question.disabled = pending || invalid;
+      for (const button of analysis.querySelectorAll("[data-report]")) button.disabled = invalid || pending;
+      stopAsk.hidden = !pending;
+      askButton.disabled = invalid || pending;
+      askButton.textContent = pending ? local("Обработка…","Working…") :
+        ready ? local("Спросить","Ask") : local("Загрузить модель и спросить","Load model and ask");
+      showReport(selected);
+    }
+    /** @function classify @description Сопоставляет вопрос с двуязычными примерами в фоновом потоке. @returns {void} */
+    function classify() {
+      let embed, vectors;
+      self.onmessage = async ({data:{query,examples}}) => {
+        try {
+          if (!embed) {
+            const {pipeline,env} = await import("https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2");
+            env.allowLocalModels = false;
+            env.backends.onnx.wasm.numThreads = 1;
+            const model = await pipeline("feature-extraction","Xenova/paraphrase-multilingual-MiniLM-L12-v2");
+            embed = async inputs => (await model(inputs,{pooling:"mean",normalize:true})).tolist();
+            vectors = await embed(Object.values(examples).flat());
+          }
+          const [q] = await embed([query]);
+          const scores = vectors.map(v => v.reduce((sum,x,i) => sum + x*q[i],0));
+          const ranked = Object.keys(examples).map((key,i) =>
+            ({key,score:Math.max(scores[i*2],scores[i*2+1])})).sort((a,b) => b.score-a.score);
+          self.postMessage({key:ranked[0].score >= .56 && ranked[0].score-ranked[1].score >= .035 ? ranked[0].key : ""});
+        } catch { self.postMessage({error:true}); }
+      };
+    }
+    /** @function cancelQuestion @description Останавливает вычисления и разрешает повторный запуск. @param {boolean} failed Ошибка загрузки. @returns {void} */
+    function cancelQuestion(failed) {
+      clearTimeout(timeout);
+      worker?.terminate();
+      if (workerUrl) URL.revokeObjectURL(workerUrl);
+      workerUrl = null;
+      worker = null;
+      ready = pending = false;
+      modelState.textContent = failed ? local("Модель недоступна. Повторите загрузку или выберите готовый вопрос.","Model unavailable. Retry or use a suggested question.") : "";
+      refreshAnalysis();
+    }
+    question.oninput = () => {
+      modelState.textContent = "";
+      showReport("");
+    };
+    stopAsk.onclick = () => cancelQuestion(false);
+    for (const button of analysis.querySelectorAll("[data-report]")) button.onclick = () => {
+      modelState.textContent = question.value = "";
+      showReport(button.dataset.report);
+    };
+    document.getElementById("askForm").onsubmit = event => {
+      event.preventDefault();
+      const query = question.value.trim();
+      if (!query || pending) return;
+      // Модель определяет показатель, а границы выборки задаются только фильтрами.
+      const period = /\d|январ|феврал|март|апрел|ма[йея]|июн|июл|август|сентябр|октябр|ноябр|декабр|недел|месяц|квартал|сегодня|вчера|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|week|month|quarter|year|yesterday|today)\w*\b/iu;
+      const subset = /электроник|одежд|красот|спорт|дом и сад|\b(?:electronics|clothing|beauty|sports|home|garden)\b/iu;
+      if (period.test(query) || subset.test(query)) {
+        showReport("");
+        modelState.textContent = local("Выберите даты и категорию в фильтрах, затем спросите только о показателе.",
+          "Set dates and category in the filters, then ask about the metric alone.");
+        return;
+      }
+      pending = true;
+      selected = "";
+      refreshAnalysis();
+      modelState.textContent = ready ? local("Разбираю вопрос…","Reading question…") :
+        local("Загрузка MiniLM и подготовка примеров…","Loading MiniLM and preparing examples…");
+      try {
+        if (!worker) {
+          workerUrl = URL.createObjectURL(new Blob(["("+classify.toString()+")()"],{type:"text/javascript"}));
+          worker = new Worker(workerUrl,{type:"module"});
+          worker.onerror = () => cancelQuestion(true);
+          worker.onmessage = ({data}) => {
+            if (data.error) return cancelQuestion(true);
+            clearTimeout(timeout);
+            ready = true;
+            pending = false;
+            selected = data.key;
+            modelState.textContent = selected ? "" : local("Уточните показатель: выручка, заказы, средний чек, конверсия или лидеры продаж.","Specify revenue, orders, average order value, conversion or best sellers.");
+            refreshAnalysis();
+          };
+        }
+        timeout = setTimeout(() => cancelQuestion(true),180000);
+        worker.postMessage({query,examples:intents});
+      } catch { cancelQuestion(true); }
+    };
 
     // Глобальные переменные для графиков
     let revenueChart, topProductsChart, categoriesChart, hourlyChart;
@@ -1156,6 +1351,7 @@
 
       document.getElementById("rangeError").hidden = data.daily.length > 0;
       updateKPIs(data);
+      refreshAnalysis();
       updateRevenueChart();
       updateTopProductsChart(data);
       updateCategoriesChart(data);

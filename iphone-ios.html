@@ -29,7 +29,7 @@
 -->
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
 
 <style>
     :root {
@@ -1588,10 +1588,16 @@
             <span></span>
         </div>
         <div class="safari-toolbar">
-            <input type="text" class="safari-url" value="apple.com" id="safari-url" placeholder="Search or enter website">
+            <input type="url" inputmode="url" class="safari-url" value="" id="safari-url" placeholder="Enter website and press Enter">
         </div>
         <div class="safari-content">
-            <iframe src="https://www.apple.com" class="safari-iframe" id="safari-iframe"></iframe>
+            <div style="padding:24px;color:#182333;background:#f5f7fb;height:100%">
+              <h2>Favorites</h2>
+              <p style="margin:16px 0">Links open in a new tab.</p>
+              <a href="index.html" target="_blank" rel="noopener">AI Pages</a> ·
+              <a href="experiments.html" target="_blank" rel="noopener">Experiments</a>
+              <p id="address-error" role="status"></p>
+            </div>
         </div>
         <div class="home-indicator" onclick="closeApp()"></div>
     </div>
@@ -2019,11 +2025,16 @@
     // Safari URL handling
     document.getElementById('safari-url').addEventListener('keypress', (e) => {
         if (e.key === 'Enter') {
-            let url = e.target.value;
-            if (!url.startsWith('http')) {
-                url = 'https://' + url;
+            const status = document.getElementById('address-error');
+            const value = e.target.value.trim();
+            try {
+                const url = new URL(value.includes(':') ? value : 'https://' + value);
+                if (!['http:', 'https:'].includes(url.protocol)) throw new Error();
+                status.textContent = '';
+                window.open(url.href, '_blank', 'noopener,noreferrer');
+            } catch {
+                status.textContent = 'Enter a valid website address.';
             }
-            document.getElementById('safari-iframe').src = url;
         }
     });
 

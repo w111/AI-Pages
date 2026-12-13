@@ -142,6 +142,7 @@
         flex-wrap: wrap;
       }
 
+      #device,
       button {
         border: 1px solid var(--border-color);
         background: var(--tool-bg);
@@ -271,6 +272,7 @@
       }
 
       .editor-actions {
+        flex-wrap: wrap;
         display: flex;
         gap: 6px;
         padding: 8px 12px;
@@ -279,6 +281,7 @@
 
       /* ---------- Чат ---------- */
       .chat {
+        min-width: 0;
         display: flex;
         flex-direction: column;
         min-height: 0;
@@ -485,7 +488,7 @@
       @media (max-width: 800px) {
         main {
           grid-template-columns: 1fr;
-          grid-template-rows: 40% 1fr;
+          grid-template-rows: minmax(315px, 40%) minmax(385px, 1fr);
         }
 
         .files-panel {
@@ -507,7 +510,12 @@
       <div class="progress" id="progress"><div class="progress-bar" id="progressBar"></div></div>
       <span class="status-pill" id="tps" title="Скорость генерации"></span>
       <div class="header-actions">
+        <select id="device" aria-label="Режим модели" disabled>
+          <option value="gpu">MiniCPM · WebGPU</option>
+          <option value="cpu">Qwen2.5 Coder · CPU</option>
+        </select>
         <button id="loadBtn" class="primary"><i class="fas fa-download"></i> Загрузить модель (1.84 ГБ)</button>
+        <button id="cancelLoad" style="display:none">Отменить загрузку</button>
         <button id="openDirBtn" title="Открыть локальную папку">
           <i class="fas fa-folder-open"></i> Открыть папку
         </button>
@@ -545,6 +553,7 @@
           </div>
         </div>
         <div class="composer">
+          <label id="contextRow" hidden><input type="checkbox" id="contextFile"> <span id="contextName"></span></label>
           <div class="hints" id="hints">
             <button data-hint="Какая общая выручка в sales.csv?">Выручка из sales.csv</button>
             <button data-hint="Найди и исправь баг в app.js, затем проверь через run_js">Исправь баг в app.js</button>
@@ -581,16 +590,19 @@
       } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0";
 
       env.allowLocalModels = false;
+      let cpu = false;
       const MODEL_ID = "Mike0021/MiniCPM5-2B-ONNX";
       let tokenizer, model;
       const stopper = new InterruptableStoppingCriteria();
 
       /** Загружает токенизатор и модель на WebGPU, затем делает прогревочный запуск. */
-      async function load() {
+      async function load(useCpu) {
+        cpu = useCpu;
+        const id = cpu ? "onnx-community/Qwen2.5-Coder-0.5B-Instruct" : MODEL_ID;
         const progress_callback = (p) => self.postMessage({ type: "progress", data: p });
-        tokenizer = await AutoTokenizer.from_pretrained(MODEL_ID, { progress_callback });
-        model = await AutoModelForCausalLM.from_pretrained(MODEL_ID, {
-          dtype: "q4f16", device: "webgpu", progress_callback
+        tokenizer = await AutoTokenizer.from_pretrained(id, { progress_callback });
+        model = await AutoModelForCausalLM.from_pretrained(id, {
+          dtype: cpu ? "q8" : "q4f16", device: cpu ? "wasm" : "webgpu", progress_callback
         });
         self.postMessage({ type: "status", text: "Прогрев модели..." });
         await model.generate({ ...tokenizer("hi"), max_new_tokens: 1 });
@@ -600,10 +612,15 @@
       /** Один вызов модели: рендер chat-template с инструментами и потоковая генерация. */
       async function generate({ messages, tools, enableThinking }) {
         stopper.reset();
+        if (cpu) {
+          tools = undefined;
+          enableThinking = false;
+        }
         const inputs = tokenizer.apply_chat_template(messages, {
           tools, add_generation_prompt: true, return_dict: true, enable_thinking: enableThinking
         });
         const promptTokens = inputs.input_ids.dims[1];
+        if (cpu && promptTokens > 1792) throw new Error("Слишком длинный запрос. Выделите меньший фрагмент кода.");
         let tokens = 0, start = 0, streamed = "";
         const streamer = new TextStreamer(tokenizer, {
           skip_prompt: true,
@@ -616,7 +633,7 @@
           }
         });
         const output = await model.generate({
-          ...inputs, max_new_tokens: 2048, do_sample: false, streamer, stopping_criteria: stopper
+          ...inputs, max_new_tokens: cpu ? 512 : 2048, do_sample: false, streamer, stopping_criteria: stopper
         });
         let text = streamed;
         try {
@@ -627,7 +644,7 @@
 
       self.onmessage = async ({ data }) => {
         try {
-          if (data.type === "load") await load();
+          if (data.type === "load") await load(data.cpu);
           else if (data.type === "generate") await generate(data);
           else if (data.type === "stop") stopper.interrupt();
         } catch (e) {
@@ -974,15 +991,33 @@
        * Модель в Web Worker
        * ===================================================================== */
       let worker = null;
+      let workerUrl;
+
+      /** Освобождает модель, прерывает запросы и разрешает выбрать другое устройство. */
+      function unloadModel() {
+        if (worker) {
+          worker.onmessage = worker.onerror = null;
+          worker.terminate();
+        }
+        if (workerUrl) URL.revokeObjectURL(workerUrl);
+        workerUrl = worker = null;
+        modelReady = false;
+        els.cancelLoad.style.display = "none";
+        els.loadBtn.style.display = "";
+        els.progress.classList.remove("active");
+        els.progressBar.style.width = "0%";
+        els.sendBtn.disabled = true;
+        els.device.disabled = els.loadBtn.disabled = false;
+      }
+      let cpuMode = false;
       let modelReady = false;
       let pendingGenerate = null;
 
       /** Создаёт воркер из встроенного исходника и подписывается на его сообщения */
       function createWorker() {
         const src = document.getElementById("workerSrc").textContent;
-        worker = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })), {
-          type: "module",
-        });
+        workerUrl = URL.createObjectURL(new Blob([src], { type: "text/javascript" }));
+        worker = new Worker(workerUrl, {type: "module"});
         const fileProgress = new Map();
         worker.onmessage = ({ data }) => {
           switch (data.type) {
@@ -1005,8 +1040,9 @@
               break;
             case "ready":
               modelReady = true;
+              els.cancelLoad.style.display = "none";
               els.progress.classList.remove("active");
-              setStatus("MiniCPM5-2B готова (WebGPU)", "ready");
+              setStatus(cpuMode ? "Qwen2.5 Coder готова (CPU)" : "MiniCPM5-2B готова (WebGPU)", "ready");
               els.loadBtn.style.display = "none";
               els.sendBtn.disabled = false;
               break;
@@ -1025,7 +1061,7 @@
                 pendingGenerate = null;
               } else {
                 setStatus("Ошибка загрузки: " + data.message, "error");
-                els.loadBtn.disabled = false;
+                unloadModel();
               }
               break;
           }
@@ -1036,10 +1072,7 @@
           els.progress.classList.remove("active");
           pendingGenerate?.reject(new Error(e.message || "воркер остановлен"));
           pendingGenerate = null;
-          worker = null;
-          modelReady = false;
-          els.loadBtn.style.display = "";
-          els.loadBtn.disabled = false;
+          unloadModel();
         };
       }
 
@@ -1090,16 +1123,16 @@
        * @description Выполняет запрос пользователя: генерация → инструменты → повтор до MAX_STEPS
        * @param {string} userText - Запрос пользователя
        */
-      async function runAgent(userText) {
+      async function runAgent(userText, context) {
         running = true;
         els.sendBtn.style.display = "none";
         els.stopBtn.style.display = "";
-        history.push({ role: "user", content: userText });
+        if (!cpuMode) history.push({ role: "user", content: userText });
         addMessage("user", userText);
 
         try {
           for (let step = 1; step <= MAX_STEPS && running; step++) {
-            els.stepInfo.textContent = `Шаг ${step}/${MAX_STEPS}`;
+            els.stepInfo.textContent = cpuMode ? "Подготовка ответа…" : `Шаг ${step}/${MAX_STEPS}`;
             const system = {
               role: "system",
               content: SYSTEM_PROMPT + "\n\nWorkspace files:\n" + (workspace.list().join("\n") || "(empty)"),
@@ -1107,7 +1140,13 @@
             const bubble = addMessage("assistant", "");
             let streamed = "";
             let frame = 0;
-            const result = await generate([system, ...history], (t) => {
+            const messages = cpuMode ? [
+              {role: "system", content: "You are a coding assistant. For edits return the entire corrected snippet inside a single fenced code block. Preserve unrelated code."},
+              {role: "user", content: context
+                ? "File " + context.path + "\n" + context.source + "\n\n" + userText
+                : userText}
+            ] : [system, ...history];
+            const result = await generate(messages, (t) => {
               streamed += t;
               // Перерисовка не чаще кадра: парсинг всего накопленного текста на каждый токен тормозит
               frame =
@@ -1125,11 +1164,11 @@
 
             // Stop нажат во время генерации: инструменты этого шага выполнять нельзя
             if (!running) {
-              if (parsed.content) history.push({ role: "assistant", content: parsed.content });
+              if (!cpuMode && parsed.content) history.push({ role: "assistant", content: parsed.content });
               addSystemMessage("Остановлено пользователем.");
               break;
             }
-            if (!parsed.calls.length) {
+            if (cpuMode || !parsed.calls.length) {
               if (!parsed.content) {
                 addSystemMessage(
                   result.text.includes("<function")
@@ -1138,7 +1177,8 @@
                 );
                 break;
               }
-              history.push({ role: "assistant", content: parsed.content });
+              if (context) offerEdit(bubble, context, parsed.content);
+              if (!cpuMode) history.push({ role: "assistant", content: parsed.content });
               break;
             }
             history.push({ role: "assistant", content: parsed.content, tool_calls: parsed.calls });
@@ -1173,7 +1213,7 @@
        * ===================================================================== */
       const els = {};
       for (const id of [
-        "status", "progress", "progressBar", "tps", "loadBtn", "openDirBtn", "banner", "wsName",
+        "cancelLoad", "device", "contextRow", "contextFile", "contextName", "status", "progress", "progressBar", "tps", "loadBtn", "openDirBtn", "banner", "wsName",
         "newFileBtn", "resetWsBtn", "fileList", "editor", "saveBtn", "deleteBtn", "messages",
         "input", "sendBtn", "stopBtn", "thinkSwitch", "stepInfo", "hints",
       ]) {
@@ -1269,25 +1309,79 @@
 
       function openFile(path) {
         currentFile = path;
+        updateContext();
         setEditor(path ? workspace.read(path) : "");
         els.saveBtn.disabled = els.deleteBtn.disabled = !path;
         renderFiles();
       }
 
+      /** Показывает, какой текст попадёт в короткий контекст модели. */
+      function updateContext() {
+        els.contextRow.hidden = !cpuMode || !currentFile;
+        els.contextFile.checked = !!currentFile;
+        els.contextName.textContent = currentFile ? "Приложить " + currentFile + " или выделение" : "";
+      }
+
+      /** Предлагает заменить только исходный фрагмент. Изменение остаётся в редакторе. */
+      function offerEdit(bubble, context, answer) {
+        const blocks = [...answer.matchAll(/```[^\n]*\n([\s\S]*?)```/g)];
+        if (blocks.length !== 1 || !blocks[0][1].trim() || blocks[0][1].trim() === context.source.trim()) return;
+        const button = document.createElement("button");
+        button.textContent = "Заменить " + (context.partial ? "выделение" : "текст") + " в " + context.path;
+        button.onclick = () => {
+          if (workspace.files !== context.files || currentFile !== context.path || els.editor.value !== context.original) {
+            addSystemMessage("Исходный текст изменился или открыт другой файл. Повторите запрос.");
+            return;
+          }
+          const replacement = blocks[0][1].replace(/\n$/, context.source.endsWith("\n") ? "\n" : "");
+          els.editor.setRangeText(replacement, context.start, context.end, "select");
+          els.editor.focus();
+          button.disabled = true;
+          addSystemMessage("Изменения в редакторе. Проверьте код перед сохранением.");
+        };
+        bubble.append(button);
+        scrollDown();
+      }
+
+      /** Передаёт модели только явно выбранный файл или его фрагмент. */
       async function sendMessage() {
         const text = els.input.value.trim();
         if (!text || running || !modelReady) return;
+        let context = null;
+        if (cpuMode && currentFile && els.contextFile.checked) {
+          const {value: original, selectionStart, selectionEnd} = els.editor;
+          const partial = selectionEnd > selectionStart;
+          const start = partial ? selectionStart : 0;
+          const end = partial ? selectionEnd : original.length;
+          if (end - start > 3500) {
+            addSystemMessage("Выделите до 3500 символов или снимите флажок файла.");
+            return;
+          }
+          context = {files: workspace.files, path: currentFile, original, partial, start, end, source: original.slice(start, end)};
+        }
         els.input.value = "";
-        await runAgent(text);
+        await runAgent(text, context);
       }
 
       /* ---------- Обработчики ---------- */
       els.loadBtn.onclick = () => {
+        els.device.disabled = true;
         els.loadBtn.disabled = true;
         els.progress.classList.add("active");
         setStatus("Загрузка модели...", "");
-        if (!worker) createWorker();
-        worker.postMessage({ type: "load" });
+        els.cancelLoad.style.display = "";
+        try {
+          createWorker();
+          worker.postMessage({ type: "load", cpu: cpuMode });
+        } catch (error) {
+          unloadModel();
+          setStatus(error.message, "error");
+        }
+      };
+
+      els.cancelLoad.onclick = () => {
+        unloadModel();
+        setStatus("Загрузка отменена", "");
       };
 
       els.sendBtn.onclick = sendMessage;
@@ -1383,19 +1477,31 @@
       /* ---------- Проверка WebGPU ---------- */
       (async () => {
         els.sendBtn.disabled = true;
+        els.loadBtn.disabled = true;
         const adapter = navigator.gpu ? await navigator.gpu.requestAdapter().catch(() => null) : null;
-        if (!adapter) {
-          els.banner.textContent =
-            "WebGPU недоступен. Нужен Chrome/Edge 113+ или Safari 26+ с включённым WebGPU. Файлы можно редактировать вручную.";
-          els.banner.classList.add("show");
-          els.loadBtn.disabled = true;
-        } else if (!adapter.features.has("shader-f16")) {
-          // Веса q4f16 без shader-f16 падают на прогреве уже после 1.84 ГБ загрузки — блокируем заранее
-          els.banner.textContent =
-            "GPU не поддерживает shader-f16, а веса q4f16 без него не запускаются. Загрузка модели отключена; файлы можно редактировать вручную.";
-          els.banner.classList.add("show");
-          els.loadBtn.disabled = true;
-        }
+        const gpu = !!adapter?.features.has("shader-f16");
+        const intro = els.messages.querySelector(".system");
+        const originalIntro = intro.textContent;
+        const placeholder = els.input.placeholder;
+        els.device.options[0].disabled = !gpu;
+        els.device.value = gpu ? "gpu" : "cpu";
+        els.device.disabled = false;
+        els.device.onchange = () => {
+          setStatus("Модель не загружена", "");
+          cpuMode = els.device.value === "cpu";
+          els.banner.textContent = gpu ? "" : "WebGPU с shader-f16 недоступен. Выбран режим CPU.";
+          els.banner.classList.toggle("show", !gpu);
+          els.loadBtn.textContent = cpuMode ? "Загрузить Qwen2.5 Coder · 640 МБ" : "Загрузить модель (1.84 ГБ)";
+          intro.textContent = cpuMode
+            ? "Откройте файл или выделите фрагмент. Задайте вопрос на английском. Каждый запрос независим. Код из ответа можно перенести в редактор и проверить перед сохранением."
+            : originalIntro;
+          els.hints.style.display = cpuMode ? "none" : "";
+          els.input.placeholder = cpuMode ? "Explain this code or suggest a change" : placeholder;
+          els.thinkSwitch.disabled = cpuMode;
+          updateContext();
+        };
+        els.device.onchange();
+        els.loadBtn.disabled = false;
       })();
 
       renderFiles();
