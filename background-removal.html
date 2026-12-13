@@ -44,8 +44,8 @@
 
   <style>
     :root {
-      --primary-color: #0d9488;
-      --secondary-color: #14b8a6;
+      --primary-color: #8b5cf6;
+      --secondary-color: #a78bfa;
       --success-color: #10b981;
       --warning-color: #f59e0b;
       --error-color: #ef4444;
@@ -54,12 +54,12 @@
       --text-color: #0f172a;
       --text-secondary: #64748b;
       --border-color: #e2e8f0;
-      --header-bg: #0f766e;
+      --header-bg: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
     }
 
     body.dark-theme {
-      --primary-color: #14b8a6;
-      --secondary-color: #2dd4bf;
+      --primary-color: #a78bfa;
+      --secondary-color: #8b5cf6;
       --success-color: #10b981;
       --warning-color: #f59e0b;
       --error-color: #ef4444;
@@ -68,7 +68,7 @@
       --text-color: #e2e8f0;
       --text-secondary: #94a3b8;
       --border-color: #334155;
-      --header-bg: #115e59;
+      --header-bg: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
     }
 
     * {
@@ -386,6 +386,7 @@
     }
 
     .bg-option {
+      padding: 0;
       width: 50px;
       height: 50px;
       border-radius: 8px;
@@ -603,24 +604,78 @@
     .hidden {
       display: none !important;
     }
+    .header {background:var(--card-bg);color:var(--text-color);border-bottom:1px solid var(--border-color);box-shadow:none}
+    .home-link,.theme-toggle {color:inherit}
+    .header-controls {order:-1;width:100%}
+    .home-link {margin-right:auto}
+    .header-content {display:flex;align-items:flex-start}
+    .btn-primary,.browse-btn {background:#205880;color:white}
+    .header-content {flex-wrap:wrap;gap:10px}
+    .header h1 {font-size:clamp(18px,4vw,26px)}
+    .header h1 i,.model-loading h3 i {display:none}
+    .model-loading {max-width:670px;margin:24px auto;padding:24px;text-align:left}
+    .model-loading p {line-height:1.6}
+    #themeToggle {font-size:22px}
+    @media(max-width:560px){
+      .header-content {flex-direction:row}
+      .header-controls {gap:4px}
+      .main-container {padding:12px}
+      .model-loading {padding:16px}
+      .action-buttons {flex-wrap:wrap}
+    }
+    #langToggle {background:none;color:inherit;border:none;padding:8px;font:inherit;cursor:pointer;min-height:40px}
+
+    /* Одинаковые размеры, фокус и состояние переключателей мастерской. */
+    #themeToggle, #langToggle {
+      box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center;
+      width:42px; height:42px; min-width:42px; padding:0; margin:0;
+      background:transparent; color:inherit; border:1px solid transparent;
+      border-radius:7px; font:600 14px/1 system-ui,sans-serif; cursor:pointer;
+    }
+    #themeToggle {font:22px/1 Arial,sans-serif}
+    #themeToggle:hover, #langToggle:hover {background:transparent; color:inherit; border-color:currentColor; transform:none}
+    #themeToggle:focus-visible, #langToggle:focus-visible, a[href="index.html"]:focus-visible {
+      outline:2px solid currentColor;outline-offset:1px;
+    }
+    @media (prefers-reduced-motion:reduce) {
+      #themeToggle, #langToggle, a[href="index.html"] {transition:none}
+    }
   </style>
+<script>
+  // Прямая ссылка выбирает язык до первого отображения страницы.
+  const linkedLanguage = new URLSearchParams(location.search).get('lang');
+  if (['ru','en'].includes(linkedLanguage)) {
+    document.documentElement.lang = linkedLanguage;
+    try { localStorage.setItem('lang', linkedLanguage); } catch { /* Настройка вкладки. */ }
+  }
+  // Сохраняем фильтры, номер примера и якорь при смене языка.
+  new MutationObserver(() => {
+    const url = new URL(location.href);
+    const lang = document.documentElement.lang;
+    if (url.searchParams.get('lang') === lang || !['ru','en'].includes(lang)) return;
+    if (!url.searchParams.has('lang') && lang === 'ru') return;
+    url.searchParams.set('lang', lang);
+    try { history.replaceState(history.state, '', url); } catch { /* Локальный файл. */ }
+  }).observe(document.documentElement, {attributes:true, attributeFilter:['lang']});
+</script>
 </head>
 <body>
   <!-- Header -->
   <header class="header">
     <div class="header-content">
       <h1>
-        <i class="fas fa-eraser"></i>
+        <i class="fas fa-magic"></i>
         Удаление фона
       </h1>
       <div class="header-controls">
         <a href="index.html" class="home-link">
-          <i class="fas fa-home"></i>
-          <span class="hide-mobile">На главную</span>
+          ←
+          <span >AI Pages</span>
         </a>
         <button class="theme-toggle" id="themeToggle" title="Сменить тему">
           <i class="fas fa-moon"></i>
         </button>
+        <button id="langToggle" type="button">EN</button>
       </div>
     </div>
   </header>
@@ -630,24 +685,23 @@
     <!-- Status Bar -->
     <div class="status-bar">
       <div class="status-info">
-        <i class="fas fa-circle status-icon loading" id="statusIcon"></i>
-        <span class="status-text" id="statusText" role="status">Загрузка AI модели...</span>
+        <i class="fas fa-circle status-icon ready" id="statusIcon"></i>
+        <span class="status-text" id="statusText" role="status">Подготовка к первому запуску</span>
       </div>
     </div>
 
     <!-- Model Loading -->
     <div class="model-loading" id="modelLoading">
-      <h3>
-        <i class="fas fa-download"></i>
-        Загрузка модели сегментации
-      </h3>
-      <p id="deviceText">Проверка доступного устройства…</p>
-      <p>Первый запуск скачивает модель и готовит вычисления — это может занять несколько минут (лимит ожидания — 5 минут). Фотография не отправляется на сервер.</p>
+
+      <p>BRIA RMBG-1.4 · Выделите объект и скачайте PNG с прозрачным фоном.</p>
+      <p id="deviceText">Для модели потребуется около 176 МБ трафика плюс среда выполнения.</p>
+      <p>Первый запуск включает скачивание модели и подготовку вычислений, это может занять несколько минут. Лимит ожидания — 5 минут. Фотография не отправляется на сервер.</p>
       <div class="progress-bar">
         <div class="progress-fill" id="progressFill" style="width: 0%"></div>
       </div>
-      <p class="progress-text" id="progressText" role="status">Инициализация...</p>
-      <button class="action-btn btn-secondary" id="cancelLoadBtn">Отменить</button>
+      <p class="progress-text" id="progressText" role="status"></p>
+      <button class="action-btn btn-primary" id="startLoadBtn">Загрузить модель · 176 МБ</button>
+      <button class="action-btn btn-secondary hidden" id="cancelLoadBtn">Отменить</button>
       <button class="action-btn btn-primary hidden" id="retryLoadBtn">Повторить загрузку</button>
     </div>
 
@@ -682,7 +736,7 @@
           <!-- Process Button -->
           <div class="action-buttons">
             <button class="action-btn btn-primary" id="processBtn" disabled>
-              <i class="fas fa-eraser"></i>
+              <i class="fas fa-wand-magic-sparkles"></i>
               Удалить фон
             </button>
           </div>
@@ -706,23 +760,23 @@
             <div class="control-group">
               <label class="control-label">Фон:</label>
               <div class="background-options">
-                <div class="bg-option bg-transparent active" data-bg="transparent" title="Прозрачный">
+                <button type="button" class="bg-option bg-transparent active" data-bg="transparent" title="Прозрачный" aria-pressed="true">
                   <i class="fas fa-ban" style="opacity: 0.3;"></i>
-                </div>
-                <div class="bg-option bg-white" data-bg="#ffffff" title="Белый"></div>
-                <div class="bg-option bg-black" data-bg="#000000" title="Черный"></div>
-                <div class="bg-option bg-red" data-bg="#ef4444" title="Красный"></div>
-                <div class="bg-option bg-green" data-bg="#10b981" title="Зеленый"></div>
-                <div class="bg-option bg-blue" data-bg="#3b82f6" title="Синий"></div>
-                <div class="bg-option bg-purple" data-bg="#8b5cf6" title="Фиолетовый"></div>
-                <div class="bg-option bg-yellow" data-bg="#fbbf24" title="Желтый"></div>
+                </button>
+                <button type="button" class="bg-option bg-white" data-bg="#ffffff" title="Белый" aria-pressed="false"></button>
+                <button type="button" class="bg-option bg-black" data-bg="#000000" title="Черный" aria-pressed="false"></button>
+                <button type="button" class="bg-option bg-red" data-bg="#ef4444" title="Красный" aria-pressed="false"></button>
+                <button type="button" class="bg-option bg-green" data-bg="#10b981" title="Зеленый" aria-pressed="false"></button>
+                <button type="button" class="bg-option bg-blue" data-bg="#3b82f6" title="Синий" aria-pressed="false"></button>
+                <button type="button" class="bg-option bg-purple" data-bg="#8b5cf6" title="Фиолетовый" aria-pressed="false"></button>
+                <button type="button" class="bg-option bg-yellow" data-bg="#fbbf24" title="Желтый" aria-pressed="false"></button>
                 <div class="bg-option bg-custom" title="Свой цвет">
                   <input type="color" id="customColor" value="#8b5cf6">
                 </div>
-                <div class="bg-option bg-image-upload" data-bg="image" title="Загрузить фон">
+                <button type="button" aria-pressed="false" class="bg-option bg-image-upload" data-bg="image" title="Загрузить фон">
                   <i class="fas fa-image"></i>
-                  <input type="file" id="bgImageInput" accept="image/*" style="display: none;">
-                </div>
+                </button>
+                <input type="file" id="bgImageInput" accept="image/*" hidden>
               </div>
             </div>
           </div>
@@ -753,36 +807,128 @@
           <i class="fas fa-check"></i>
           Лучшие результаты получаются на фотографиях с четким контуром объекта
         </li>
-        <li>
-          <i class="fas fa-check"></i>
-          Модель хорошо работает с портретами и силуэтами людей
-        </li>
-        <li>
-          <i class="fas fa-check"></i>
-          Все обработка происходит локально — ваши фото никуда не отправляются
-        </li>
-        <li>
-          <i class="fas fa-check"></i>
-          После первой загрузки модель кэшируется для быстрой работы
-        </li>
       </ul>
     </div>
   </main>
 
-  <!-- Footer -->
-  <footer class="footer">
-    <p>Фотографии обрабатываются на вашем устройстве и не передаются на сервер</p>
-  </footer>
+
 
   <!-- Processing Overlay -->
   <div class="processing-overlay hidden" id="processingOverlay">
     <div class="spinner"></div>
+    <p>BRIA RMBG-1.4 · Локальная обработка · анализ 1024 × 1024</p>
     <p>Время зависит от устройства и размера изображения. Лимит ожидания — 2 минуты.</p>
     <p id="processingText" role="status">Обработка изображения...</p>
     <button class="action-btn btn-secondary" id="cancelProcessBtn">Отменить обработку</button>
   </div>
 
   <!-- Scripts -->
+  <script>
+    const words = {
+      "Удаление фона": "Remove background",
+      "Подготовка к первому запуску": "Ready to set up",
+      "BRIA RMBG-1.4 · Выделите объект и скачайте PNG с прозрачным фоном.": "BRIA RMBG-1.4 · Isolate a subject and save a transparent PNG.",
+      "Для модели потребуется около 176 МБ трафика плюс среда выполнения.": "The model download is about 176 MB plus the runtime.",
+      "Первый запуск включает скачивание модели и подготовку вычислений, это может занять несколько минут. Лимит ожидания — 5 минут. Фотография не отправляется на сервер.": "Setup may take a few minutes. The time limit is five minutes. Your photo stays in the browser.",
+      "Загрузить модель · 176 МБ": "Load model · 176 MB",
+      "Отменить": "Cancel",
+      "Повторить загрузку": "Retry download",
+      "Исходное изображение": "Original",
+      "Перетащите изображение сюда": "Drop an image here",
+      "или нажмите для выбора файла": "or click to choose a file",
+      "Выбрать файл": "Choose file",
+      "Удалить фон": "Remove background",
+      "Результат": "Result",
+      "Фон:": "Background:",
+      "Скачать PNG": "Save PNG",
+      "Копировать": "Copy",
+      "Советы": "Tips",
+      "Лучшие результаты получаются на фотографиях с четким контуром объекта": "Choose a photo where the subject has distinct edges.",
+      "BRIA RMBG-1.4 · Локальная обработка · анализ 1024 × 1024": "BRIA RMBG-1.4 · Local processing · 1024 × 1024",
+      "Время зависит от устройства и размера изображения. Лимит ожидания — 2 минуты.": "Processing time depends on your device and image size. Time limit: two minutes.",
+      "Обработка изображения...": "Processing image…",
+      "Отменить обработку": "Cancel processing",
+      "Очистить": "Clear",
+      "Прозрачный": "Transparent",
+      "Белый": "White",
+      "Черный": "Black",
+      "Красный": "Red",
+      "Зеленый": "Green",
+      "Синий": "Blue",
+      "Фиолетовый": "Purple",
+      "Желтый": "Yellow",
+      "Свой цвет": "Custom colour",
+      "Загрузить фон": "Upload background",
+      "Не удалось открыть файл фона.": "Could not open the background image.",
+      "Тёмная тема": "Dark theme",
+      "Операция отменена. Можно повторить загрузку модели.": "Cancelled. You can retry the download.",
+      "Изображение загружено. Нажмите \"Удалить фон\".": "Image loaded. Click Remove background.",
+      "Модель загружена. Выберите изображение.": "Model loaded. Choose an image.",
+      "Для обработки загрузите модель повторно.": "Reload the model before processing.",
+      "Скопировано в буфер обмена!": "Copied to clipboard.",
+      "Не удалось скопировать": "Copy failed"
+};
+    /** @function translate @description Переводит подписи текущего приложения. @param {string} text Подпись. @returns {string} */
+    function translate(text) {
+      if (document.documentElement.lang !== "en") return text;
+      if (words[text]) return words[text];
+      return text.replace("Подготовка локальной модели","Preparing model")
+        .replace("Выберите изображение","Choose an image")
+        .replace("Фон удалён локально","Background removed locally")
+        .replace("Загрузка библиотеки вычислений","Loading runtime")
+        .replace("Подготовка вычислений после скачивания файлов","Preparing runtime")
+        .replace("Подготовка обработки изображения","Preparing image processor")
+        .replace("Чтение изображения","Reading image")
+        .replace("Подготовка изображения","Preparing image")
+        .replace("Создание маски исходного размера","Resizing mask")
+        .replace("Удаление фона: анализ изображения моделью","Analysing image with")
+        .replace("Запуск","Starting").replace("Скачивание","Downloading")
+        .replace("Осталось примерно","Remaining").replace("с для этого файла","s for this file")
+        .replace("размер неизвестен","unknown size").replaceAll(" МБ"," MB")
+        .replace("Прошло","Elapsed").replace(/ с$/, " s").replace("Ошибка:", "Error:");
+    }
+    (() => {
+      const lang = document.getElementById("langToggle");
+      const theme = document.getElementById("themeToggle");
+      const nodes = [];
+      const walker = document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        const original = node.textContent.trim();
+        if (Object.hasOwn(words,original)) nodes.push({node,original});
+      }
+      const labels = Array.from(document.querySelectorAll("[title]"), node => [node,node.title]);
+      /** @function applyLanguage @description Обновляет интерфейс без сброса работы. @param {string} value Язык. @returns {void} */
+      function applyLanguage(value) {
+        const en = value === "en";
+        document.documentElement.lang = en ? "en" : "ru";
+        document.title = translate("Удаление фона") + " · AI Pages";
+        lang.textContent = en ? "RU" : "EN";
+        lang.ariaLabel = en ? "Switch to Russian" : "Переключить на английский";
+        theme.ariaLabel = en ? "Dark theme" : "Тёмная тема";
+        for (const {node,original} of nodes) {
+          if (node.isConnected) node.textContent = translate(original);
+        }
+        const status = document.getElementById("statusText");
+        if (status.dataset.original) status.textContent = translate(status.dataset.original);
+        for (const [node,title] of labels) node.title = translate(title);
+        document.getElementById("customColor").ariaLabel = translate("Свой цвет");
+        document.getElementById("originalImage").alt = translate("Исходное изображение");
+        theme.title = theme.ariaLabel;
+
+      }
+      lang.onclick = () => {
+        const value = document.documentElement.lang === "ru" ? "en" : "ru";
+        try { localStorage.lang = value; } catch { /* Вкладка. */ }
+        applyLanguage(value);
+      };
+      let language = document.documentElement.lang;
+      try { language = localStorage.lang; } catch { /* Вкладка. */ }
+      window.addEventListener("storage", e => { if (e.key === "lang") applyLanguage(e.newValue); });
+      applyLanguage(language);
+
+    })();
+  </script>
   <script type="module">
     // Изолируем скачивание и инференс, чтобы отмена действительно освобождала worker.
     async function backgroundWorker() {
@@ -856,13 +1002,17 @@
         this.isModelLoaded = false;
         this.originalImage = null;
         this.processedMask = null;
+        this.backgroundVersion = 0;
         this.currentBackground = 'transparent';
         this.customBgImage = null;
 
         this.initElements();
         this.attachEventListeners();
         this.loadTheme();
-        this.loadModel();
+        document.getElementById("startLoadBtn").onclick = () => this.loadModel();
+        window.addEventListener("storage", event => {
+          if (event.key === "theme") this.loadTheme();
+        });
       }
 
       /**
@@ -929,9 +1079,11 @@
 
         // Background options
         this.bgOptions.forEach(option => {
-          option.addEventListener('click', () => this.selectBackground(option));
+          if (option.dataset.bg) option.addEventListener('click', () => this.selectBackground(option));
         });
         this.customColor.addEventListener('input', (e) => {
+          this.markBackground(this.customColor.parentElement);
+          this.customBgImage = null;
           this.currentBackground = e.target.value;
           this.updateResult();
         });
@@ -943,21 +1095,28 @@
        * @description Загрузка сохраненной темы
        */
       loadTheme() {
-        const isDark = localStorage.getItem('bg-remover-dark-theme') === 'true';
-        if (isDark) {
-          document.body.classList.add('dark-theme');
-          this.themeToggle.innerHTML = '<i class="fas fa-sun"></i>';
-        }
+        let dark = matchMedia("(prefers-color-scheme: dark)").matches;
+        try {
+          const legacy = localStorage.getItem("bg-remover-dark-theme");
+          if (legacy !== null) dark = legacy === "true";
+          if (localStorage.theme) dark = localStorage.theme === "dark";
+        } catch { /* Системная тема. */ }
+        this.applyTheme(dark);
       }
 
-      /**
-       * @method toggleTheme
-       * @description Переключение темы
-       */
+      /** @method applyTheme @description Обновляет вид и состояние кнопки. @param {boolean} dark Тёмная тема. */
+      applyTheme(dark) {
+        document.body.classList.toggle("dark-theme", dark);
+        this.themeToggle.textContent = "◐";
+        this.themeToggle.setAttribute("aria-pressed", dark);
+        this.themeToggle.title = translate("Тёмная тема");
+      }
+
+      /** @method toggleTheme @description Запоминает выбор в каталоге. */
       toggleTheme() {
-        const isDark = document.body.classList.toggle('dark-theme');
-        localStorage.setItem('bg-remover-dark-theme', isDark);
-        this.themeToggle.innerHTML = isDark ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+        const dark = !document.body.classList.contains("dark-theme");
+        this.applyTheme(dark);
+        try { localStorage.theme = dark ? "dark" : "light"; } catch { /* Только в этой вкладке. */ }
       }
 
       /**
@@ -966,6 +1125,7 @@
        */
       async loadModel() {
         if (this.busy) return;
+        document.getElementById("startLoadBtn").classList.add("hidden");
         this.modelLoading.classList.remove("hidden");
         document.getElementById("retryLoadBtn").classList.add("hidden");
         document.getElementById("cancelLoadBtn").classList.remove("hidden");
@@ -997,8 +1157,8 @@
         const downloads = new Map();
         const render = () => {
           const text = this.phase + " · Прошло " + Math.floor((performance.now() - started) / 1000) + " с";
-          this.progressText.textContent = text;
-          this.processingText.textContent = text;
+          this.progressText.textContent = typeof translate === "function" ? translate(text) : text;
+          this.processingText.textContent = typeof translate === "function" ? translate(text) : text;
         };
         render();
         return new Promise((resolve, reject) => {
@@ -1025,7 +1185,7 @@
             if (data.type === "stage") this.phase = data.text;
             if (data.type === "device") {
               this.deviceLabel = data.device === "webgpu" ? "GPU / WebGPU" : "CPU / WASM";
-              document.getElementById("deviceText").textContent = "Устройство: " + this.deviceLabel;
+              document.getElementById("deviceText").textContent = this.deviceLabel;
             }
             if (data.type === "progress") {
               const mb = n => (n / 1048576).toFixed(1) + " МБ";
@@ -1060,7 +1220,7 @@
         document.getElementById("retryLoadBtn").classList.remove("hidden");
         const text = error.name === "AbortError" ? "Операция отменена. Можно повторить загрузку модели."
           : "Ошибка: " + error.message;
-        this.progressText.textContent = text;
+        this.progressText.textContent = typeof translate === "function" ? translate(text) : text;
         this.updateStatus(error.name === "AbortError" ? "ready" : "error", text);
       }
 
@@ -1072,7 +1232,8 @@
        */
       updateStatus(status, text) {
         this.statusIcon.className = `fas fa-circle status-icon ${status}`;
-        this.statusText.textContent = text;
+        this.statusText.dataset.original = text;
+        this.statusText.textContent = translate(text);
       }
 
       /**
@@ -1144,6 +1305,7 @@
        */
       clearImage() {
         if (this.busy) return;
+        this.backgroundVersion++;
         this.originalImage = null;
         this.processedMask = null;
         this.originalImageEl.src = '';
@@ -1232,19 +1394,26 @@
         this.ctx.drawImage(tempCanvas, 0, 0);
       }
 
+      /** @function markBackground @description Синхронизирует рамку и состояние кнопок после выбора фона. @param {HTMLElement} selected Элемент палитры. @returns {void} */
+      markBackground(selected) {
+        this.backgroundVersion++;
+        this.bgOptions.forEach(item => {
+          item.classList.toggle('active', item === selected);
+          if (item.dataset.bg) item.setAttribute('aria-pressed', item === selected);
+        });
+      }
+
       /**
        * @method selectBackground
        * @description Выбор фона
        * @param {HTMLElement} option - Элемент опции
        */
       selectBackground(option) {
-        this.bgOptions.forEach(o => o.classList.remove('active'));
-        option.classList.add('active');
-
         const bg = option.dataset.bg;
         if (bg === 'image') {
           this.bgImageInput.click();
         } else {
+          this.markBackground(option);
           this.currentBackground = bg;
           this.customBgImage = null;
           this.updateResult();
@@ -1258,19 +1427,24 @@
        */
       handleBgImageSelect(e) {
         const file = e.target.files[0];
-        if (file) {
-          const reader = new FileReader();
-          reader.onload = (event) => {
-            const img = new Image();
-            img.onload = () => {
-              this.customBgImage = img;
-              this.currentBackground = 'image';
-              this.updateResult();
-            };
-            img.src = event.target.result;
-          };
-          reader.readAsDataURL(file);
-        }
+        if (!file) return;
+        e.target.value = '';
+        const version = ++this.backgroundVersion;
+        const url = URL.createObjectURL(file);
+        const image = new Image();
+        image.onload = () => {
+          URL.revokeObjectURL(url);
+          if (version !== this.backgroundVersion) return;
+          this.markBackground(document.querySelector('.bg-image-upload'));
+          this.customBgImage = image;
+          this.currentBackground = 'image';
+          this.updateResult();
+        };
+        image.onerror = () => {
+          URL.revokeObjectURL(url);
+          if (version === this.backgroundVersion) this.updateStatus('error','Не удалось открыть файл фона.');
+        };
+        image.src = url;
       }
 
       /**
@@ -1310,7 +1484,7 @@
        */
       showProcessing(text) {
         this.processingOverlay.classList.remove('hidden');
-        this.processingText.textContent = text;
+        this.processingText.textContent = typeof translate === "function" ? translate(text) : text;
       }
 
       /**
@@ -1326,6 +1500,19 @@
     window.addEventListener('DOMContentLoaded', () => {
       new BackgroundRemover();
     });
+  </script>
+<script>
+    if (location.hash === '#from-search' && document.referrer) {
+      const from = new URL(document.referrer);
+      if (from.origin === location.origin && from.pathname === new URL('experiments.html', location.href).pathname) {
+        document.addEventListener('click', event => {
+          if (!event.target.closest('a[href="index.html"]') || event.metaKey || event.ctrlKey || event.shiftKey) return;
+          event.preventDefault();
+          if (history.length > 1) history.back();
+          else location.assign(from.href);
+        });
+      }
+    }
   </script>
 </body>
 </html>

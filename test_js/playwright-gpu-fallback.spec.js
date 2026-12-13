@@ -125,9 +125,18 @@ test.describe('RAG Search: бэкенд модели', () => {
         'https://cdn.jsdelivr.net/npm/@xenova/transformers': TRANSFORMERS_STUB,
       });
       await page.goto(`${baseURL}/rag-browser-search.html`);
-      await expect(page.locator('#modelStatus')).toHaveText('Модель готова');
-      await expect(page.locator('#techType')).toHaveText('WASM');
-      await expect(page.locator('#techBadge')).not.toHaveClass(/webgpu/);
+      await expect(page.locator('.model-status')).toContainText('WASM');
+      await expect(page.locator('.model-status')).not.toContainText('WebGPU');
+      await page.locator('#fileInput').setInputFiles({
+        name: 'sample.txt',
+        mimeType: 'text/plain',
+        buffer: Buffer.from('Текст документа для поиска'),
+      });
+      await expect(page.locator('#filesList')).toContainText('sample.txt');
+      await page.locator('#semantic').check();
+      await page.locator('#queryInput').fill('документ');
+      await page.locator('#searchBtn').click();
+      await expect(page.locator('#results')).toContainText('sample.txt');
     });
   }
 });

@@ -6,13 +6,11 @@ test('Панель языка доступна последовательной 
 }) => {
   const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
   await page.goto('/index.html');
-  await page.locator('#themeToggle').focus();
+  await page.locator('#theme').focus();
   await page.keyboard.press(tab);
-  await expect(page.locator('#langRu')).toBeFocused();
-  await page.keyboard.press(tab);
-  await expect(page.locator('#langEn')).toBeFocused();
+  await expect(page.locator('#language')).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.locator('.hero-tagline')).toContainText('Self-contained HTML');
+  await expect(page.locator('h1')).toContainText('Web workshop');
 });
 
 for (const theme of ['dark', 'light']) {
@@ -39,33 +37,22 @@ for (const theme of ['dark', 'light']) {
 
 test('Заголовки и основной landmark описывают непустой каталог', async ({ page }) => {
   await page.goto('/index.html');
-  await expect(page.locator('h1')).toHaveText('AI Pages');
+  await expect(page.locator('h1')).toHaveAccessibleName('Мастерская веб-проектов');
   await expect(page.locator('main')).toHaveCount(1);
-  await expect(page.locator('.category-title')).toHaveCount(5);
-  await expect(page.locator('.tool-card h3').first()).toHaveText(
-    'Python Editor (Pyodide)'
-  );
-  await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
-});
-
-test('Изображения карточек имеют описательные alt', async ({ page }) => {
-  await page.goto('/index.html');
-  await expect(page.locator('.tool-card').first()).toBeVisible();
-  const images = page.locator('.tool-card img');
-  expect(await images.count()).toBeGreaterThan(30);
-  for (const image of await images.all()) {
-    await expect(image).toHaveAttribute('alt', /\S/);
-  }
+  await expect(page.locator('article h2')).toHaveCount(9);
+  await expect(page.getByRole('img')).toHaveAccessibleName(/Reader/);
 });
 
 test('Поиск и открытие приложения работают с клавиатуры', async ({ page }) => {
-  await page.goto('/index.html');
+  // Навигация не зависит от стороннего радио и шрифтов игры.
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1:)/, route => route.abort());
+  await page.goto('/experiments.html');
   await page.locator('#searchInput').focus();
   await expect(page.locator('#searchInput')).toBeFocused();
   await page.keyboard.type('Арканоид');
-  await expect(page.locator('.tool-card')).toHaveCount(1);
-  await page.locator('.tool-preview-link').focus();
-  await expect(page.locator('.tool-preview-link')).toBeFocused();
+  await expect(page.locator('li:visible')).toHaveCount(1);
+  await page.locator('li:visible a').focus();
+  await expect(page.locator('li:visible a')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/arcanoid_o3.html$/);
 });

@@ -119,119 +119,38 @@
     }
 
     /* Settings button */
-    .settings-button {
-      position: fixed;
-      top: 20px;
-      right: 20px;
-      width: 45px;
-      height: 45px;
-      border-radius: 50%;
-      background-color: var(--card-bg);
-      border: 1px solid var(--border-color);
-      color: var(--primary-color);
-      font-size: 20px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: var(--shadow);
-      transition: transform 0.3s ease, background-color 0.3s ease;
-      z-index: 1000;
+        /* Настройки мастерской */
+    .workshop-tools {
+      display:flex;align-items:center;justify-content:space-between;
+      width:min(100%,1200px);margin:0 auto;padding:8px 12px;box-sizing:border-box;
     }
-
-    .settings-button:hover {
-      transform: rotate(45deg);
+    .workshop-tools a {display:flex;align-items:center;min-height:44px;color:inherit;font:600 15px system-ui;text-decoration:none}
+    .workshop-tools a:hover {text-decoration:underline}
+    #settingsButton {
+      position:static;flex:none;width:44px;height:44px;
+      display:grid;place-items:center;padding:0;border:1px solid #858980;border-radius:10px;
+      background:#faf9f4;color:#21231f;font:22px/1 system-ui;cursor:pointer;
     }
-
-    /* Settings modal */
-    .settings-modal {
-      display: none;
-      position: fixed;
-      top: 75px;
-      right: 20px;
-      background-color: var(--card-bg);
-      border-radius: 12px;
-      padding: 20px;
-      box-shadow: var(--shadow-lg);
-      z-index: 999;
-      min-width: 250px;
-      border: 1px solid var(--border-color);
+    #settingsModal {
+      position:fixed;inset:0;margin:auto;padding:20px;box-sizing:border-box;
+      width:min(340px,calc(100% - 32px));height:fit-content;max-height:85dvh;
+      border:1px solid #858980;border-radius:12px;color:#21231f;background:#faf9f4;
+      font:16px/1.5 system-ui,sans-serif;text-align:left;
     }
-
-    .settings-modal.show {
-      display: block;
-      animation: fadeIn 0.3s ease;
+    [data-theme="dark"] :is(#settingsModal,#settingsButton) {background:#191b19;color:#faf9f4}
+    #settingsModal::backdrop {background:rgb(12 15 14 / 52%)}
+    #settingsModal .settings-option,#settingsModal .settings-heading {
+      display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;
     }
-
-    @keyframes fadeIn {
+    #settingsModal .settings-option {border-top:1px solid #85898080}
+    #settingsModal label[for] {cursor:pointer;flex:1;padding:12px 0;color:inherit}
+    #settingsModal h3 {font:700 20px/1.2 system-ui;margin:0;color:inherit}
+    #closeSettings {width:44px;height:44px;background:none;border:0;color:inherit;font:26px/1 system-ui;cursor:pointer}
+    #settingsButton:focus-visible,#closeSettings:focus-visible {outline:3px solid currentColor;outline-offset:2px}
+@keyframes fadeIn {
       from { opacity: 0; transform: translateY(-10px); }
       to { opacity: 1; transform: translateY(0); }
     }
-
-    .settings-title {
-      font-size: 1.2rem;
-      margin-bottom: 15px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--border-color);
-    }
-
-    .settings-option {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 15px;
-    }
-
-    .settings-option label {
-      font-size: 0.95rem;
-      cursor: pointer;
-    }
-
-    /* Toggle switch */
-    .toggle-switch {
-      position: relative;
-      width: 50px;
-      height: 26px;
-    }
-
-    .toggle-switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-
-    .slider {
-      position: absolute;
-      cursor: pointer;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background-color: #ccc;
-      transition: 0.4s;
-      border-radius: 26px;
-    }
-
-    .slider:before {
-      position: absolute;
-      content: "";
-      height: 20px;
-      width: 20px;
-      left: 3px;
-      bottom: 3px;
-      background-color: white;
-      transition: 0.4s;
-      border-radius: 50%;
-    }
-
-    input:checked + .slider {
-      background-color: var(--primary-color);
-    }
-
-    input:checked + .slider:before {
-      transform: translateX(24px);
-    }
-
     /* Main grid */
     .main-grid {
       display: grid;
@@ -569,32 +488,52 @@
         grid-template-columns: repeat(2, 1fr);
       }
     }
+      /* Вся площадь переключателя доступна для нажатия и фокуса. */
+    body label.toggle-switch {
+      position:relative;display:inline-block;width:44px;height:40px;min-width:44px;
+      flex:0 0 44px;padding:0;margin:0;vertical-align:middle;cursor:pointer;
+    }
+    body label.toggle-switch input[type="checkbox"] {
+      position:absolute;inset:0;height:100%;width:100%;margin:0;opacity:0;cursor:pointer;z-index:2;
+    }
+    body label.toggle-switch input + .slider {
+      position:absolute;inset:8px 0;width:44px;height:24px;border:0;
+      border-radius:14px;background:#656a66;box-shadow:0 0 0 1px #8888;
+    }
+    body label.toggle-switch input + .slider::before {
+      content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;
+      background:white;border-radius:50%;transform:none;box-shadow:none;
+    }
+    body label.toggle-switch input:checked + .slider {background:#16644c}
+    body label.toggle-switch input:checked + .slider::before {transform:translateX(20px)}
+    body label.toggle-switch input:focus-visible + .slider {outline:3px solid currentColor;outline-offset:3px}
+    body label.toggle-switch .toggle-icons {display:none}
+    @media(prefers-reduced-motion:reduce) {
+      label.toggle-switch .slider,label.toggle-switch .slider::before {transition:none}
+    }
   </style>
 </head>
 <body>
   <!-- Settings button -->
-  <button class="settings-button" id="settingsButton" aria-label="Settings">
-    <i class="fas fa-cog"></i>
-  </button>
+  <div class="workshop-tools">
+      <a href="index.html">← AI Pages</a>
+      <button type="button" id="settingsButton" aria-label="Настройки" aria-haspopup="dialog" aria-controls="settingsModal">⚙</button>
+    </div>
+    <dialog id="settingsModal" aria-labelledby="settingsTitle">
+      <div class="settings-heading">
+        <h3 id="settingsTitle" data-i18n="settings">Настройки</h3>
+        <button type="button" id="closeSettings" aria-label="Закрыть">×</button>
+      </div>
+      <div class="settings-option">
+        <label for="themeSwitch" data-i18n="darkTheme">Тёмная тема</label>
+        <label class="toggle-switch"><input type="checkbox" id="themeSwitch"><span class="slider"></span></label>
+      </div>
+      <div class="settings-option">
+        <label for="langSwitch">English</label>
+        <label class="toggle-switch"><input type="checkbox" id="langSwitch"><span class="slider"></span></label>
+      </div>
+    </dialog>
 
-  <!-- Settings modal -->
-  <div class="settings-modal" id="settingsModal">
-    <h3 class="settings-title" data-i18n="settings">Настройки</h3>
-    <div class="settings-option">
-      <label for="themeSwitch" data-i18n="darkTheme">Темная тема</label>
-      <label class="toggle-switch">
-        <input type="checkbox" id="themeSwitch">
-        <span class="slider"></span>
-      </label>
-    </div>
-    <div class="settings-option">
-      <label for="langSwitch" data-i18n="english">English</label>
-      <label class="toggle-switch">
-        <input type="checkbox" id="langSwitch">
-        <span class="slider"></span>
-      </label>
-    </div>
-  </div>
 
   <div class="container">
     <header>
@@ -674,6 +613,26 @@
   </div>
 
   <script>
+    // При запрете записи настройки остаются доступны до перезагрузки.
+    const appStorage = {
+      /** @function getItem @description Читает доступное значение. @param {string} key Ключ. @returns {string|null} */
+      getItem(key) {
+        try { return window.localStorage.getItem(key); }
+        catch { return null; }
+      },
+      /** @function setItem @description Сохраняет значение при доступном хранилище. @param {string} key Ключ. @param {string|number} value Значение. @returns {void} */
+      setItem(key, value) {
+        try { window.localStorage.setItem(key, value); }
+        catch { /* Приложение продолжает работать в памяти. */ }
+      },
+
+      /** @function readJSON @description Читает JSON, пропуская повреждённую запись. @param {string} key Ключ. @returns {unknown} */
+      readJSON(key) {
+        try { return JSON.parse(this.getItem(key)); }
+        catch { return null; }
+      }
+    };
+
     /**
      * Словарь переводов для интернационализации
      */
@@ -787,9 +746,9 @@
      * Загрузка настроек из localStorage
      */
     function loadSettings() {
-      const saved = localStorage.getItem("currencyExchangeSettings");
+      const saved = appStorage.readJSON("currencyExchangeSettings");
       if (saved) {
-        const settings = JSON.parse(saved);
+        const settings = saved;
         state.baseCurrency = settings.baseCurrency || "USD";
         state.fromCurrency = settings.fromCurrency || "USD";
         state.toCurrency = settings.toCurrency || "EUR";
@@ -802,7 +761,7 @@
      * Сохранение настроек в localStorage
      */
     function saveSettings() {
-      localStorage.setItem("currencyExchangeSettings", JSON.stringify({
+      appStorage.setItem("currencyExchangeSettings", JSON.stringify({
         baseCurrency: state.baseCurrency,
         fromCurrency: state.fromCurrency,
         toCurrency: state.toCurrency,
@@ -845,11 +804,11 @@
      */
     async function fetchRates(base = "USD") {
       const cacheKey = `rates_${base}`;
-      const cached = localStorage.getItem(cacheKey);
+      const cached = appStorage.readJSON(cacheKey);
 
       // Проверяем кэш (10 минут)
       if (cached) {
-        const { data, timestamp } = JSON.parse(cached);
+        const { data, timestamp } = cached;
         if (Date.now() - timestamp < 10 * 60 * 1000) {
           return data;
         }
@@ -863,7 +822,7 @@
       const data = await response.json();
 
       // Сохраняем в кэш
-      localStorage.setItem(cacheKey, JSON.stringify({
+      appStorage.setItem(cacheKey, JSON.stringify({
         data,
         timestamp: Date.now()
       }));
@@ -1171,18 +1130,6 @@
       applyLanguage();
 
       // Обработчики событий
-      document.getElementById("settingsButton").addEventListener("click", () => {
-        document.getElementById("settingsModal").classList.toggle("show");
-      });
-
-      document.addEventListener("click", (e) => {
-        const modal = document.getElementById("settingsModal");
-        const button = document.getElementById("settingsButton");
-        if (!modal.contains(e.target) && !button.contains(e.target)) {
-          modal.classList.remove("show");
-        }
-      });
-
       document.getElementById("themeSwitch").addEventListener("change", (e) => {
         state.theme = e.target.checked ? "dark" : "light";
         applyTheme();
@@ -1216,5 +1163,140 @@
     // Запуск приложения
     document.addEventListener("DOMContentLoaded", init);
   </script>
+<!-- Единая панель AI Pages. Изолирована от стилей и сочетаний клавиш приложения. -->
+<script>
+(() => {
+  const host = document.createElement('aside');
+  host.id = 'pages-menu';
+  host.style.cssText = 'position:fixed;right:0;top:38%;z-index:2147483646;width:auto;height:auto;margin:0;padding:0;border:none;background:none';
+  const panel = host.attachShadow({mode:'open'});
+  panel.innerHTML = `
+    <style>
+      :host{--bg:#faf9f4;--fg:#21231f;--line:#a1a49c;--hot:#b33819}
+      :host([data-dark]){--bg:#191b19;--fg:#faf9f4;--line:#70756e;--hot:#ffa787}
+      button,a,div{box-sizing:border-box;font:500 15px/1.3 system-ui;color:var(--fg);background:var(--bg)}
+      button,a{display:flex;align-items:center;min-height:44px;cursor:pointer;justify-content:flex-start;text-decoration:none;border:0;padding:0 14px}
+      button:hover,a:hover,:focus-visible{color:var(--hot);text-decoration:underline}
+      :focus-visible{outline:2px solid var(--hot);outline-offset:-3px}
+      #open{width:36px;justify-content:center;padding:0;border:1px solid var(--line);border-right:0;border-radius:8px 0 0 8px;font-size:20px}
+      div{position:fixed;right:40px;top:38%;transform:translateY(-38%);border:1px solid var(--line);padding:6px;border-radius:10px;box-shadow:0 5px 26px #0002;max-height:88dvh;max-width:calc(100vw - 44px);overflow:auto}
+      div>*{width:100%}
+    </style>
+    <button id="open" aria-expanded="false" aria-controls="links" aria-label="AI Pages" title="AI Pages">‹</button>
+    <div id="links" hidden>
+      <a href="index.html">AI Pages</a><a href="experiments.html"></a>
+      <button id="mode"></button><button id="locale"></button>
+      <a href="https://github.com/w111/AI-Pages/blob/main/currency_exchange.html"></a>
+    </div>`;
+  document.body.append(host);
+  const [open,mode,locale] = panel.querySelectorAll('button');
+  const linkedLanguage = new URLSearchParams(location.search).get('lang');
+  if (['en','ru'].includes(linkedLanguage)) {
+    try { localStorage.lang = linkedLanguage; } catch { /* Выбор действует во вкладке. */ }
+  }
+  const [home,back,source] = panel.querySelectorAll('a');
+  const links = panel.querySelector('div');
+  if (document.referrer.split('?')[0] === back.href) back.href = document.referrer;
+  const settings = document.getElementById('settingsModal');
+  const trigger = document.getElementById('settingsButton');
+  trigger.onclick = () => {
+    expand(false);
+    settings.showModal();
+  };
+  document.getElementById('closeSettings').onclick = () => settings.close();
+  settings.addEventListener('close', () => trigger.focus());
+  settings.addEventListener('click', event => {
+    if (event.target !== settings) return;
+    const box = settings.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right ||
+        event.clientY < box.top || event.clientY > box.bottom) settings.close();
+  });
+  const theme = document.querySelector('#themeSwitch');
+  const language = document.querySelector('#langSwitch');
+  let dark = matchMedia('(prefers-color-scheme: dark)').matches, en = false;
+  /** @function draw @description Обновляет меню и доступные настройки приложения. @returns {void} */
+  function draw() {
+    host.toggleAttribute('data-dark',dark);
+    trigger.ariaLabel = en ? 'Settings' : 'Настройки';
+    document.getElementById('closeSettings').ariaLabel = en ? 'Close' : 'Закрыть';
+    document.documentElement.lang = en ? 'en' : 'ru';
+    open.ariaLabel = links.hidden ? (en ? 'AI Pages menu' : 'Меню AI Pages') : (en ? 'Close menu' : 'Закрыть меню');
+    const address = new URL(location.href);
+    const lang = en ? 'en' : 'ru';
+    if ((en || address.searchParams.has('lang')) && address.searchParams.get('lang') !== lang) {
+      address.searchParams.set('lang',lang);
+      try { history.replaceState(history.state,'',address); } catch { /* Локальный файл. */ }
+    }
+    for (const link of [home,back]) {
+      const url = new URL(link.href);
+      if (en) url.searchParams.set('lang','en');
+      else url.searchParams.delete('lang');
+      link.href = url.href;
+    }
+    host.lang = en ? 'en' : 'ru';
+    back.textContent = en ? 'Experiments' : 'Эксперименты';
+    home.textContent = en ? 'Selected work' : 'Избранное';
+    source.textContent = en ? 'Source ↗' : 'Исходник ↗';
+    mode.textContent = (dark ? '◑ ' : '◐ ') + (en ? 'Dark theme' : 'Тёмная тема') + (dark ? ' ✓' : '');
+    mode.setAttribute('aria-pressed',dark);
+    locale.textContent = en ? 'Русский' : 'English';
+    if (theme && (theme.checked)!==dark) theme.click();
+    if (language && (language.checked)!==en) language.click();
+  }
+  /** @function save @description Запоминает явный выбор. @param {string} key Настройка. @returns {void} */
+  function save(key) {
+    try { localStorage.setItem(key,key==='theme' ? (dark?'dark':'light') : (en?'en':'ru')); }
+    catch { /* Настройки действуют до перезагрузки. */ }
+    draw();
+  }
+  /** @function restore @description Синхронизирует вкладки без перезапуска приложения. @returns {void} */
+  function restore() {
+    try {
+      dark = localStorage.theme ? localStorage.theme==='dark' : !!(theme && (theme.checked));
+      en = localStorage.lang ? localStorage.lang==='en' : !!(language && (language.checked));
+    } catch { en = new URLSearchParams(location.search).get('lang') === 'en'; }
+    draw();
+  }
+  /** @function expand @description Открывает меню или возвращает фокус. @param {boolean} visible Состояние. @returns {void} */
+  function expand(visible) {
+    links.hidden = !visible;
+    open.textContent = visible ? '×' : '‹';
+    open.ariaLabel = visible ? (en ? 'Close menu' : 'Закрыть меню') : (en ? 'AI Pages menu' : 'Меню AI Pages');
+    if (visible) home.focus();
+    open.setAttribute('aria-expanded',visible);
+  }
+  mode.onclick = () => { dark=!dark; save('theme'); };
+  locale.onclick = () => { en=!en; save('lang'); };
+  open.onclick = () => expand(links.hidden);
+  // В WebKit щелчок по кнопке может оставить фокус вне панели.
+  document.addEventListener('keydown', event => {
+    if (event.key==='Escape' && !links.hidden) {
+      event.stopPropagation();
+      expand(false);
+      open.focus();
+    }
+  },true);
+  host.addEventListener('keydown',event => {
+    if (links.hidden && !['Enter',' '].includes(event.key)) return;
+    event.stopPropagation();
+  });
+  host.addEventListener('keyup',e=>{ if (!links.hidden || ['Enter',' '].includes(e.key)) e.stopPropagation(); });
+  for (const event of ['click','pointerdown','mousedown','touchstart']) host.addEventListener(event,e=>e.stopPropagation());
+  for (const event of ['pointerdown','focusin']) document.addEventListener(event,e=>{ if(e.target!==host && !links.hidden) expand(false); },true);
+  window.addEventListener('storage',event=>{ if (['theme','lang',null].includes(event.key)) restore(); });
+  for (const control of [theme]) {
+    control?.addEventListener('change', event => {
+      if (event.isTrusted) queueMicrotask(() => { dark=theme.checked; save('theme'); });
+    });
+  }
+  for (const control of [language]) {
+    control?.addEventListener('change', event => {
+      if (event.isTrusted) queueMicrotask(() => { en=language.checked; save('lang'); });
+    });
+  }
+  window.addEventListener('pageshow',restore);
+  document.addEventListener('DOMContentLoaded',restore);
+})();
+</script>
 </body>
 </html>

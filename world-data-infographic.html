@@ -10,9 +10,9 @@
    - Население
    - Продолжительность жизни
 
-2. Временная шкала 1960-2024:
+2. Временная шкала 1960-2023:
    - Ползунок для выбора года
-   - Автоматическое воспроизведение
+   - Воспроизведение по кнопке
    - Управление скоростью
 
 3. Сравнение стран:
@@ -42,32 +42,32 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
     :root {
-      --bg-color: #0f0f23;
+      --bg-color: #181a19;
       --text-color: #e0e0e0;
-      --card-bg: #1a1a2e;
-      --border-color: #2a2a4a;
-      --primary-color: #00d4ff;
+      --card-bg: #232625;
+      --border-color: #414542;
+      --primary-color: #94c8ff;
       --primary-hover: #00a8cc;
-      --secondary-color: #8892b0;
-      --input-bg: #16213e;
-      --input-border: #2a2a4a;
-      --accent-gradient: linear-gradient(90deg, #0284c7 0%, #0ea5e9 100%);
+      --secondary-color: #b9c1c6;
+      --input-bg: #313533;
+      --input-border: #414542;
+      --accent-gradient: #295681;
       --gdp-color: #4ade80;
       --population-color: #f472b6;
       --life-color: #60a5fa;
       --shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
       --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.4);
-      --glow: 0 0 20px rgba(0, 212, 255, 0.3);
+      --glow: none;
     }
 
     [data-theme="light"] {
-      --bg-color: #f5f7fa;
+      --bg-color: #f9f8f3;
       --text-color: #1a202c;
       --card-bg: #ffffff;
       --border-color: #e2e8f0;
-      --primary-color: #3182ce;
+      --primary-color: #245782;
       --primary-hover: #2c5282;
-      --secondary-color: #718096;
+      --secondary-color: #535f6b;
       --input-bg: #ffffff;
       --input-border: #cbd5e0;
       --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
@@ -86,9 +86,8 @@
       background-color: var(--bg-color);
       color: var(--text-color);
       line-height: 1.6;
-      transition: background-color 0.3s ease, color 0.3s ease;
       min-height: 100vh;
-      overflow-x: hidden;
+      overflow-wrap: anywhere;
     }
 
     .container {
@@ -108,10 +107,7 @@
     h1 {
       font-size: clamp(1.8rem, 5vw, 3rem);
       font-weight: 700;
-      background: var(--accent-gradient);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
+      letter-spacing: -.04em;
       margin-bottom: 8px;
     }
 
@@ -120,137 +116,12 @@
       font-size: clamp(1rem, 2.5vw, 1.2rem);
     }
 
-    /* Year display */
-    .year-display {
-      position: absolute;
-      right: 20px;
-      top: 50%;
-      transform: translateY(-50%);
-      font-size: clamp(3rem, 10vw, 6rem);
-      font-weight: 900;
-      color: var(--primary-color);
-      opacity: 0.3;
-      font-family: "Courier New", monospace;
-      text-shadow: var(--glow);
-    }
-
-    /* Settings button */
-    .settings-button {
-      position: fixed;
-      top: 20px;
-      right: 20px;
-      width: 50px;
-      height: 50px;
-      border-radius: 50%;
-      background-color: var(--card-bg);
-      border: 2px solid var(--border-color);
-      color: var(--primary-color);
-      font-size: 22px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: var(--shadow);
-      transition: all 0.3s ease;
-      z-index: 1000;
-    }
-
-    .settings-button:hover {
-      transform: rotate(45deg);
-      box-shadow: var(--glow);
-    }
-
-    /* Settings modal */
-    .settings-modal {
-      display: none;
-      position: fixed;
-      top: 80px;
-      right: 20px;
-      background-color: var(--card-bg);
-      border: 1px solid var(--border-color);
-      border-radius: 16px;
-      padding: 24px;
-      box-shadow: var(--shadow-lg);
-      z-index: 1001;
-      min-width: 280px;
-    }
-
-    .settings-modal.active {
-      display: block;
-      animation: fadeIn 0.2s ease;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(-10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .settings-title {
-      font-size: 1.2rem;
-      font-weight: 600;
-      margin-bottom: 20px;
-      color: var(--primary-color);
-    }
-
-    .settings-option {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 16px;
-    }
-
-    .settings-option label {
-      color: var(--text-color);
-      font-size: 0.95rem;
-    }
-
-    /* Toggle switch */
-    .toggle-switch {
-      position: relative;
-      width: 52px;
-      height: 28px;
-    }
-
-    .toggle-switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-
-    .slider {
-      position: absolute;
-      cursor: pointer;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background-color: var(--input-border);
-      transition: 0.3s;
-      border-radius: 28px;
-    }
-
-    .slider:before {
-      position: absolute;
-      content: "";
-      height: 22px;
-      width: 22px;
-      left: 3px;
-      bottom: 3px;
-      background-color: white;
-      transition: 0.3s;
-      border-radius: 50%;
-    }
-
-    input:checked + .slider {
-      background: var(--accent-gradient);
-    }
-
-    input:checked + .slider:before {
-      transform: translateX(24px);
-    }
-
-    /* Controls */
-    .controls-container {
+    nav {display:flex;align-items:center;padding:8px 16px;border-bottom:1px solid var(--border-color)}
+    nav a {margin-right:auto;color:inherit;text-decoration:none}
+    nav {flex-wrap:wrap}
+    nav button {background:none;color:inherit;border:0;font-size:16px;min-width:42px;min-height:42px;cursor:pointer}
+    #themeToggle {font-size:23px}
+        .controls-container {
       background: var(--card-bg);
       border-radius: 20px;
       padding: 24px;
@@ -429,13 +300,13 @@
 
     #raceChart {
       width: 100%;
-      height: 450px;
+      height: 456px;
     }
 
     /* Bar styles */
     .bar-container {
       position: relative;
-      height: 450px;
+      height: 456px;
       overflow: hidden;
     }
 
@@ -444,7 +315,7 @@
       display: flex;
       align-items: center;
       height: 35px;
-      transition: all 0.5s ease-out;
+      transition: top 0.5s ease-out;
       width: 100%;
     }
 
@@ -490,18 +361,14 @@
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      padding-right: 10px;
+      padding-right: 0;
     }
-
-    .bar.gdp { background: linear-gradient(90deg, var(--gdp-color) 0%, #22c55e 100%); }
-    .bar.population { background: linear-gradient(90deg, var(--population-color) 0%, #ec4899 100%); }
-    .bar.lifeExpectancy { background: linear-gradient(90deg, var(--life-color) 0%, #3b82f6 100%); }
 
     .bar-value {
       font-size: 0.85rem;
       font-weight: 600;
-      color: white;
-      text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+      color: var(--text-color);
+      min-width: 90px; text-align:right;
       white-space: nowrap;
     }
 
@@ -689,15 +556,6 @@
         padding: 12px;
       }
 
-      .year-display {
-        position: relative;
-        right: auto;
-        top: auto;
-        transform: none;
-        text-align: center;
-        font-size: 3rem;
-      }
-
       .controls-row {
         flex-direction: column;
       }
@@ -722,47 +580,99 @@
         align-items: flex-start;
       }
     }
+    .container {max-width:1080px}
+    .metric-buttons,.timeline-header,.comparison-header,.speed-control {flex-wrap:wrap;max-width:100%}
+    .metric-btn,.country-select,.country-selector {max-width:100%;min-width:0}
+    .stats-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+    @media(max-width:740px){
+      .stats-grid {grid-template-columns:1fr;gap:8px}
+      .stat-card {padding:12px}
+      .stat-header {margin-bottom:4px}
+      .stat-icon {width:28px;height:28px;font-size:14px}
+    }
+    .stat-icon {color:#152736}
+    .stat-card:hover {transform:none}
+    .chart-caption {font-weight:600;margin:18px 0 8px}
+    .speed-slider {min-width:0}
+    h1 {hyphens:auto}
+    header {padding:4px 0;text-align:left}
+    .controls-container,.comparison-container,.timeline-container,.chart-container {box-shadow:none;border-radius:8px}
+    .bar.gdp {background:var(--gdp-color)}
+    .bar.population {background:var(--population-color)}
+    .bar.lifeExpectancy {background:var(--life-color)}
+    [data-theme="light"] .stat-change.positive {color:#126648}
+    [data-theme="light"] .stat-change.negative {color:#9c2929}
+    #retry {width:auto;padding:8px 14px;border-radius:5px}
+    @media(max-width:600px){
+      .container {padding:12px}
+      .controls-container,.timeline-container,.comparison-container,.chart-container {padding:12px;margin-bottom:12px}
+      .bar-rank,.bar-flag {display:none}
+      .bar-name {width:96px;font-size:13px}
+      .country-selector {flex-wrap:wrap}
+      .country-select {width:100%;padding:10px 6px}
+      .country-selector span {display:none}
+      .country-selector {width:100%;align-items:center;gap:4px}
+      .metric-btn {white-space:normal;padding:9px;font-size:14px}
+    }
+    @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+    /* Одинаковые размеры, фокус и состояние переключателей мастерской. */
+    #themeToggle, #langToggle {
+      box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center;
+      width:42px; height:42px; min-width:42px; padding:0; margin:0;
+      background:transparent; color:inherit; border:1px solid transparent;
+      border-radius:7px; font:600 14px/1 system-ui,sans-serif; cursor:pointer;
+    }
+    #themeToggle {font:22px/1 Arial,sans-serif}
+    #themeToggle:hover, #langToggle:hover {background:transparent; color:inherit; border-color:currentColor; transform:none}
+    #themeToggle:focus-visible, #langToggle:focus-visible, a[href="index.html"]:focus-visible {
+      outline:2px solid currentColor;outline-offset:1px;
+    }
+    @media (prefers-reduced-motion:reduce) {
+      #themeToggle, #langToggle, a[href="index.html"] {transition:none}
+    }
   </style>
+<script>
+  // Прямая ссылка выбирает язык до первого отображения страницы.
+  const linkedLanguage = new URLSearchParams(location.search).get('lang');
+  if (['ru','en'].includes(linkedLanguage)) {
+    document.documentElement.lang = linkedLanguage;
+    try { localStorage.setItem('lang', linkedLanguage); } catch { /* Настройка вкладки. */ }
+  }
+  // Сохраняем фильтры, номер примера и якорь при смене языка.
+  new MutationObserver(() => {
+    const url = new URL(location.href);
+    const lang = document.documentElement.lang;
+    if (url.searchParams.get('lang') === lang || !['ru','en'].includes(lang)) return;
+    if (!url.searchParams.has('lang') && lang === 'ru') return;
+    url.searchParams.set('lang', lang);
+    try { history.replaceState(history.state, '', url); } catch { /* Локальный файл. */ }
+  }).observe(document.documentElement, {attributes:true, attributeFilter:['lang']});
+</script>
 </head>
 <body>
-  <button class="settings-button" id="settingsBtn">
-    <i class="fas fa-cog"></i>
-  </button>
-
-  <div class="settings-modal" id="settingsModal">
-    <div class="settings-title" data-i18n="settings.title">Настройки</div>
-    <div class="settings-option">
-      <label data-i18n="settings.darkTheme">Темная тема</label>
-      <div class="toggle-switch">
-        <input type="checkbox" id="themeToggle" checked>
-        <span class="slider"></span>
-      </div>
-    </div>
-    <div class="settings-option">
-      <label data-i18n="settings.language">Язык / Language</label>
-      <div class="toggle-switch">
-        <input type="checkbox" id="langToggle">
-        <span class="slider"></span>
-      </div>
-    </div>
-  </div>
+  <nav>
+    <a href="index.html">← AI Pages</a>
+    <button id="themeToggle" type="button">◐</button>
+    <button id="langToggle" type="button">EN</button>
+  </nav>
 
   <div class="container">
     <header>
       <h1 data-i18n="title">Мировые данные</h1>
-      <p class="subtitle" data-i18n="subtitle">Интерактивная инфографика: GDP, население, продолжительность жизни</p>
-      <div class="year-display" id="yearDisplay">1960</div>
+      <p class="subtitle" data-i18n="subtitle">ВВП, население и продолжительность жизни. Прочерк означает, что данных нет.</p>
+
     </header>
 
     <!-- Controls -->
     <div class="controls-container">
       <div class="controls-row">
         <div class="metric-buttons">
-          <button class="metric-btn active" data-metric="gdp">
+          <button class="metric-btn" data-metric="gdp">
             <span class="indicator"></span>
             <span data-i18n="metrics.gdp">ВВП</span>
           </button>
-          <button class="metric-btn" data-metric="population">
+          <button class="metric-btn active" data-metric="population">
             <span class="indicator"></span>
             <span data-i18n="metrics.population">Население</span>
           </button>
@@ -776,8 +686,8 @@
           <button class="control-btn" id="restartBtn" title="Restart">
             <i class="fas fa-undo"></i>
           </button>
-          <button class="control-btn active" id="playPauseBtn" title="Play/Pause">
-            <i class="fas fa-pause"></i>
+          <button class="control-btn" id="playPauseBtn" title="Play/Pause">
+            <i class="fas fa-play"></i>
           </button>
         </div>
 
@@ -793,11 +703,11 @@
     <div class="timeline-container">
       <div class="timeline-header">
         <div>
-          <span class="timeline-year" id="currentYear">1960</span>
+          <span class="timeline-year" id="currentYear">2023</span>
           <span class="timeline-range" data-i18n="timeline.range">(1960 - 2023)</span>
         </div>
       </div>
-      <input type="range" class="timeline-slider" id="timelineSlider" min="1960" max="2023" value="1960">
+      <input type="range" class="timeline-slider" id="timelineSlider" min="1960" max="2023" value="2023">
       <div class="timeline-labels">
         <span>1960</span>
         <span>1980</span>
@@ -808,7 +718,7 @@
 
     <!-- Main Chart -->
     <div class="chart-container">
-      <h3 class="chart-title" id="chartTitle" data-i18n="chart.gdpTitle">ВВП стран мира (млрд USD)</h3>
+      <h3 class="chart-title" id="chartTitle" data-i18n="chart.populationTitle">Население по странам</h3>
       <div class="bar-container" id="barContainer">
         <div class="loading" id="loading">
           <div class="spinner"></div>
@@ -851,8 +761,9 @@
         </div>
       </div>
 
+      <p class="chart-caption" id="comparisonLabel"></p>
       <div class="comparison-chart">
-        <canvas id="comparisonCanvas"></canvas>
+        <canvas id="comparisonCanvas" role="img" aria-labelledby="comparisonLabel"></canvas>
       </div>
 
       <div class="stats-grid" id="statsGrid">
@@ -861,7 +772,7 @@
     </div>
 
     <footer>
-      <p data-i18n="footer.source">Источник данных: <a href="https://data.worldbank.org/" target="_blank">World Bank Open Data</a></p>
+      <p><span data-i18n="footer.source">Источник данных:</span> <a href="https://data.worldbank.org/" target="_blank">World Bank Open Data</a></p>
       <p data-i18n="footer.copyright">© 2025 AI Pages</p>
     </footer>
   </div>
@@ -889,7 +800,7 @@
     const translations = {
       ru: {
         title: "Мировые данные",
-        subtitle: "Интерактивная инфографика: GDP, население, продолжительность жизни",
+        subtitle: "ВВП, население и продолжительность жизни. Прочерк означает, что данных нет.",
         settings: {
           title: "Настройки",
           darkTheme: "Темная тема",
@@ -907,8 +818,8 @@
           range: "(1960 - 2023)"
         },
         chart: {
-          gdpTitle: "ВВП стран мира (млрд USD)",
-          populationTitle: "Население стран мира (млн чел.)",
+          gdpTitle: "ВВП по странам (USD)",
+          populationTitle: "Население по странам",
           lifeExpectancyTitle: "Продолжительность жизни (лет)"
         },
         comparison: {
@@ -935,7 +846,7 @@
       },
       en: {
         title: "World Data",
-        subtitle: "Interactive infographic: GDP, population, life expectancy",
+        subtitle: "GDP, population and life expectancy. A dash indicates missing data.",
         settings: {
           title: "Settings",
           darkTheme: "Dark theme",
@@ -953,8 +864,8 @@
           range: "(1960 - 2023)"
         },
         chart: {
-          gdpTitle: "World GDP by Country (Billion USD)",
-          populationTitle: "World Population by Country (Million)",
+          gdpTitle: "GDP by country (USD)",
+          populationTitle: "Population by country",
           lifeExpectancyTitle: "Life Expectancy (Years)"
         },
         comparison: {
@@ -1014,9 +925,9 @@
 
     // Состояние приложения
     let state = {
-      currentMetric: "gdp",
-      currentYear: 1960,
-      isPlaying: true,
+      currentMetric: "population",
+      currentYear: 2023,
+      isPlaying: false,
       speed: 1,
       locale: "ru",
       data: {},
@@ -1035,25 +946,28 @@
      * @returns {string} Форматированное число
      */
     function formatNumber(num, metric) {
-      if (!num && num !== 0) return "—";
+      if (!Number.isFinite(num)) return "—";
+      const decimal = (value, digits) => value.toLocaleString(state.locale, {
+        minimumFractionDigits: digits, maximumFractionDigits: digits
+      });
 
       if (metric === "gdp") {
         // В миллиардах
         const billions = num / 1e9;
         if (billions >= 1000) {
-          return (billions / 1000).toFixed(1) + " трлн";
+          return "$" + decimal((billions / 1000),1) + (state.locale === "ru" ? " трлн" : " T");
         }
-        return billions.toFixed(0) + " млрд";
+        return "$" + billions.toFixed(0) + (state.locale === "ru" ? " млрд" : " B");
       } else if (metric === "population") {
         // В миллионах
         const millions = num / 1e6;
         if (millions >= 1000) {
-          return (millions / 1000).toFixed(2) + " млрд";
+          return decimal((millions / 1000),2) + (state.locale === "ru" ? " млрд" : " B");
         }
-        return millions.toFixed(1) + " млн";
+        return decimal(millions,1) + (state.locale === "ru" ? " млн" : " M");
       } else {
         // Продолжительность жизни
-        return num.toFixed(1) + " лет";
+        return decimal(num,1) + (state.locale === "ru" ? " лет" : " years");
       }
     }
 
@@ -1108,6 +1022,7 @@
     async function loadAllData() {
       const countries = Object.keys(countryData);
       const loading = document.getElementById("loading");
+      loading.textContent = translations[state.locale].loading;
 
       try {
         // Загружаем данные параллельно
@@ -1124,17 +1039,17 @@
         };
 
         loading.style.display = "none";
-        renderBars();
-        renderComparison();
-        startAnimation();
+        updateYear();
 
       } catch (error) {
         loading.innerHTML = `
           <div class="error-message">
             <i class="fas fa-exclamation-triangle"></i>
+            <button class="control-btn" id="retry">${state.locale === "ru" ? "Повторить" : "Retry"}</button>
             <p data-i18n="error">${translations[state.locale].error}</p>
           </div>
         `;
+        document.getElementById("retry").onclick = loadAllData;
       }
     }
 
@@ -1151,7 +1066,7 @@
 
       const result = [];
       Object.keys(countryData).forEach(code => {
-        if (data[code] && data[code][year]) {
+        if (data[code]?.[year] != null) {
           result.push({
             code,
             value: data[code][year],
@@ -1170,15 +1085,18 @@
      * @description Отрисовка столбчатой диаграммы
      */
     function renderBars() {
+      if (!state.data.gdp) return;
       const container = document.getElementById("barContainer");
       const data = getDataForYear(state.currentMetric, state.currentYear);
 
+      document.getElementById("chartTitle").textContent =
+        translations[state.locale].chart[`${state.currentMetric}Title`];
       if (data.length === 0) {
-        container.innerHTML = "<div class=\"loading\"><span>Нет данных за этот год</span></div>";
+        container.innerHTML = "<div class=\"loading\"><span>" + (state.locale === "ru" ? "Нет данных за этот год" : "No data for this year") + "</span></div>";
         return;
       }
 
-      const maxValue = data[0].value;
+      const maxValue = data[0].value || 1;
       const barHeight = 38;
 
       container.innerHTML = data.map((item, index) => `
@@ -1188,16 +1106,12 @@
           <span class="bar-name">${sanitizeHTML(item.name)}</span>
           <div class="bar-wrapper">
             <div class="bar ${state.currentMetric}" style="width: ${(item.value / maxValue) * 100}%">
-              <span class="bar-value">${sanitizeHTML(formatNumber(item.value, state.currentMetric))}</span>
             </div>
           </div>
+          <span class="bar-value">${sanitizeHTML(formatNumber(item.value, state.currentMetric))}</span>
         </div>
       `).join("");
 
-      // Обновляем заголовок
-      const titleKey = `chart.${state.currentMetric}Title`;
-      document.getElementById("chartTitle").textContent =
-        translations[state.locale].chart[`${state.currentMetric}Title`];
     }
 
     /**
@@ -1205,6 +1119,7 @@
      * @description Отрисовка графика сравнения стран
      */
     function renderComparison() {
+      if (!state.data.gdp) return;
       const canvas = document.getElementById("comparisonCanvas");
       const ctx = canvas.getContext("2d");
 
@@ -1227,8 +1142,8 @@
       ctx.clearRect(0, 0, width, height);
 
       // Цвета для стран
-      const color1 = "#4ade80";
-      const color2 = "#f472b6";
+      const color1 = document.body.dataset.theme === "light" ? "#126648" : "#4ade80";
+      const color2 = document.body.dataset.theme === "light" ? "#99305b" : "#f472b6";
 
       // Собираем данные для графика
       const years = [];
@@ -1236,22 +1151,28 @@
       const values2 = [];
 
       for (let year = 1960; year <= 2023; year++) {
-        if (data1[year] || data2[year]) {
-          years.push(year);
-          values1.push(data1[year] || 0);
-          values2.push(data2[year] || 0);
-        }
+        years.push(year);
+        values1.push(data1[year] ?? null);
+        values2.push(data2[year] ?? null);
       }
 
-      if (years.length === 0) return;
-
-      const maxValue = Math.max(...values1, ...values2);
-      const padding = { top: 20, right: 20, bottom: 40, left: 60 };
+      if (![...values1, ...values2].some(value => value != null)) {
+        updateStats(country1, country2);
+        document.getElementById("comparisonLabel").textContent =
+          state.locale === "ru" ? "Нет данных за период" : "No data for this period";
+        return;
+      }
+      const maxValue = Math.max(1, ...values1, ...values2);
+      const t = translations[state.locale];
+      const metric = t.metrics[state.currentMetric];
+      const label = document.getElementById("comparisonLabel");
+      label.textContent = metric + " · " + state.currentYear;
+      const padding = { top: 42, right: 18, bottom: 36, left: 72 };
       const chartWidth = width - padding.left - padding.right;
       const chartHeight = height - padding.top - padding.bottom;
 
       // Рисуем оси
-      ctx.strokeStyle = getComputedStyle(document.documentElement)
+      ctx.strokeStyle = getComputedStyle(document.body)
         .getPropertyValue('--border-color').trim();
       ctx.lineWidth = 1;
 
@@ -1268,12 +1189,29 @@
       ctx.stroke();
 
       // Метки оси X
-      ctx.fillStyle = getComputedStyle(document.documentElement)
+      ctx.fillStyle = getComputedStyle(document.body)
         .getPropertyValue('--secondary-color').trim();
       ctx.font = "12px sans-serif";
+      ctx.textAlign = "right";
+      for (const fraction of [0, 0.5, 1]) {
+        const y = height - padding.bottom - fraction * chartHeight;
+        const tick = fraction ? formatNumber(maxValue * fraction, state.currentMetric) : "0";
+        ctx.fillText(tick, padding.left - 6, y + 4, padding.left - 8);
+      }
+      // Показываем выбранный год на графике всего периода.
+      const markerX = padding.left + years.indexOf(state.currentYear) * chartWidth / (years.length - 1);
+      ctx.save();
+      ctx.setLineDash([3, 4]);
+      ctx.strokeStyle = ctx.fillStyle;
+      ctx.beginPath();
+      ctx.moveTo(markerX, padding.top);
+      ctx.lineTo(markerX, height - padding.bottom);
+      ctx.stroke();
+      ctx.restore();
       ctx.textAlign = "center";
 
-      [1960, 1980, 2000, 2023].forEach(year => {
+      const ticks = chartWidth < 180 ? [1960, 1990, 2023] : [1960, 1980, 2000, 2023];
+      ticks.forEach(year => {
         const idx = years.indexOf(year);
         if (idx >= 0) {
           const x = padding.left + (idx / (years.length - 1)) * chartWidth;
@@ -1289,12 +1227,14 @@
         ctx.beginPath();
         ctx.strokeStyle = color;
         ctx.lineWidth = 2;
+        ctx.setLineDash(color === color2 ? [6, 3] : []);
 
         values.forEach((value, i) => {
           const x = padding.left + (i / (values.length - 1)) * chartWidth;
           const y = height - padding.bottom - (value / maxValue) * chartHeight;
 
-          if (i === 0) ctx.moveTo(x, y);
+          if (value == null) return;
+          if (i === 0 || values[i - 1] == null) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         });
 
@@ -1309,17 +1249,17 @@
       ctx.font = "13px sans-serif";
 
       ctx.fillStyle = color1;
-      ctx.fillRect(padding.left, legendY - 8, 16, 16);
-      ctx.fillStyle = getComputedStyle(document.documentElement)
+      ctx.fillRect(0, legendY - 8, 16, 16);
+      ctx.fillStyle = getComputedStyle(document.body)
         .getPropertyValue('--text-color').trim();
       ctx.textAlign = "left";
-      ctx.fillText(translations[state.locale].countries[country1], padding.left + 22, legendY + 4);
+      ctx.fillText(translations[state.locale].countries[country1], 22, legendY + 4, width / 2 - 28);
 
       ctx.fillStyle = color2;
-      ctx.fillRect(padding.left + 120, legendY - 8, 16, 16);
-      ctx.fillStyle = getComputedStyle(document.documentElement)
+      ctx.fillRect(width / 2, legendY - 8, 16, 16);
+      ctx.fillStyle = getComputedStyle(document.body)
         .getPropertyValue('--text-color').trim();
-      ctx.fillText(translations[state.locale].countries[country2], padding.left + 142, legendY + 4);
+      ctx.fillText(translations[state.locale].countries[country2], width / 2 + 22, legendY + 4, width / 2 - 24);
 
       // Обновляем статистику
       updateStats(country1, country2);
@@ -1342,11 +1282,11 @@
       [country1, country2].forEach(country => {
         metrics.forEach(metric => {
           const data = state.data[metric]?.[country] || {};
-          const currentValue = data[state.currentYear] || 0;
-          const startValue = data[1960] || currentValue;
-          const change = startValue > 0
+          const currentValue = data[state.currentYear];
+          const startValue = data[1960];
+          const change = currentValue != null && startValue > 0
             ? ((currentValue - startValue) / startValue * 100).toFixed(1)
-            : 0;
+            : null;
 
           const metricLabel = t.comparison[metric] || t.metrics[metric];
           const iconClass = metric === "lifeExpectancy" ? "fa-heart" : icons[metric];
@@ -1362,9 +1302,9 @@
                 </div>
               </div>
               <div class="stat-value">${sanitizeHTML(formatNumber(currentValue, metric))}</div>
-              <div class="stat-change ${change >= 0 ? "positive" : "negative"}">
+              <div style="display:${change === null || state.currentYear === 1960 ? "none" : "block"}" class="stat-change ${change >= 0 ? "positive" : "negative"}">
                 <i class="fas fa-arrow-${change >= 0 ? "up" : "down"}"></i>
-                ${Math.abs(change)}% ${sanitizeHTML(t.comparison.change)}
+                ${Math.abs(change).toLocaleString(state.locale)}% ${sanitizeHTML(t.comparison.change)}
               </div>
             </div>
           `;
@@ -1385,7 +1325,7 @@
 
       function animate(timestamp) {
         if (!state.isPlaying) {
-          state.animationFrame = requestAnimationFrame(animate);
+          state.animationFrame = null;
           return;
         }
 
@@ -1414,7 +1354,7 @@
      * @description Обновление отображения года
      */
     function updateYear() {
-      document.getElementById("yearDisplay").textContent = state.currentYear;
+
       document.getElementById("currentYear").textContent = state.currentYear;
       document.getElementById("timelineSlider").value = state.currentYear;
       renderBars();
@@ -1428,6 +1368,22 @@
     function updateLanguage() {
       const t = translations[state.locale];
       document.documentElement.lang = state.locale;
+      document.title = (state.locale === "en" ? "World data" : "Мировые данные") + " · AI Pages";
+      const en = state.locale === "en";
+      document.getElementById("speedSlider").ariaLabel = t.controls.speed;
+      const loading = document.getElementById("loading");
+      if (loading && !loading.querySelector("#retry")) loading.textContent = t.loading;
+      const theme = document.getElementById("themeToggle");
+      theme.ariaLabel = en ? "Dark theme" : "Тёмная тема";
+      theme.setAttribute("aria-pressed", document.body.dataset.theme !== "light");
+      document.getElementById("langToggle").textContent = en ? "RU" : "EN";
+      document.getElementById("langToggle").ariaLabel = en ? "Switch to Russian" : "Переключить на английский";
+      document.getElementById("country1").ariaLabel = en ? "First country" : "Первая страна";
+      document.getElementById("country2").ariaLabel = en ? "Second country" : "Вторая страна";
+      document.getElementById("timelineSlider").ariaLabel = en ? "Year" : "Год";
+      document.getElementById("playPauseBtn").title = en ? "Play or pause" : "Пуск или пауза";
+      document.getElementById("restartBtn").title = en ? "First year" : "Первый год";
+      if (document.getElementById("retry")) document.getElementById("retry").textContent = en ? "Retry" : "Повторить";
 
       // Обновляем все элементы с data-i18n
       document.querySelectorAll("[data-i18n]").forEach(el => {
@@ -1455,46 +1411,36 @@
     // Инициализация
     document.addEventListener("DOMContentLoaded", () => {
       // Загружаем настройки
-      const savedTheme = localStorage.getItem("theme");
-      const savedLang = localStorage.getItem("language");
-
-      if (savedTheme === "light") {
-        document.body.setAttribute("data-theme", "light");
-        document.getElementById("themeToggle").checked = false;
-      }
-
-      if (savedLang === "en") {
-        state.locale = "en";
-        document.getElementById("langToggle").checked = true;
+      document.getElementById("country1").value = "JPN";
+      document.getElementById("country2").value = "DEU";
+      /** @function restoreSettings @description Читает общие и прежние настройки. @returns {void} */
+      function restoreSettings() {
+        let theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        let lang = document.documentElement.lang;
+        try {
+          theme = localStorage.getItem("theme") || theme;
+          lang = localStorage.getItem("lang") || localStorage.getItem("language");
+        } catch { /* Используем системную тему. */ }
+        document.body.setAttribute("data-theme", theme === "light" ? "light" : "");
+        state.locale = lang === "en" ? "en" : "ru";
         updateLanguage();
       }
-
-      // Настройки
-      document.getElementById("settingsBtn").addEventListener("click", () => {
-        document.getElementById("settingsModal").classList.toggle("active");
+      restoreSettings();
+      window.addEventListener("storage", event => {
+        if (["theme", "lang"].includes(event.key)) restoreSettings();
       });
 
-      document.getElementById("themeToggle").addEventListener("change", (e) => {
-        const theme = e.target.checked ? "dark" : "light";
-        document.body.setAttribute("data-theme", e.target.checked ? "" : "light");
-        localStorage.setItem("theme", theme);
-        renderComparison();
-      });
-
-      document.getElementById("langToggle").addEventListener("change", (e) => {
-        state.locale = e.target.checked ? "en" : "ru";
-        localStorage.setItem("language", state.locale);
+      document.getElementById("themeToggle").onclick = () => {
+        const theme = document.body.dataset.theme === "light" ? "dark" : "light";
+        document.body.dataset.theme = theme;
+        try { localStorage.setItem("theme", theme); } catch { /* До перезагрузки. */ }
         updateLanguage();
-      });
-
-      // Закрытие настроек при клике вне
-      document.addEventListener("click", (e) => {
-        const modal = document.getElementById("settingsModal");
-        const btn = document.getElementById("settingsBtn");
-        if (!modal.contains(e.target) && !btn.contains(e.target)) {
-          modal.classList.remove("active");
-        }
-      });
+      };
+      document.getElementById("langToggle").onclick = () => {
+        state.locale = state.locale === "en" ? "ru" : "en";
+        try { localStorage.setItem("lang", state.locale); } catch { /* До перезагрузки. */ }
+        updateLanguage();
+      };
 
       // Управление метриками
       document.querySelectorAll(".metric-btn").forEach(btn => {
@@ -1509,7 +1455,9 @@
 
       // Управление воспроизведением
       document.getElementById("playPauseBtn").addEventListener("click", function() {
+        if (!state.data.gdp) return;
         state.isPlaying = !state.isPlaying;
+        if (state.isPlaying) startAnimation();
         this.classList.toggle("active", state.isPlaying);
         this.innerHTML = state.isPlaying
           ? "<i class=\"fas fa-pause\"></i>"
@@ -1545,6 +1493,20 @@
       // Загружаем данные
       loadAllData();
     });
+  // Восстанавливаем фильтры и прокрутку, когда работа открыта из общего поиска.
+  if (location.hash === "#from-search" && document.referrer) {
+    const originPage = new URL(document.referrer);
+    if (originPage.origin === location.origin && originPage.pathname === new URL("experiments.html", location.href).pathname) {
+      const back = document.querySelector('a[href="index.html"]');
+      back.href = originPage.href;
+      back.addEventListener("click", event => {
+        if (history.length > 1 && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
+          event.preventDefault();
+          history.back();
+        }
+      });
+    }
+  }
   </script>
 </body>
 </html>

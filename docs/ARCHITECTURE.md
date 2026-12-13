@@ -21,7 +21,7 @@
 
 ### Критически важные файлы
 
-- **Главный вход**: `index.html` (97KB, 1792 строки) - Центральный навигационный узел
+- **Главный вход**: `index.html` с выбранными работами и `experiments.html` с остальными проектами
 - **Основные приложения**: 25+ самодостаточных HTML файлов
 - **Тестовая инфраструктура**: `test_js/` (Playwright E2E), `tests/` (Python валидация)
 - **CI/CD**: `.github/workflows/static.yml`, `.github/workflows/quality-checks.yml`
@@ -30,6 +30,7 @@
 
 #### 🛠️ Инструменты разработки
 
+- **`frame.html`** — палитра Canvas и необязательное распознавание ResNet-18 на устройстве
 - **`python_editor.html`** (152KB) - Python среда с Pyodide
 - **`webllm-chat.html`** (48KB) - Локальный LLM интерфейс
 - **`webgpu_code_agent.html`** (44KB) - Агент для программирования на MiniCPM5-2B (Transformers.js + WebGPU)
@@ -270,7 +271,7 @@ document.getElementById('themeSwitch').addEventListener('change', () => {
 
 **Поддерживаемые страницы:**
 
-- ✅ `index.html` - Главная навигационная страница (checkbox переключатель)
+- ✅ `index.html` - Витрина с кнопками темы и языка
 - ✅ `audio_guide.html` - Аудиогид с миграцией из `audioguide-theme`
 - ✅ `professions.html` - Каталог профессий с миграцией из `settings.darkTheme`
 - ✅ `python_editor.html` - Python редактор с React компонентом
@@ -333,9 +334,12 @@ Quality Checks был `disabled_inactivity`; 23.10.2026 включён чере�
 согласованы на 1.65.0. Python Playwright остаётся на собственной версии из `requirements.txt`. Линт использует HTMLHint
 1.9.2 и рекомендуемую конфигурацию `@eslint/js` 10.0.1 вместе с ESLint 10.
 
-Каталог проверяется по действующим `.tool-card`, `#searchInput`, `#themeToggle`, `#langEn/#langRu` и
-`#listViewBtn/#gridViewBtn`; модального окна настроек и отдельной кнопки «Открыть» у карточки больше нет. Python и JS
-проверяют поиск, язык/тему/вид и их сохранение, навигацию по превью и адаптивность; JS дополнительно измеряет контраст.
+Ссылки в `index.html` и `experiments.html` заданы статически. Поиск по всему сайту читает разметку `article.work` с
+главной через `fetch`. При отказе остаётся локальный поиск по экспериментам. Состояние хранится в параметрах `scope`,
+`category`, `q`. Ключи `theme` и `lang` общие для каталога и девяти выбранных работ. Параметр `lang=ru` или `lang=en` в
+прямой ссылке выбирает язык при открытии. Тесты сверяют адреса с `tests/catalog.json` без JavaScript и проверяют
+настройки, поиск, контраст и навигацию.
+
 Рекомендатор загружает сериалы TVMaze. Его E2E использует сохранённый ответ API на HTTP-границе, а реальный загрузчик,
 фильтры, оценки и генератор рекомендаций выполняются в браузере.
 
@@ -394,10 +398,11 @@ AI Pages использует **архитектуру микро-фронтен
 
 | Категория       | Библиотека        | Версия       | Статус           | Файлы                                    |
 | --------------- | ----------------- | ------------ | ---------------- | ---------------------------------------- |
-| **UI & Icons**  | Font Awesome      | 5.15.4/6.4.0 | ✅ Зафиксировано | index.html, web-stable-diffusion         |
+| **ИИ**          | Transformers.js   | 2.17.2       | ✅ Зафиксировано | frame, rag-browser-search                |
+| **UI & Icons**  | Font Awesome      | 5.15.4/6.4.0 | ✅ Зафиксировано | diagram_editor, web-stable-diffusion     |
 | **3D Graphics** | Three.js          | 0.158.0      | ✅ Унифицировано | mp3_effects, liquid_simulation, 3d_balls |
 | **React**       | React/ReactDOM    | 18.x         | ✅ Унифицировано | react_news, tetris-react, python_editor  |
-| **Charts**      | Chart.js          | 4.4.1        | ✅ Зафиксировано | professions.html                         |
+| **Charts**      | Chart.js          | 4.4.1        | ✅ Зафиксировано | professions.html, ecommerce-dashboard    |
 | **Python**      | Pyodide           | 0.27.2       | ✅ Стабильно     | python_editor, gradio_lite               |
 | **Maps**        | OpenLayers        | 7.5.2        | ✅ Фиксированная | precipitation_map                        |
 | **Physics**     | Cannon.js         | 0.6.2        | ✅ Стабильно     | 3d_balls                                 |
@@ -447,8 +452,8 @@ function loadChartJS() {
 ```mermaid
 graph TD
     A[Пользователь] --> B[index.html - Главная]
-    B --> C[Поиск и навигация]
-    B --> D[Категории инструментов]
+    B --> C[Выбранные работы]
+    B --> D[experiments.html - Поиск и список]
 
     D --> E[🛠️ Dev Tools]
     D --> F[🎮 Games]
@@ -501,7 +506,8 @@ graph TD
 
 ```text
 AI-Pages/
-├── index.html                     # Главная страница-навигатор
+├── index.html                     # Выбранные работы
+├── experiments.html               # Эксперименты и поиск
 ├── *.html                         # 25+ самодостаточных приложений
 ├── docs/                          # Архитектурная документация
 ├── test_js/                       # Playwright E2E тесты

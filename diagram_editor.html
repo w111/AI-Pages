@@ -8,13 +8,13 @@
    blockdiag, seqdiag, actdiag, nwdiag, c4plantuml, erd,
    nomnoml, svgbob, vega, wavedrom)
 3. Библиотека шаблонов для каждого типа
-4. Авто-рендер при вводе (debounce 800мс)
+4. Отправка в Kroki только по команде пользователя
 5. Экспорт SVG и PNG, копирование SVG
 6. Перетаскиваемый разделитель панелей
 7. Подсказки синтаксиса, история (localStorage, 10 шт.)
 8. Темная/светлая тема, переключатель языка RU/EN
 9. Кнопка назад, адаптивный дизайн, полноэкранный превью
-Технические: Vanilla JS, Font Awesome 6.4.0, pako.js CDN,
+Технические: Vanilla JS, Font Awesome 6.4.0,
 CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
 -->
 <html lang="ru">
@@ -23,15 +23,14 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Редактор диаграмм — AI Pages</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-  <script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
   <style>
     /* Светлая тема */
     :root {
       --bg-primary: #ffffff; --bg-secondary: #f8fafb;
       --bg-tertiary: #f1f5f9; --bg-editor: #1e1e2e;
-      --text-primary: #1e293b; --text-secondary: #64748b;
+      --text-primary: #1e293b; --text-secondary: #526378;
       --text-editor: #cdd6f4; --border-color: #e2e8f0;
-      --accent: #10b981; --accent-hover: #059669;
+      --accent: #076850; --accent-hover: #05503e;
       --accent-light: rgba(16,185,129,0.1);
       --header-bg: rgba(255,255,255,0.88);
       --preview-bg: #ffffff; --divider-bg: #e2e8f0;
@@ -54,9 +53,9 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
     body.dark-theme {
       --bg-primary: #0f172a; --bg-secondary: #1e293b;
       --bg-tertiary: #334155; --bg-editor: #11111b;
-      --text-primary: #f1f5f9; --text-secondary: #94a3b8;
+      --text-primary: #f1f5f9; --text-secondary: #b9c6d8;
       --text-editor: #cdd6f4; --border-color: #334155;
-      --accent: #10b981; --accent-hover: #34d399;
+      --accent: #60dbb1; --accent-hover: #8eefcd;
       --accent-light: rgba(16,185,129,0.15);
       --header-bg: rgba(15,23,42,0.92);
       --preview-bg: #0f172a; --divider-bg: #334155;
@@ -184,6 +183,7 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
     .editor-textarea::placeholder { color:var(--line-number-text); }
     .editor-textarea::selection { background:rgba(16,185,129,0.25); }
     .line-numbers {
+      white-space:pre;
       position:absolute; top:0; left:0; width:44px; height:100%;
       background:var(--line-number-bg); padding:12px 8px 12px 0;
       text-align:right; font-family:"JetBrains Mono",monospace;
@@ -402,13 +402,81 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
       .toolbar { overflow-x:auto; flex-wrap:nowrap; }
       .toolbar-separator { display:none; }
     }
+    #themeToggle {font-size:23px}
+    .back-btn {width:auto;padding:0 6px;white-space:nowrap;text-decoration:none}
+    .toolbar-btn.primary {background:#205880;border-color:#205880}
+    .toolbar-btn.primary:hover {background:#164264}
+    @media(max-width:500px){.header-title{display:none}}
+    @media(max-height:720px){
+      body{overflow:auto;height:auto;min-height:100%}
+      .main-area{min-height:420px}
+      .editor-panel{min-height:190px}
+    }
+    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+    .preview-content svg,.fullscreen-content svg {background:#fff}
+    .editor-tab {opacity:1}
+    .toolbar-group {min-width:0;max-width:100%;flex-wrap:wrap}
+    .diagram-select {max-width:100%}
+    .header,.header-left {flex-wrap:wrap}
+    .editor-status,.line-numbers {color:#abb5c6}
+    @media(max-width:768px){
+      body {overflow:auto;min-height:100%;height:auto}
+      .main-area {min-height:430px;flex:none}
+      .editor-panel {height:clamp(190px,32vh,300px)}
+      .preview-panel {min-height:265px}
+      .toolbar {flex-shrink:0}
+      .toolbar-btn {max-width:100%;overflow-wrap:anywhere}
+      #btnDownloadSvg span,#btnDownloadPng span {display:inline}
+      #btnDownloadSvg i,#btnDownloadPng i {display:none}
+    }
+    .notice {font:14px/1.35 system-ui;padding:6px 14px;background:#fff0bf;color:#392805}
+    @media(max-width:768px){
+      .toolbar {flex-wrap:wrap;overflow:visible}
+      .toolbar-btn.primary span,.header-title span {display:inline}
+      .header-title {font-size:14px}
+      .header-title i,.toolbar-separator {display:none}
+      .toolbar-btn {min-width:38px;min-height:38px;padding:7px}
+    }
+
+    /* Одинаковые размеры, фокус и состояние переключателей мастерской. */
+    #themeToggle, #langToggle {
+      box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center;
+      width:42px; height:42px; min-width:42px; padding:0; margin:0;
+      background:transparent; color:inherit; border:1px solid transparent;
+      border-radius:7px; font:600 14px/1 system-ui,sans-serif; cursor:pointer;
+    }
+    #themeToggle {font:22px/1 Arial,sans-serif}
+    #themeToggle:hover, #langToggle:hover {background:transparent; color:inherit; border-color:currentColor; transform:none}
+    #themeToggle:focus-visible, #langToggle:focus-visible, a[href="index.html"]:focus-visible {
+      outline:2px solid currentColor;outline-offset:1px;
+    }
+    @media (prefers-reduced-motion:reduce) {
+      #themeToggle, #langToggle, a[href="index.html"] {transition:none}
+    }
   </style>
+<script>
+  // Прямая ссылка выбирает язык до первого отображения страницы.
+  const linkedLanguage = new URLSearchParams(location.search).get('lang');
+  if (['ru','en'].includes(linkedLanguage)) {
+    document.documentElement.lang = linkedLanguage;
+    try { localStorage.setItem('lang', linkedLanguage); } catch { /* Настройка вкладки. */ }
+  }
+  // Сохраняем фильтры, номер примера и якорь при смене языка.
+  new MutationObserver(() => {
+    const url = new URL(location.href);
+    const lang = document.documentElement.lang;
+    if (url.searchParams.get('lang') === lang || !['ru','en'].includes(lang)) return;
+    if (!url.searchParams.has('lang') && lang === 'ru') return;
+    url.searchParams.set('lang', lang);
+    try { history.replaceState(history.state, '', url); } catch { /* Локальный файл. */ }
+  }).observe(document.documentElement, {attributes:true, attributeFilter:['lang']});
+</script>
 </head>
 <body>
   <header class="header">
     <div class="header-left">
       <a href="index.html" class="control-btn back-btn" title="На главную">
-        <i class="fas fa-arrow-left"></i>
+        ← AI Pages
       </a>
       <div class="header-title">
         <i class="fas fa-project-diagram"></i>
@@ -425,6 +493,7 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
     </div>
   </header>
 
+  <div class="notice" data-i18n="notice"></div>
   <div class="toolbar">
     <div class="toolbar-group">
       <span class="toolbar-label" data-i18n="toolbarType">Тип:</span>
@@ -438,7 +507,7 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
       </button>
       <button class="toolbar-btn primary" id="btnRender">
         <i class="fas fa-play"></i>
-        <span data-i18n="btnRender">Рендер</span>
+        <span data-i18n="btnRender">Построить</span>
       </button>
     </div>
     <div class="toolbar-separator"></div>
@@ -503,7 +572,7 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
       <div class="preview-content" id="previewContent">
         <div class="preview-placeholder" id="previewPlaceholder">
           <i class="fas fa-project-diagram"></i>
-          <span data-i18n="previewEmpty">Введите код диаграммы и нажмите Рендер</span>
+          <span data-i18n="previewEmpty">Введите код диаграммы и нажмите «Построить»</span>
         </div>
       </div>
     </div>
@@ -524,7 +593,7 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
         <i class="fas fa-chevron-down"></i>
       </button>
     </div>
-    <div class="bottom-content">
+    <div class="bottom-content" tabindex="0">
       <div class="syntax-hints" id="syntaxPanel"></div>
       <div class="history-list" id="historyPanel" style="display:none;"></div>
     </div>
@@ -597,22 +666,6 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
       });
       return new XMLSerializer()
         .serializeToString(doc.documentElement);
-    }
-
-    /**
-     * @function debounce
-     * @description Задержка вызова функции
-     * @param {Function} fn - Функция
-     * @param {number} ms - Задержка в миллисекундах
-     * @returns {Function} Обёрнутая функция
-     */
-    function debounce(fn, ms) {
-      var timer = null;
-      return function() {
-        var ctx = this, args = arguments;
-        clearTimeout(timer);
-        timer = setTimeout(function() { fn.apply(ctx, args); }, ms);
-      };
     }
 
     /**
@@ -913,10 +966,10 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
     // === Локализация ===
     var I18N = {
       ru: {
-        title:"Редактор диаграмм", toolbarType:"Тип:", btnTemplates:"Шаблоны",
-        btnRender:"Рендер", btnSvg:"SVG", btnPng:"PNG", btnCopy:"Копировать",
+        notice:"При построении текст отправляется на kroki.io. Не вводите секретные данные.", title:"Редактор диаграмм", toolbarType:"Тип:", btnTemplates:"Шаблоны",
+        btnRender:"Построить", btnSvg:"SVG", btnPng:"PNG", btnCopy:"Копировать",
         btnFullscreen:"Полный экран", editorTab:"Исходный код", previewTab:"Превью",
-        previewEmpty:"Введите код диаграммы и нажмите Рендер",
+        previewEmpty:"Введите код диаграммы и нажмите «Построить»",
         tabSyntax:"Подсказки", tabHistory:"История",
         statusReady:"Готов", statusRendering:"Рендеринг...",
         statusError:"Ошибка", statusDone:"Готово",
@@ -928,7 +981,7 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
         formatWarning:"Код сохранён, но, вероятно, написан для другого формата — рендер может завершиться ошибкой"
       },
       en: {
-        title:"Diagram Editor", toolbarType:"Type:", btnTemplates:"Templates",
+        notice:"Rendering sends your text to kroki.io. Leave out private data.", title:"Diagram Editor", toolbarType:"Type:", btnTemplates:"Templates",
         btnRender:"Render", btnSvg:"SVG", btnPng:"PNG", btnCopy:"Copy",
         btnFullscreen:"Fullscreen", editorTab:"Source code", previewTab:"Preview",
         previewEmpty:"Enter diagram code on the left and click Render",
@@ -970,7 +1023,7 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
     /** @function loadTheme @description Загружает тему из localStorage */
     function loadTheme() {
       try {
-        var s = localStorage.getItem("diagramEditor-theme");
+        var s = localStorage.getItem("theme") || localStorage.getItem("diagramEditor-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
         if (s === "dark" || s === "light") state.theme = s;
       } catch (e) { /* localStorage недоступен */ }
       applyTheme();
@@ -978,13 +1031,13 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
     /** @function applyTheme @description Применяет текущую тему */
     function applyTheme() {
       document.body.classList.toggle("dark-theme", state.theme === "dark");
-      els.themeToggle.innerHTML = state.theme === "dark"
-        ? "<i class=\"fas fa-sun\"></i>" : "<i class=\"fas fa-moon\"></i>";
+      els.themeToggle.setAttribute("aria-pressed", state.theme === "dark");
+      els.themeToggle.textContent = "◐";
     }
     /** @function toggleTheme @description Переключает тему */
     function toggleTheme() {
       state.theme = state.theme === "dark" ? "light" : "dark";
-      try { localStorage.setItem("diagramEditor-theme", state.theme); }
+      try { localStorage.setItem("theme", state.theme); }
       catch (e) { /* localStorage недоступен */ }
       applyTheme();
     }
@@ -993,13 +1046,15 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
     /** @function loadLang @description Загружает язык из localStorage */
     function loadLang() {
       try {
-        var s = localStorage.getItem("diagramEditor-lang");
+        var s = localStorage.getItem("lang") || localStorage.getItem("diagramEditor-lang");
         if (s === "ru" || s === "en") state.lang = s;
-      } catch (e) { /* localStorage недоступен */ }
+      } catch (e) { state.lang = document.documentElement.lang; }
       applyLang();
     }
     /** @function applyLang @description Применяет текущий язык ко всему UI */
     function applyLang() {
+      document.documentElement.lang = state.lang;
+      document.title = I18N[state.lang].title + " · AI Pages";
       var t = I18N[state.lang];
       document.querySelectorAll("[data-i18n]").forEach(function(el) {
         var k = el.getAttribute("data-i18n");
@@ -1009,6 +1064,25 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
         var k = el.getAttribute("data-i18n-placeholder");
         if (t[k]) el.placeholder = t[k];
       });
+      document.querySelectorAll(".toolbar-btn").forEach(function(button) {
+        button.title = button.textContent.trim();
+      });
+      var en = state.lang === "en";
+      els.themeToggle.ariaLabel = els.themeToggle.title = en ? "Dark theme" : "Тёмная тема";
+      els.langToggle.ariaLabel = els.langToggle.title = en ? "Switch to Russian" : "Переключить на английский";
+      els.langToggle.textContent = en ? "RU" : "EN";
+      els.diagramType.ariaLabel = t.toolbarType;
+      els.editorTextarea.ariaLabel = en ? "Diagram source" : "Текст диаграммы";
+      els.btnCloseModal.title = els.btnExitFullscreen.title = en ? "Close" : "Закрыть";
+      els.btnZoomIn.title = en ? "Zoom in" : "Увеличить";
+      els.btnZoomOut.title = en ? "Zoom out" : "Уменьшить";
+      els.btnZoomReset.title = en ? "Reset zoom" : "Сбросить масштаб";
+      els.bottomToggle.title = en ? "Hints and history" : "Подсказки и история";
+      var status = state.status || "ready";
+      setStatus(status, t["status" + status[0].toUpperCase() + status.slice(1)]);
+      if (status === "ready") showPlaceholder();
+      if (status === "rendering") showLoading();
+      document.querySelector(".back-btn").title = "AI Pages";
       updateSyntaxHints();
       renderTemplates();
       renderHistory();
@@ -1016,7 +1090,7 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
     /** @function toggleLang @description Переключает язык RU/EN */
     function toggleLang() {
       state.lang = state.lang === "ru" ? "en" : "ru";
-      try { localStorage.setItem("diagramEditor-lang", state.lang); }
+      try { localStorage.setItem("lang", state.lang); }
       catch (e) { /* localStorage недоступен */ }
       applyLang();
     }
@@ -1042,8 +1116,7 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
     }
     /** @function syncScroll @description Синхронизирует скролл номеров строк */
     function syncScroll() {
-      els.lineNumbers.style.transform =
-        "translateY(-" + els.editorTextarea.scrollTop + "px)";
+      els.lineNumbers.scrollTop = els.editorTextarea.scrollTop;
     }
 
     // === Подсказки ===
@@ -1117,7 +1190,7 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
       els.editorTextarea.value = item.code;
       updateLineNumbers();
       updateSyntaxHints();
-      renderDiagram();
+      invalidatePreview();
     }
     /** @function renderHistory @description Рендерит список истории */
     function renderHistory() {
@@ -1168,6 +1241,8 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
      * @description Отправляет код в Kroki API и показывает SVG
      */
     function renderDiagram() {
+      invalidatePreview();
+      var request = revision;
       var code = els.editorTextarea.value.trim();
       var t = I18N[state.lang];
       if (!code) {
@@ -1189,13 +1264,15 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
           return resp.text();
         })
         .then(function(svg) {
+          if (request !== revision) return;
           state.currentSvg = svg;
           showSvg(svg);
-          setStatus("done", t.statusDone);
+          setStatus("done", I18N[state.lang].statusDone);
           addToHistory(code, type);
         })
         .catch(function(err) {
-          setStatus("error", t.statusError);
+          if (request !== revision) return;
+          setStatus("error", I18N[state.lang].statusError);
           showError(err.message);
         });
     }
@@ -1207,6 +1284,7 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
      * @param {string} text - Текст статуса
      */
     function setStatus(type, text) {
+      state.status = type;
       els.statusText.textContent = text;
       els.statusDot.className = "status-dot";
       if (type === "error") els.statusDot.classList.add("error");
@@ -1394,7 +1472,7 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
       state.diagramType = tpl.type;
       els.editorTextarea.value = tpl.code;
       updateLineNumbers(); updateSyntaxHints();
-      closeTemplateModal(); renderDiagram();
+      closeTemplateModal(); invalidatePreview();
     }
 
     /**
@@ -1405,6 +1483,7 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
      * @param {string} newType - Новый тип диаграммы
      * @returns {void}
      */
+    var initialExample = "";
     function changeDiagramType(newType) {
       var oldType = state.diagramType;
       var code = els.editorTextarea.value.trim();
@@ -1414,7 +1493,7 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
         if (!code) setDemoCode(newType);
         return;
       }
-      var isDemo = TEMPLATES.some(function(tpl) {
+      var isDemo = (oldType === "plantuml" && code === initialExample) || TEMPLATES.some(function(tpl) {
         return tpl.type === oldType && tpl.code.trim() === code;
       });
       if (isDemo) setDemoCode(newType);
@@ -1491,6 +1570,20 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
       });
     }
 
+    window.addEventListener("storage", function(event) {
+      if (event.key === "theme") loadTheme();
+      if (event.key === "lang") loadLang();
+    });
+
+    var revision = 0;
+    /** @function invalidatePreview @description Отменяет устаревший результат при правке. @returns {void} */
+    function invalidatePreview() {
+      revision++;
+      state.currentSvg = "";
+      showPlaceholder();
+      setStatus("ready", I18N[state.lang].statusReady);
+    }
+
     // === Привязка событий ===
     /** @function initEvents @description Привязывает все обработчики событий */
     function initEvents() {
@@ -1500,14 +1593,14 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
 
       // Тип диаграммы
       els.diagramType.addEventListener("change", function() {
+        invalidatePreview();
         changeDiagramType(els.diagramType.value);
       });
 
-      // Авто-рендер при вводе с debounce
-      var autoRender = debounce(renderDiagram, 800);
+
       els.editorTextarea.addEventListener("input", function() {
         updateLineNumbers();
-        autoRender();
+        invalidatePreview();
       });
 
       // Синхронизация скролла номеров строк
@@ -1520,6 +1613,7 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
           var s = this.selectionStart, en = this.selectionEnd;
           this.value = this.value.substring(0, s) + "  " + this.value.substring(en);
           this.selectionStart = this.selectionEnd = s + 2;
+          invalidatePreview();
           updateLineNumbers();
         }
         if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
@@ -1585,8 +1679,11 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
       updateSyntaxHints();
       initDivider();
       initEvents();
-      // Загрузка первого шаблона по умолчанию
-      els.editorTextarea.value = TEMPLATES[0].code;
+      // Принимаем только номера локальных примеров с главной.
+      const examples = [['Search','Page 12'],['Open','Book'],['Save','Saved']];
+      const id = new URLSearchParams(location.search).get('example');
+      const [request, reply] = examples[id === '1' || id === '2' ? Number(id) : 0];
+      els.editorTextarea.value = initialExample = `@startuml\nReader -> Archive : ${request}\nArchive --> Reader : ${reply}\n@enduml`;
       updateLineNumbers();
     }
 
@@ -1597,6 +1694,20 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
       init();
     }
   })();
+  // Восстанавливаем фильтры и прокрутку, когда работа открыта из общего поиска.
+  if (location.hash === "#from-search" && document.referrer) {
+    const originPage = new URL(document.referrer);
+    if (originPage.origin === location.origin && originPage.pathname === new URL("experiments.html", location.href).pathname) {
+      const back = document.querySelector('a[href="index.html"]');
+      back.href = originPage.href;
+      back.addEventListener("click", event => {
+        if (history.length > 1 && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
+          event.preventDefault();
+          history.back();
+        }
+      });
+    }
+  }
   </script>
 </body>
 </html>

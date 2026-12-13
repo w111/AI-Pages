@@ -1,1911 +1,643 @@
 <!DOCTYPE html>
+<!-- AI Pages. Статическая витрина браузерных приложений с общими настройками языка и темы. -->
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="AI Pages — открытая коллекция самодостаточных HTML-приложений без сборки. Изучайте исходный код и запускайте локально.">
-    <title>AI Pages — Коллекция одностраничных HTML-приложений</title>
-
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-
-    <style>
-        :root {
-            --background: 222 47% 6%;
-            --foreground: 210 40% 98%;
-            --card: 222 47% 10%;
-            --card-foreground: 210 40% 98%;
-            --primary: 217 91% 60%;
-            --primary-foreground: 222 47% 6%;
-            --secondary: 222 47% 15%;
-            --secondary-foreground: 210 40% 98%;
-            --muted: 222 30% 20%;
-            --muted-foreground: 215 20% 65%;
-            --border: 222 30% 18%;
-            --card-hover: 222 47% 14%;
-            --tag-bg: 222 47% 18%;
-            --tag-border: 222 30% 25%;
-            --destructive: 0 84% 60%;
-            --radius: 0.75rem;
-        }
-
-        /* Светлая тема */
-        [data-theme="light"] {
-            --background: 0 0% 98%;
-            --foreground: 222 47% 11%;
-            --card: 0 0% 100%;
-            --card-foreground: 222 47% 11%;
-            --primary: 217 91% 50%;
-            --primary-foreground: 0 0% 100%;
-            --secondary: 220 14% 96%;
-            --secondary-foreground: 222 47% 11%;
-            --muted: 220 14% 90%;
-            --muted-foreground: 220 9% 46%;
-            --border: 220 13% 87%;
-            --card-hover: 220 14% 98%;
-            --tag-bg: 220 14% 94%;
-            --tag-border: 220 13% 85%;
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Inter', system-ui, sans-serif;
-            background: hsl(var(--background));
-            color: hsl(var(--foreground));
-            min-height: 100vh;
-            -webkit-font-smoothing: antialiased;
-            line-height: 1.6;
-        }
-
-        h1, h2, h3, h4 {
-            font-family: 'Inter', system-ui, sans-serif;
-            letter-spacing: -0.02em;
-        }
-
-        ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
-        }
-        ::-webkit-scrollbar-track {
-            background: hsl(var(--background));
-        }
-        ::-webkit-scrollbar-thumb {
-            background: hsl(var(--muted));
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: hsl(var(--muted-foreground));
-        }
-
-        .container {
-            max-width: 1280px;
-            margin: 0 auto;
-            padding: 0 1rem;
-        }
-
-        @keyframes fade-in {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .animate-fade-in {
-            animation: fade-in 0.4s ease forwards;
-        }
-
-        .hero {
-            position: relative;
-            padding: 4rem 0 4.5rem;
-            overflow: hidden;
-        }
-
-        .hero-content {
-            position: relative;
-            text-align: center;
-        }
-
-        .hero-logo {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.75rem;
-            margin-bottom: 1.25rem;
-            opacity: 0;
-            animation: fade-in 0.4s ease forwards;
-        }
-
-        .hero-logo-icon {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .hero-logo-icon i {
-            width: 44px;
-            height: 44px;
-            color: hsl(var(--primary));
-        }
-
-        .hero-title {
-            font-size: clamp(2.5rem, 6vw, 3.75rem);
-            font-weight: 700;
-            color: hsl(var(--foreground));
-        }
-
-        .hero-tagline {
-            font-size: clamp(1.125rem, 2.5vw, 1.35rem);
-            font-weight: 500;
-            color: hsl(var(--foreground));
-            margin-bottom: 1rem;
-            opacity: 0;
-            animation: fade-in 0.4s ease 0.1s forwards;
-        }
-
-        .hero-description {
-            color: hsl(var(--muted-foreground));
-            max-width: 640px;
-            margin: 0 auto 2rem;
-            opacity: 0;
-            animation: fade-in 0.5s ease 0.3s forwards;
-        }
-
-        .hero-buttons {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: center;
-            gap: 1rem;
-            opacity: 0;
-            animation: fade-in 0.5s ease 0.45s forwards;
-        }
-
-        .btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.5rem;
-            padding: 0.875rem 1.75rem;
-            font-size: 0.9375rem;
-            font-weight: 500;
-            border-radius: var(--radius);
-            cursor: pointer;
-            transition: all 0.3s ease;
-            text-decoration: none;
-            border: none;
-        }
-
-        .btn-glow {
-            background: hsl(var(--primary));
-            color: hsl(var(--primary-foreground));
-        }
-
-        .btn-glow:hover {
-            transform: translateY(-1px);
-            filter: brightness(1.08);
-        }
-
-        .btn-outline {
-            background: transparent;
-            color: hsl(var(--foreground));
-            border: 1px solid hsl(var(--border));
-        }
-
-        .btn-outline:hover {
-            background: hsl(var(--secondary));
-            border-color: hsl(var(--primary) / 0.5);
-        }
-
-        .btn i {
-            width: 20px;
-            height: 20px;
-        }
-
-        .hero-stats {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 2rem;
-            margin-top: 3rem;
-            opacity: 0;
-            animation: fade-in 0.5s ease 0.6s forwards;
-        }
-
-        @media (min-width: 768px) {
-            .hero-stats {
-                gap: 4rem;
-            }
-        }
-
-        .hero-stat {
-            text-align: center;
-        }
-
-        .hero-stat-value {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: clamp(1.75rem, 4vw, 2.5rem);
-            font-weight: 700;
-            color: hsl(var(--foreground));
-        }
-
-        .hero-stat-label {
-            font-size: 0.875rem;
-            color: hsl(var(--muted-foreground));
-        }
-
-        .hero-stat-divider {
-            width: 1px;
-            height: 2rem;
-            background: hsl(var(--border));
-        }
-
-        .search-section {
-            padding-bottom: 3rem;
-        }
-
-        .search-container {
-            display: flex;
-            flex-direction: column;
-            gap: 1rem;
-            align-items: center;
-            justify-content: center;
-        }
-
-        @media (min-width: 640px) {
-            .search-container {
-                flex-direction: row;
-            }
-        }
-
-        .search-wrapper {
-            position: relative;
-            width: 100%;
-            max-width: 560px;
-        }
-
-        .search-input-container {
-            position: relative;
-            display: flex;
-            align-items: center;
-        }
-
-        .search-icon {
-            position: absolute;
-            left: 1rem;
-            width: 20px;
-            height: 20px;
-            color: hsl(var(--muted-foreground));
-        }
-
-        .search-input {
-            width: 100%;
-            height: 3rem;
-            padding: 0 1rem 0 3rem;
-            background: hsl(var(--secondary) / 0.5);
-            border: 1px solid hsl(var(--border));
-            border-radius: var(--radius);
-            color: hsl(var(--foreground));
-            font-size: 1rem;
-            outline: none;
-            transition: all 0.3s;
-        }
-
-        .search-input::placeholder {
-            color: hsl(var(--muted-foreground));
-        }
-
-        .search-input:focus {
-            border-color: hsl(var(--primary) / 0.5);
-            box-shadow: 0 0 0 2px hsl(var(--primary) / 0.2);
-        }
-
-        .view-toggle {
-            display: flex;
-            align-items: center;
-            gap: 0.25rem;
-            padding: 0.25rem;
-            background: hsl(var(--secondary) / 0.5);
-            border: 1px solid hsl(var(--border));
-            border-radius: 0.5rem;
-        }
-
-        .view-btn {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 36px;
-            height: 36px;
-            background: transparent;
-            border: none;
-            border-radius: 0.375rem;
-            color: hsl(var(--muted-foreground));
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .view-btn.active {
-            background: hsl(var(--primary));
-            color: hsl(var(--primary-foreground));
-        }
-
-        .view-btn:hover:not(.active) {
-            background: hsl(var(--muted));
-        }
-
-        .view-btn i {
-            width: 16px;
-            height: 16px;
-        }
-
-        .divider {
-            height: 1px;
-            background: linear-gradient(90deg, transparent, hsl(var(--border)), transparent);
-        }
-
-        .main-content {
-            padding: 3rem 0;
-        }
-
-        .category-section {
-            margin-bottom: 4rem;
-        }
-
-        .category-header {
-            margin-bottom: 1.5rem;
-        }
-
-        .category-title-row {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            margin-bottom: 0.5rem;
-        }
-
-        .category-icon {
-            width: 22px;
-            height: 22px;
-            color: hsl(var(--primary));
-            flex-shrink: 0;
-        }
-
-        .category-title {
-            font-size: 1.5rem;
-            font-weight: 700;
-            color: hsl(var(--foreground));
-        }
-
-        .category-line {
-            height: 2px;
-            background: linear-gradient(90deg, hsl(var(--primary)), hsl(var(--primary) / 0.5), transparent);
-            border-radius: 1px;
-            margin-bottom: 1rem;
-        }
-
-        .category-description {
-            color: hsl(var(--muted-foreground));
-            max-width: 640px;
-        }
-
-        .tools-grid {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 1.5rem;
-        }
-
-        @media (min-width: 768px) {
-            .tools-grid {
-                grid-template-columns: repeat(2, 1fr);
-            }
-        }
-
-        @media (min-width: 1024px) {
-            .tools-grid {
-                grid-template-columns: repeat(3, 1fr);
-            }
-        }
-
-        .tools-list {
-            display: flex;
-            flex-direction: column;
-            gap: 1rem;
-        }
-
-        .tool-card {
-            position: relative;
-            overflow: hidden;
-            border-radius: var(--radius);
-            border: 1px solid hsl(var(--border));
-            background: hsl(var(--card));
-            transition: all 0.5s ease;
-        }
-
-        .tool-card:hover {
-            border-color: hsl(var(--primary) / 0.5);
-            background: hsl(var(--card-hover));
-            box-shadow: 0 20px 40px -20px hsl(var(--primary) / 0.2);
-        }
-
-        .tool-card.grid-view {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .tool-card.list-view {
-            display: flex;
-            flex-direction: column;
-        }
-
-        @media (min-width: 768px) {
-            .tool-card.list-view {
-                flex-direction: row;
-                align-items: stretch;
-            }
-        }
-
-        .tool-preview {
-            position: relative;
-            overflow: hidden;
-            background: hsl(var(--secondary));
-        }
-
-        .grid-view .tool-preview {
-            height: 160px;
-        }
-
-        .list-view .tool-preview {
-            width: 100%;
-            height: 192px;
-        }
-
-        @media (min-width: 768px) {
-            .list-view .tool-preview {
-                width: 288px;
-                min-height: 200px;
-                height: auto;
-            }
-        }
-
-        .tool-preview img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            transition: transform 0.5s ease;
-        }
-
-        .tool-card:hover .tool-preview img {
-            transform: scale(1.05);
-        }
-
-        .tool-preview-gradient {
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(to top, hsl(var(--card)), hsl(var(--card) / 0.2), transparent);
-        }
-
-        .tool-preview-title {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            padding: 1rem;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-        .tool-preview-title i {
-            width: 20px;
-            height: 20px;
-            color: hsl(var(--primary));
-            flex-shrink: 0;
-        }
-
-        .tool-preview-title h3 {
-            font-size: 1.125rem;
-            font-weight: 600;
-            color: hsl(var(--foreground));
-            line-height: 1.3;
-        }
-
-        .tool-badge {
-            position: absolute;
-            top: 0.75rem;
-            right: 0.75rem;
-            padding: 0.125rem 0.5rem;
-            font-size: 0.75rem;
-            font-weight: 600;
-            background: hsl(var(--primary));
-            color: hsl(var(--primary-foreground));
-            border-radius: 999px;
-        }
-
-        .tool-content {
-            display: flex;
-            flex-direction: column;
-            flex: 1;
-            padding: 1.25rem;
-        }
-
-        @media (min-width: 768px) {
-            .list-view .tool-content {
-                justify-content: space-between;
-            }
-        }
-
-        .tool-description {
-            color: hsl(var(--muted-foreground));
-            font-size: 0.875rem;
-            line-height: 1.6;
-            margin-bottom: 0.75rem;
-        }
-
-        .tool-note {
-            display: flex;
-            align-items: flex-start;
-            gap: 0.375rem;
-            font-size: 0.75rem;
-            color: hsl(var(--muted-foreground));
-            margin-bottom: 0.5rem;
-        }
-
-        .tool-note span {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.25rem;
-            color: #fbbf24;
-            font-weight: 500;
-            flex-shrink: 0;
-        }
-
-        .tool-note i {
-            width: 14px;
-            height: 14px;
-        }
-
-        .tool-tags {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.5rem;
-            margin-top: 1rem;
-        }
-
-        .tag {
-            padding: 0.25rem 0.625rem;
-            font-size: 0.75rem;
-            font-weight: 500;
-            font-family: 'JetBrains Mono', monospace;
-            background: hsl(var(--tag-bg));
-            color: hsl(var(--primary));
-            border: 1px solid hsl(var(--tag-border));
-            border-radius: 0.375rem;
-            transition: all 0.2s;
-        }
-
-        .tag:hover {
-            background: hsl(var(--primary) / 0.15);
-            border-color: hsl(var(--primary) / 0.3);
-        }
-
-        .tool-action {
-            margin-top: 1.25rem;
-        }
-
-        @media (min-width: 768px) {
-            .list-view .tool-action {
-                align-self: flex-start;
-            }
-        }
-
-        .grid-view .tool-action .btn {
-            width: 100%;
-        }
-
-        .footer {
-            border-top: 1px solid hsl(var(--border));
-            background: hsl(var(--card) / 0.5);
-            padding: 2rem 0;
-        }
-
-        .footer-content {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: space-between;
-            gap: 1rem;
-        }
-
-        @media (min-width: 768px) {
-            .footer-content {
-                flex-direction: row;
-            }
-        }
-
-        .footer-made {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            color: hsl(var(--muted-foreground));
-        }
-
-        .footer-made i {
-            width: 16px;
-            height: 16px;
-            color: hsl(var(--destructive));
-            fill: hsl(var(--destructive));
-        }
-
-        .footer-github {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            color: hsl(var(--muted-foreground));
-            text-decoration: none;
-            transition: color 0.2s;
-        }
-
-        .footer-github:hover {
-            color: hsl(var(--foreground));
-        }
-
-        .footer-github i {
-            width: 20px;
-            height: 20px;
-        }
-
-        .no-results {
-            text-align: center;
-            padding: 4rem 0;
-        }
-
-        .no-results p {
-            color: hsl(var(--muted-foreground));
-            font-size: 1.125rem;
-        }
-
-        .no-results p:last-child {
-            margin-top: 0.5rem;
-        }
-
-        .hidden {
-            display: none !important;
-        }
-
-        /* Панель настроек */
-        .settings-panel {
-            position: fixed;
-            top: 1rem;
-            right: 1rem;
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-            padding: 0.5rem 1rem;
-            background: hsl(var(--card));
-            border: 1px solid hsl(var(--border));
-            border-radius: var(--radius);
-            z-index: 100;
-        }
-
-        .settings-option {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-        .settings-label {
-            font-size: 0.75rem;
-            font-weight: 500;
-            color: hsl(var(--muted-foreground));
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-        }
-
-        /* Toggle Switch */
-        .toggle-switch {
-            position: relative;
-            width: 48px;
-            height: 24px;
-        }
-
-        .toggle-switch input {
-            opacity: 0;
-            width: 0;
-            height: 0;
-        }
-
-        .slider {
-            position: absolute;
-            cursor: pointer;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: hsl(var(--muted));
-            transition: 0.3s;
-            border-radius: 24px;
-        }
-
-        .slider::before {
-            position: absolute;
-            content: "";
-            height: 18px;
-            width: 18px;
-            left: 3px;
-            bottom: 3px;
-            background: hsl(var(--foreground));
-            transition: 0.3s;
-            border-radius: 50%;
-        }
-
-        input:checked + .slider {
-            background: hsl(var(--primary));
-        }
-
-        input:checked + .slider::before {
-            transform: translateX(24px);
-        }
-
-        /* Иконки в переключателе */
-        .toggle-icons {
-            position: absolute;
-            top: 50%;
-            transform: translateY(-50%);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            width: 100%;
-            padding: 0 6px;
-            pointer-events: none;
-        }
-
-        .toggle-icons i {
-            width: 12px;
-            height: 12px;
-            color: hsl(var(--muted-foreground));
-        }
-
-        input:checked + .slider + .toggle-icons i:first-child {
-            color: hsl(var(--primary-foreground));
-        }
-
-        input:not(:checked) + .slider + .toggle-icons i:last-child {
-            color: hsl(var(--foreground));
-        }
-
-        /* Языковой переключатель */
-        .lang-toggle {
-            display: flex;
-            align-items: center;
-            gap: 0.25rem;
-            padding: 0.25rem;
-            background: hsl(var(--muted));
-            border-radius: 0.5rem;
-        }
-
-        .lang-btn {
-            padding: 0.25rem 0.5rem;
-            font-size: 0.75rem;
-            font-weight: 600;
-            background: transparent;
-            border: none;
-            border-radius: 0.375rem;
-            color: hsl(var(--muted-foreground));
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .lang-btn.active {
-            background: hsl(var(--primary));
-            color: hsl(var(--primary-foreground));
-        }
-
-        .lang-btn:hover:not(.active) {
-            background: hsl(var(--secondary));
-        }
-
-        /* Кликабельная превью карточки */
-        .tool-preview-link {
-            display: block;
-            cursor: pointer;
-            text-decoration: none;
-            color: inherit;
-        }
-
-        .tool-preview-link:hover .tool-preview img {
-            transform: scale(1.05);
-        }
-
-        @media (max-width: 640px) {
-            .settings-panel {
-                top: 0.5rem;
-                right: 0.5rem;
-                padding: 0.375rem 0.75rem;
-                gap: 0.75rem;
-            }
-
-            .settings-label {
-                display: none;
-            }
-
-            .toggle-switch {
-                width: 40px;
-                height: 20px;
-            }
-
-            .slider::before {
-                height: 14px;
-                width: 14px;
-            }
-
-            input:checked + .slider::before {
-                transform: translateX(20px);
-            }
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мастерская веб-проектов · AI Pages</title>
+<link rel="icon" href="favicon.ico">
+<link rel="icon" type="image/svg+xml" href="mark.svg">
+<link rel="canonical" href="https://w111.github.io/AI-Pages/">
+<meta property="og:url" content="https://w111.github.io/AI-Pages/">
+<meta property="og:site_name" content="AI Pages">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="AI Pages — мастерская веб-проектов">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Мастерская веб-проектов · AI Pages">
+<meta property="og:description" content="Я собираю инструменты для кода, данных и звука. Каждая работа помещается в один HTML-файл.">
+<meta property="og:image" content="https://w111.github.io/AI-Pages/screenshots/portfolio.png">
+<meta name="description" content="Я собираю инструменты для кода, данных и звука. Каждая работа помещается в один HTML-файл.">
+<style>
+* {
+  box-sizing: border-box;
+}
+:root {
+  --paper: #f9f8f3;
+  --ink: #21231f;
+  --muted: #5b6059;
+  --rule: #cbcfc5;
+  --accent: #bb3819;
+  --sun: #fadd76;
+  --blue: #d5e6f7;
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  --paper: #181a19;
+  --ink: #f5f4ec;
+  --muted: #b8beb6;
+  --rule: #484c47;
+  --accent: #ff987b;
+  --sun: #e9c869;
+  --blue: #b6cfe5;
+  color-scheme: dark;
+}
+[hidden],
+html[lang='ru'] [lang='en'],
+html[lang='en'] [lang='ru'] {
+  display: none !important;
+}
+[lang] {
+  overflow-wrap: anywhere;
+}
+body {
+  max-width: 1232px;
+  padding: 0 48px;
+  margin: auto;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    17px/1.45 Arial,
+    sans-serif;
+}
+a,
+button,
+summary,
+input,
+select {
+  color: inherit;
+  font: inherit;
+}
+a {
+  text-decoration: none;
+}
+a:hover,
+summary:hover,
+button:hover {
+  color: var(--accent);
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+header,
+nav,
+footer,
+.brand,
+.settings-option,
+.actions,
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+header,
+footer {
+  min-height: 84px;
+  font-size: 15px;
+}
+header {
+  border-bottom: 1px solid var(--rule);
+}
+.brand {
+  font-size: 24px;
+  font-weight: 750;
+  letter-spacing: -1px;
+  gap: 9px;
+  margin-right: auto;
+}
+nav a[aria-current],
+details a,
+footer a {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-color: var(--accent);
+}
+.settings-option {
+  gap: 4px;
+}
+button,
+summary,
+select {
+  cursor: pointer;
+}
+button {
+  border: none;
+  background: none;
+  padding: 8px;
+  min-width: 42px;
+  min-height: 42px;
+}
+button svg {
+  vertical-align: middle;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1,
+h2 {
+  overflow-wrap: normal;
+  line-height: 1.03;
+  letter-spacing: -0.047em;
+  font-weight: 700;
+}
+h1 {
+  font-size: clamp(44px, 6vw, 86px);
+}
+h2 {
+  font-size: clamp(34px, 3.6vw, 52px);
+}
+.intro {
+  padding: 64px 0 56px;
+}
+.intro p {
+  font-size: clamp(18px, 1.65vw, 24px);
+  color: var(--muted);
+  margin-top: 15px;
+  letter-spacing: -0.02em;
+}
+.work {
+  display: grid;
+  grid-template-columns: 36fr 59fr;
+  align-items: center;
+  gap: 5%;
+  border-top: 1px solid var(--rule);
+  padding: 36px 0 48px;
+}
+.copy p {
+  margin: 16px 0 24px;
+  max-width: 36ch;
+}
+.label {
+  display: block;
+  font-size: 14px;
+  color: var(--accent);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  margin-bottom: 20px;
+}
+.launch {
+  display: inline-flex;
+  align-items: center;
+  gap: 22px;
+  border-radius: 100px;
+  padding: 13px 22px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: bold;
+}
+.launch:hover {
+  color: var(--paper);
+  background: var(--accent);
+}
+details {
+  margin-top: 18px;
+  font-size: 15px;
+  color: var(--muted);
+}
+details p {
+  margin-bottom: 10px !important;
+}
+figure {
+  margin: 0;
+  color: #23251f;
+  background: var(--sun);
+  padding: 6%;
+  min-width: 0;
+  min-height: 346px;
+  display: grid;
+  align-content: center;
+  gap: 26px;
+  position: relative;
+}
+.sheet {
+  background-image: radial-gradient(#6b53142b 0.9px, transparent 1px);
+  background-size: 14px 14px;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 2%;
+  padding: 4%;
+}
+code {
+  white-space: pre-wrap;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font:
+    clamp(12px, 1.04vw, 15px) / 1.9 Menlo,
+    Consolas,
+    monospace;
+  background: #fffdf4;
+  box-shadow: 4px 5px #28272022;
+  padding: 1.3em;
+  transform: rotate(-3deg);
+  justify-self: center;
+}
+code b {
+  color: #b32f13;
+}
+.sheet svg {
+  width: 100%;
+}
+figcaption {
+  position: absolute;
+  bottom: 16px;
+  left: 5%;
+  font-size: 14px;
+}
+.chart {
+  background: var(--blue);
+  padding-bottom: 70px;
+}
+.chart strong {
+  font-size: 22px;
+}
+.bar {
+  height: 24px;
+  background: #263f62;
+  margin-top: 5px;
+}
+.bar.second {
+  background: #44668c;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.more {
+  border-block: 1px solid var(--rule);
+  padding: 40px 0;
+  font-size: clamp(26px, 3vw, 42px);
+  letter-spacing: -0.04em;
+}
+footer {
+  justify-content: space-between;
+  color: var(--muted);
+  padding: 26px 0;
+}
+@media (max-width: 1030px) {
+  body {
+    padding: 0 28px;
+  }
+  .sheet {
+    grid-template-columns: 1fr;
+    gap: 0;
+    padding: 26px 14px 42px;
+  }
+  .sheet svg {
+    max-width: 230px;
+    justify-self: center;
+  }
+  code {
+    transform: none;
+    padding: 8px 14px;
+    line-height: 1.45;
+  }
+  .work {
+    grid-template-columns: 1fr 1fr;
+  }
+  header,
+  nav {
+    gap: 14px;
+  }
+}
+@media (max-width: 740px) {
+  body {
+    padding: 0 18px;
+    font-size: 16px;
+  }
+  header {
+    flex-wrap: wrap;
+    gap: 0;
+    min-height: auto;
+    padding: 10px 0;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    gap: 16px;
+    font-size: 14px;
+    padding: 8px 0 4px;
+  }
+  nav a:last-child {
+    margin-left: auto;
+  }
+  nav {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .brand {
+    font-size: 21px;
+  }
+  .intro {
+    padding: 26px 0;
+  }
+  h1 {
+    font-size: clamp(30px, 8.8vw, 54px);
+  }
+  .intro p {
+    font-size: 17px;
+    margin-top: 12px;
+  }
+  .work {
+    grid-template-columns: 100%;
+    gap: 20px;
+    padding: 24px 0;
+  }
+  .label {
+    margin-bottom: 10px;
+  }
+  h2 {
+    font-size: clamp(28px, 8.3vw, 34px);
+  }
+  .copy p {
+    margin: 10px 0 16px;
+  }
+  details {
+    margin-top: 12px;
+  }
+  figure {
+    min-height: 280px;
+  }
+  .sheet svg {
+    width: 195px;
+  }
+  .sheet {
+    padding-top: 18px;
+  }
+  figcaption {
+    bottom: 12px;
+    font-size: 12px;
+  }
+  .more {
+    padding: 24px 0;
+  }
+  footer {
+    font-size: 14px;
+  }
+}
+.actions {
+  justify-content: flex-end;
+  margin: -38px 0 14px;
+  font-size: 15px;
+}
+@media (max-width: 740px) {
+  .actions {
+    margin: -18px 0 16px;
+    justify-content: flex-start;
+  }
+}
+/* Остальные проекты оставляем компактными и читаемыми с клавиатуры. */
+.compact {grid-template-columns:3fr 2fr;padding:28px 0;align-items:start}
+.compact .label {margin-bottom:8px}
+.compact h2 {font-size:clamp(24px,2.3vw,34px);letter-spacing:-.035em}
+.compact .launch {color:inherit;background:none;border-radius:0;padding:0;font:inherit;gap:12px}
+.compact .launch:hover {color:var(--accent)}
+.compact p {max-width:58ch;margin:10px 0}
+.compact details {margin-top:8px}
+.sample {font:16px/1.5 monospace;justify-self:end;margin-top:32px}
+@media(max-width:740px){
+  .compact {grid-template-columns:100%;gap:10px}
+  .sample {justify-self:start;margin:0;font-size:14px}
+}
+.skip {position:absolute;left:12px;top:-120px;padding:12px;background:var(--paper);z-index:5}
+.skip:focus {top:12px}
+:focus-visible {outline:3px solid var(--accent);outline-offset:3px}
+.strip {display:block;width:clamp(180px,24vw,340px);height:64px;background:linear-gradient(100deg,#203b48 25%,#669b9e 25% 44%,#f1d4a1 44% 74%,#ce5835 74% 90%,#69372d 90%)}
+.intro p {max-width:48ch;text-wrap:pretty}
+.actions {margin:0 0 16px;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.intro {padding-bottom:24px}
+.actions span:first-child {font-variant-numeric:tabular-nums}
+@media(max-width:740px){.actions{font-size:14px}.intro p{line-height:1.4}}
+  .sheet figcaption {right:5%;display:flex;justify-content:space-between;align-items:center;bottom:5px}
+  .sheet button {font-size:inherit;color:#24241d;text-decoration:underline;text-underline-offset:4px;padding:4px}
+  .sheet button:focus-visible {outline-color:#24241d;outline-offset:0}
+  .sheet {padding-bottom:54px}
+  .sheet code {font-size:clamp(11px,1.1vw,14px)}
+  @media(max-width:1030px){.sheet code{font-size:13px}}
+  @media(max-width:360px){.sheet code{font-size:11px}}
+  @media(max-width:340px){.sheet figcaption>span{max-width:95px}}
+</style>
+<script>
+  // Прямая ссылка выбирает язык до первого отображения страницы.
+  const linkedLanguage = new URLSearchParams(location.search).get('lang');
+  if (['ru','en'].includes(linkedLanguage)) {
+    document.documentElement.lang = linkedLanguage;
+    try { localStorage.setItem('lang', linkedLanguage); } catch { /* Настройка вкладки. */ }
+  }
+  // Сохраняем фильтры, номер примера и якорь при смене языка.
+  new MutationObserver(() => {
+    const url = new URL(location.href);
+    const lang = document.documentElement.lang;
+    if (url.searchParams.get('lang') === lang || !['ru','en'].includes(lang)) return;
+    if (!url.searchParams.has('lang') && lang === 'ru') return;
+    url.searchParams.set('lang', lang);
+    try { history.replaceState(history.state, '', url); } catch { /* Локальный файл. */ }
+  }).observe(document.documentElement, {attributes:true, attributeFilter:['lang']});
+</script>
 </head>
 <body>
-    <!-- Settings Panel -->
-    <div class="settings-panel">
-        <!-- Theme Toggle -->
-        <div class="settings-option">
-            <label class="toggle-switch" title="Переключить тему">
-                <input type="checkbox" id="themeToggle">
-                <span class="slider"></span>
-                <span class="toggle-icons">
-                    <i data-lucide="moon"></i>
-                    <i data-lucide="sun"></i>
-                </span>
-            </label>
-        </div>
+<a class="skip" href="#tools"><span lang="ru">К содержанию</span><span lang="en">Skip to content</span></a>
+<header>
+<a class="brand" href="index.html"><svg width="30" height="32" viewBox="0 0 30 32" aria-hidden="true"><path fill="var(--accent)" d="M1 9 21 1v22L1 31z"/><path fill="var(--ink)" stroke="var(--paper)" stroke-width="2" d="M9 4 29 10v21L9 25z"/></svg>AI Pages</a>
+<nav><a href="index.html" aria-current="page"><span lang="ru">Работы</span><span lang="en">Work</span></a><a href="experiments.html" ><span lang="ru">Эксперименты</span><span lang="en">Experiments</span></a><a href="https://github.com/w111/AI-Pages">GitHub ↗</a></nav>
+<div hidden class="settings-option" id="controls">
+<button id="theme" type="button"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" stroke="currentColor" fill="none" stroke-width="1.6"/><path d="M10 2a8 8 0 0 0 0 16Z" fill="currentColor"/></svg></button>
+<button type="button" id="language">EN</button>
+</div>
+</header>
+<main id="tools" tabindex="-1">
+<div class="intro"><h1><span lang="ru">Мастерская веб-проектов</span><span lang="en">Web workshop</span></h1><p><span lang="ru">Я собираю инструменты для кода, данных и звука. Каждая работа помещается в один HTML-файл.</span><span lang="en">I build tools for code, data and sound. Each one fits in a single HTML file.</span></p></div>
+<div class="actions"><span><span lang="ru">Избранное · 09</span><span lang="en">Selected · 09</span></span><a href="experiments.html?scope=all#searchInput"><span lang="ru">Найти проект</span><span lang="en">Find a project</span> ↗</a></div><article class="work" data-category="web-apps" data-tags="PlantUML · Kroki Mermaid Graphviz SVG PNG JavaScript">
+<div class="copy">
+<span class="label">PlantUML · Kroki</span>
+<h2><span lang="ru">Редактор диаграмм</span><span lang="en">Diagram editor</span></h2><p><span lang="ru">Опишите обмен сообщениями и скачайте схему в SVG или PNG.</span><span lang="en">Describe an exchange of messages and export the diagram as SVG or PNG.</span></p>
+<a class="launch" href="diagram_editor.html"><span lang="ru">Открыть редактор</span><span lang="en">Open editor</span> <span aria-hidden="true">↗</span></a>
+<details><summary><span lang="ru">Как устроено</span><span lang="en">How it works</span></summary><p><span lang="ru">Текст можно править локально. По команде «Построить» редактор отправит его в Kroki и получит векторную схему.</span><span lang="en">Edit locally. Render sends the text to Kroki and returns a vector diagram.</span></p><a href="https://github.com/w111/AI-Pages/blob/main/diagram_editor.html"><span lang="ru">Исходный код</span><span lang="en">Source code</span> ↗</a></details>
+</div><figure class="sheet">
+<code aria-live="polite" aria-atomic="true"><b>@startuml</b>
+Reader <b>-&gt;</b> Archive : <span id="request">Search</span>
+Archive <b>--&gt;</b> Reader : <span id="reply">Page 12</span>
+<b>@enduml</b></code>
+<svg viewBox="0 0 268 230" role="img" aria-label="Reader → Archive · Search, Archive → Reader · Page 12">
+<g fill="#fffdf4" stroke="#24241d" stroke-width="2"><rect x="3" y="10" width="104" height="42" rx="3"/><rect x="161" y="10" width="104" height="42" rx="3"/><path stroke-dasharray="5 4" d="M55 52v160M213 52v160"/></g>
+<g text-anchor="middle" font-family="Arial" font-size="17" fill="#201f19"><text x="55" y="37">Reader</text><text x="213" y="37">Archive</text><text x="134" y="98" id="requestText">Search</text><text x="134" y="158" id="replyText">Page 12</text></g>
+<path stroke="#222" stroke-width="2.5" d="M55 108h155"/><path d="M212 108l-14 -7v14z"/>
+<path stroke="#af3015" stroke-width="2.5" stroke-dasharray="6 4" d="M213 168H56"/><path fill="#af3015" d="M56 168l14 -7v14z"/>
+</svg><figcaption>
+<span><span lang="ru">Текст → схема</span><span lang="en">Text → diagram</span></span>
+<button id="cycle" hidden><span lang="ru">Другой пример</span><span lang="en">Next example</span> ↻</button>
+</figcaption></figure>
+</article><article class="work" data-category="maps" data-tags="World Bank · Canvas 2D JavaScript API">
+<div class="copy">
+<span class="label">World Bank · Canvas 2D</span>
+<h2><span lang="ru">Мировые данные</span><span lang="en">World data</span></h2><p><span lang="ru">Сравните две страны по населению, ВВП и продолжительности жизни с 1960 по 2023 год.</span><span lang="en">Compare population, GDP and life expectancy in two countries from 1960 to 2023.</span></p>
+<a class="launch" href="world-data-infographic.html"><span lang="ru">Сравнить страны</span><span lang="en">Compare countries</span> <span aria-hidden="true">↗</span></a>
+<details><summary><span lang="ru">Как устроено</span><span lang="en">How it works</span></summary><p><span lang="ru">Данные приходят из API Всемирного банка. Пропуски остаются разрывами на графике.</span><span lang="en">Figures come from the World Bank API. Missing values leave gaps in the chart.</span></p><a href="https://github.com/w111/AI-Pages/blob/main/world-data-infographic.html"><span lang="ru">Исходный код</span><span lang="en">Source code</span> ↗</a></details>
+</div><figure class="chart"><strong><span lang="ru">Население в 2023 году</span><span lang="en">Population in 2023</span></strong>
+<div><div class="row"><span lang="ru">Япония</span><span lang="en">Japan</span><span lang="ru">124,5 млн</span><span lang="en">124.5 M</span></div><div class="bar"></div></div>
+<div><div class="row"><span lang="ru">Германия</span><span lang="en">Germany</span><span lang="ru">83,3 млн</span><span lang="en">83.3 M</span></div><div class="bar second" style="width:66.9%"></div></div>
+<figcaption><a href="https://data.worldbank.org/indicator/SP.POP.TOTL?locations=JP-DE">World Bank · SP.POP.TOTL ↗</a></figcaption></figure>
+</article>
+<article class="work compact" data-category="dev-tools" data-tags="ResNet-18 Transformers.js ONNX Canvas WASM CSS">
+  <div class="copy">
+    <span class="label">Canvas · ResNet-18</span>
+    <h2><a class="launch" href="frame.html"><span lang="ru">Цвет кадра</span><span lang="en">Frame palette</span> <span aria-hidden="true">↗</span></a></h2>
+    <p><span lang="ru">Соберите палитру фотографии, проверьте контраст и скопируйте цвета в CSS.</span><span lang="en">Extract photo colors, check contrast and copy the CSS.</span></p>
+    <details><summary><span lang="ru">Как устроено</span><span lang="en">How it works</span></summary>
+      <p><span lang="ru">Пиксели группируются по цвету. По запросу нейросеть распознаёт объекты прямо на устройстве.</span><span lang="en">Colors are clustered from pixels. Optional object recognition runs locally.</span></p>
+      <a href="https://github.com/w111/AI-Pages/blob/main/frame.html"><span lang="ru">Исходный код</span><span lang="en">Source code</span> ↗</a>
+    </details>
+  </div>
+  <div class="sample"><span class="strip" aria-hidden="true"></span></div>
+</article>
+<article class="work compact" data-category="dev-tools" data-tags="Transformers.js WASM MiniLM IndexedDB PDF.js RAG Browser Search">
+  <div class="copy">
+    <span class="label">PDF.js · IndexedDB</span>
+    <h2><a class="launch" href="rag-browser-search.html"><span lang="ru">Поиск по документам</span><span lang="en">Document search</span> <span aria-hidden="true">↗</span></a></h2>
+    <p><span lang="ru">Найдите цитату в PDF и откройте текст нужной страницы.</span><span lang="en">Find a passage in a PDF and open the page text.</span></p>
+    <details><summary><span lang="ru">Как устроено</span><span lang="en">How it works</span></summary>
+      <p><span lang="ru">Текстовый поиск работает без модели. Для поиска по смыслу MiniLM вычисляет сходство в браузере через WASM.</span><span lang="en">Text search needs no model. Optional MiniLM runs via WASM and ranks passages by similarity.</span></p>
+      <a href="https://github.com/w111/AI-Pages/blob/main/rag-browser-search.html"><span lang="ru">Исходный код</span><span lang="en">Source code</span> ↗</a>
+    </details>
+  </div>
+  <div class="sample"><span lang="ru">библиотека → стр. 2</span><span lang="en">library → p. 2</span></div>
+</article>
+<article class="work compact" data-category="dev-tools" data-tags="Pyodide CodeMirror JavaScript Python HTML/CSS Python Editor (Pyodide)">
+  <div class="copy">
+    <span class="label">Pyodide · Web Worker</span>
+    <h2><a class="launch" href="python_editor.html"><span lang="ru">Редактор Python</span><span lang="en">Python editor</span> <span aria-hidden="true">↗</span></a></h2>
+    <p><span lang="ru">Запустите Python и постройте график Matplotlib.</span><span lang="en">Run Python and plot data with Matplotlib.</span></p>
+    <details><summary><span lang="ru">Как устроено</span><span lang="en">How it works</span></summary>
+      <p><span lang="ru">Интерпретатор работает в отдельном потоке. Остановка сбрасывает сессию Python и сохраняет код.</span><span lang="en">Python runs in a worker. Stop resets the interpreter and keeps your code.</span></p>
+      <a href="https://github.com/w111/AI-Pages/blob/main/python_editor.html"><span lang="ru">Исходный код</span><span lang="en">Source code</span> ↗</a>
+    </details>
+  </div>
+  <div class="sample"><span lang="ru">print(6 * 7) → 42</span><span lang="en">print(6 * 7) → 42</span></div>
+</article>
+<article class="work compact" data-category="3d" data-tags="Tone.js JavaScript Web Audio API Canvas MIDI Алгоритмическая музыка">
+  <div class="copy">
+    <span class="label">Tone.js · MIDI</span>
+    <h2><a class="launch" href="algorithmic_music.html"><span lang="ru">Алгоритмическая музыка</span><span lang="en">Algorithmic music</span> <span aria-hidden="true">↗</span></a></h2>
+    <p><span lang="ru">Задайте гамму, послушайте мелодию и сохраните её в MIDI.</span><span lang="en">Choose a scale, listen to the melody and save a MIDI file.</span></p>
+    <details><summary><span lang="ru">Как устроено</span><span lang="en">How it works</span></summary>
+      <p><span lang="ru">Цепь Маркова выбирает следующую ноту. Переходы зависят от настройки повторов и скачков.</span><span lang="en">A Markov chain picks the next note using the repeat and interval settings.</span></p>
+      <a href="https://github.com/w111/AI-Pages/blob/main/algorithmic_music.html"><span lang="ru">Исходный код</span><span lang="en">Source code</span> ↗</a>
+    </details>
+  </div>
+  <div class="sample"><span lang="ru">120 BPM · ⅛ → MIDI</span><span lang="en">120 BPM · ⅛ → MIDI</span></div>
+</article>
+<article class="work compact" data-category="3d" data-tags="Three.js JavaScript HTML/CSS WebGL Web Audio API Radio Globe">
+  <div class="copy">
+    <span class="label">Three.js · HTML Audio</span>
+    <h2><a class="launch" href="radio-globe.html"><span lang="ru">Radio Globe</span><span lang="en">Radio Globe</span> <span aria-hidden="true">↗</span></a></h2>
+    <p><span lang="ru">Выбирайте эфир на глобусе или в списке станций.</span><span lang="en">Choose a live stream on the globe or in the station list.</span></p>
+    <details><summary><span lang="ru">Как устроено</span><span lang="en">How it works</span></summary>
+      <p><span lang="ru">Список доступен без WebGL. Доступность эфира зависит от вещателя и региона.</span><span lang="en">The list works without WebGL. Stream availability depends on the broadcaster and region.</span></p>
+      <a href="https://github.com/w111/AI-Pages/blob/main/radio-globe.html"><span lang="ru">Исходный код</span><span lang="en">Source code</span> ↗</a>
+    </details>
+  </div>
+  <div class="sample"><span lang="ru">Германия → 1LIVE</span><span lang="en">Germany → 1LIVE</span></div>
+</article>
+<article class="work compact" data-category="web-apps" data-tags="Transformers.js WebGPU Canvas API RMBG-1.4 Удаление фона">
+  <div class="copy">
+    <span class="label">Transformers.js · RMBG</span>
+    <h2><a class="launch" href="background-removal.html"><span lang="ru">Удаление фона</span><span lang="en">Background removal</span> <span aria-hidden="true">↗</span></a></h2>
+    <p><span lang="ru">Отделите объект от фона. Первая загрузка модели занимает около 176 МБ.</span><span lang="en">Isolate a subject. The first model download is about 176 MB.</span></p>
+    <details><summary><span lang="ru">Как устроено</span><span lang="en">How it works</span></summary>
+      <p><span lang="ru">Фотография остаётся в браузере. Модель работает в отдельном потоке на WebGPU или WASM.</span><span lang="en">Your image stays in the browser. A worker runs inference with WebGPU or WASM.</span></p>
+      <a href="https://github.com/w111/AI-Pages/blob/main/background-removal.html"><span lang="ru">Исходный код</span><span lang="en">Source code</span> ↗</a>
+    </details>
+  </div>
+  <div class="sample"><span lang="ru">Фото → прозрачный PNG</span><span lang="en">Photo → transparent PNG</span></div>
+</article>
+<article class="work compact" data-category="web-apps" data-tags="Chart.js D3.js JavaScript HTML/CSS E-Commerce Dashboard">
+  <div class="copy">
+    <span class="label">Chart.js · D3</span>
+    <h2><a class="launch" href="ecommerce-dashboard.html"><span lang="ru">Продажи магазина</span><span lang="en">Store sales</span> <span aria-hidden="true">↗</span></a></h2>
+    <p><span lang="ru">Исследуйте выручку за 2025 год на учебных данных.</span><span lang="en">Explore 2025 revenue using sample sales data.</span></p>
+    <details><summary><span lang="ru">Как устроено</span><span lang="en">How it works</span></summary>
+      <p><span lang="ru">Сводка, графики и таблица используют одну выборку по периоду и категории.</span><span lang="en">The summary, charts and table share the same date and category filters.</span></p>
+      <a href="https://github.com/w111/AI-Pages/blob/main/ecommerce-dashboard.html"><span lang="ru">Исходный код</span><span lang="en">Source code</span> ↗</a>
+    </details>
+  </div>
+  <div class="sample"><span lang="ru">2–31 декабря → 1 438 заказов</span><span lang="en">Dec 2–31 → 1,438 orders</span></div>
+</article>
+<a class="more row" href="experiments.html"><span lang="ru">Все эксперименты</span><span lang="en">Browse experiments</span><span>→</span></a>
+</main>
+<footer><a href="https://github.com/w111"><span lang="ru">Автор · </span><span lang="en">By </span>@w111 ↗</a><a href="https://github.com/w111/AI-Pages"><span lang="ru">Исходники</span><span lang="en">Source</span> ↗</a></footer>
+<script>
+document.querySelector('#controls').hidden = false;
+// Превью и редактор используют один и тот же номер примера. Текст в адрес не попадает.
+const exchanges = [['Search','Page 12'],['Open','Book'],['Save','Saved']];
+const cycle = document.getElementById('cycle');
+const launch = document.querySelector('.sheet').closest('article').querySelector('.launch');
+let example = 0;
+cycle.hidden = false;
+cycle.onclick = () => {
+  example = (example+1) % exchanges.length;
+  const [request,reply] = exchanges[example];
+  for (const id of ['request','requestText']) document.getElementById(id).textContent = request;
+  for (const id of ['reply','replyText']) document.getElementById(id).textContent = reply;
+  document.querySelector('.sheet svg').setAttribute('aria-label', 'Reader → Archive · '+request+', Archive → Reader · '+reply);
+  launch.href = 'diagram_editor.html' + (example ? '?example='+example : '');
+  applySettings();
+};
 
-        <!-- Language Toggle -->
-        <div class="settings-option">
-            <div class="lang-toggle">
-                <button class="lang-btn active" id="langRu" data-lang="ru">RU</button>
-                <button class="lang-btn" id="langEn" data-lang="en">EN</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Hero Section -->
-    <header class="hero">
-        <div class="container hero-content">
-            <div class="hero-logo">
-                <div class="hero-logo-icon">
-                    <i data-lucide="bot"></i>
-                </div>
-                <h1 class="hero-title">AI Pages</h1>
-            </div>
-            <p class="hero-tagline">Самодостаточные HTML-приложения в одном файле</p>
-            <p class="hero-description">
-                Открытая коллекция интерактивных примеров без сборки и бэкенда —
-                изучайте исходный код и запускайте локально.
-            </p>
-            <div class="hero-buttons">
-                <a href="https://github.com/w111/AI-Pages" target="_blank" rel="noopener noreferrer" class="btn btn-glow">
-                    <i data-lucide="github"></i>
-                    Открыть на GitHub
-                </a>
-                <a href="#tools" class="btn btn-outline">К каталогу</a>
-            </div>
-            <div class="hero-stats">
-                <div class="hero-stat">
-                    <div class="hero-stat-value" id="toolsCount">51</div>
-                    <div class="hero-stat-label">Приложений</div>
-                </div>
-                <div class="hero-stat-divider"></div>
-                <div class="hero-stat">
-                    <div class="hero-stat-value" id="categoriesCount">5</div>
-                    <div class="hero-stat-label">Категорий</div>
-                </div>
-                <div class="hero-stat-divider"></div>
-                <div class="hero-stat">
-                    <div class="hero-stat-value" id="singleFileValue">1 файл</div>
-                    <div class="hero-stat-label">На приложение</div>
-                </div>
-            </div>
-        </div>
-    </header>
-
-    <!-- Search Section -->
-    <section class="search-section">
-        <div class="container">
-            <div class="search-container">
-                <div class="search-wrapper">
-                    <div class="search-input-container">
-                        <i data-lucide="search" class="search-icon"></i>
-                        <input
-                            type="text"
-                            id="searchInput"
-                            class="search-input"
-                            placeholder="Поиск по названию или технологии..."
-                        >
-                    </div>
-                </div>
-                <div class="view-toggle">
-                    <button class="view-btn active" id="gridViewBtn" title="Сетка">
-                        <i data-lucide="grid-3x3"></i>
-                    </button>
-                    <button class="view-btn" id="listViewBtn" title="Список">
-                        <i data-lucide="list"></i>
-                    </button>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Divider -->
-    <div class="container">
-        <div class="divider"></div>
-    </div>
-
-    <!-- Main Content -->
-    <main id="tools" class="main-content">
-        <div class="container" id="toolsContainer"></div>
-        <div class="container no-results hidden" id="noResults">
-            <p>Ничего не найдено по запросу "<span id="searchQuery"></span>"</p>
-            <p>Попробуйте изменить поисковый запрос</p>
-        </div>
-    </main>
-
-    <!-- Footer -->
-    <footer class="footer">
-        <div class="container">
-            <div class="footer-content">
-                <div class="footer-made">
-                    <span>© 2025 AI Pages</span>
-                </div>
-                <a href="https://github.com/w111/AI-Pages" target="_blank" rel="noopener noreferrer" class="footer-github">
-                    <i data-lucide="github"></i>
-                    <span>Исходный код на GitHub</span>
-                </a>
-            </div>
-        </div>
-    </footer>
-
-    <script>
-        // Категории
-        const categories = [
-            {
-                id: "dev-tools",
-                title: "Инструменты для разработки",
-                description: "Редакторы кода, конвертеры и браузерные ML-инструменты для разработки и экспериментов.",
-                icon: "wrench"
-            },
-            {
-                id: "games",
-                title: "Игры и развлечения",
-                description: "Классические игры и симуляции на Canvas, DOM и React для изучения игровой логики.",
-                icon: "gamepad-2"
-            },
-            {
-                id: "web-apps",
-                title: "Веб-приложения",
-                description: "Интерактивные веб-приложения с открытыми API, дашборды и симуляции интерфейсов.",
-                icon: "globe"
-            },
-            {
-                id: "3d",
-                title: "3D Визуализации и графика",
-                description: "Примеры 3D-графики, аудиовизуализации и генеративной музыки на Three.js и Web Audio.",
-                icon: "box"
-            },
-            {
-                id: "maps",
-                title: "Карты и Геоданные",
-                description: "Интерактивные карты, мониторинг событий и визуализация геоданных.",
-                icon: "map"
-            }
-        ];
-
-        // Все инструменты
-        const tools = [
-            // === Инструменты для разработки ===
-            {
-                id: "python-editor",
-                title: "Python Editor (Pyodide)",
-                description: "Интерактивный редактор Python, работающий полностью в браузере. Позволяет выполнять Python-код, форматировать и проверять код, строить графики.",
-                descriptionEn: "Interactive Python editor that runs entirely in the browser. Run, format and lint Python code and build charts.",
-                icon: "code",
-                tags: ["Pyodide", "CodeMirror", "JavaScript", "Python", "HTML/CSS"],
-                url: "python_editor.html",
-                category: "dev-tools",
-                preview: "screenshots/python_editor.png"
-            },
-            {
-                id: "web-stable-diffusion",
-                title: "Web Stable Diffusion",
-                description: "Генерация изображений в браузере с ускорением WebGPU.",
-                descriptionEn: "Image generation in the browser with WebGPU acceleration.",
-                icon: "wand-2",
-                tags: ["WebGPU", "Transformers.js", "Janus AI", "ONNX"],
-                requirements: "Chrome Canary с WebGPU и GPU 6GB+",
-                requirementsEn: "Chrome Canary with WebGPU and a 6GB+ GPU",
-                url: "web-stable-diffusion.html",
-                category: "dev-tools",
-                preview: "screenshots/web-stable-diffusion.png"
-            },
-            {
-                id: "whisper-live",
-                title: "Whisper Live",
-                description: "Транскрибация речи в текст в реальном времени с помощью Whisper.",
-                descriptionEn: "Real-time speech-to-text transcription with Whisper.",
-                icon: "mic",
-                tags: ["Whisper AI", "WebAssembly", "Web Audio API", "Transformers.js"],
-                status: "В разработке (доступен демо-режим)",
-                statusEn: "In development (demo mode available)",
-                url: "whisper-live.html",
-                category: "dev-tools",
-                preview: "screenshots/whisper-live.png"
-            },
-            {
-                id: "webllm-chat",
-                title: "WebLLM Chat",
-                description: "Чат с моделями Llama 3, Mistral и другими в браузере; сетевые инструменты включены по умолчанию и отключаются в настройках.",
-                descriptionEn: "Chat with Llama 3, Mistral and other models in the browser; network tools are enabled by default and can be turned off.",
-                icon: "bot",
-                tags: ["WebLLM", "WebGPU", "Llama 3", "Mistral"],
-                url: "webllm-chat.html",
-                category: "dev-tools",
-                preview: "screenshots/webllm-chat.png"
-            },
-            {
-                id: "webgpu-code-agent",
-                title: "WebGPU Code Agent",
-                description: "Агент для программирования на модели MiniCPM5-2B в браузере: читает, правит и запускает код в вашей папке через WebGPU.",
-                descriptionEn: "Coding agent on MiniCPM5-2B in the browser: reads, edits and runs code in your folder via WebGPU.",
-                icon: "robot",
-                tags: ["Transformers.js", "WebGPU", "MiniCPM5", "ONNX", "Agents"],
-                url: "webgpu_code_agent.html",
-                category: "dev-tools",
-                preview: "screenshots/webgpu_code_agent.png",
-                isNew: true
-            },
-            {
-                id: "rag-browser-search",
-                title: "RAG Browser Search",
-                description: "Загрузите документы и задавайте вопросы на естественном языке. ИИ найдет релевантные фрагменты и покажет цитаты из источников.",
-                descriptionEn: "Upload documents and ask questions in natural language. AI finds relevant passages and shows citations from the sources.",
-                icon: "search",
-                tags: ["Transformers.js", "WebGPU", "IndexedDB", "PDF.js"],
-                url: "rag-browser-search.html",
-                category: "dev-tools",
-                preview: "screenshots/rag-browser-search.png"
-            },
-            {
-                id: "python-editor-gradio",
-                title: "Python Editor (Gradio Lite)",
-                description: "Редактор Python с интеграцией Gradio Lite. Создавайте интерактивные демо и визуализации данных прямо в браузере.",
-                descriptionEn: "Python editor with Gradio Lite integration. Build interactive demos and data visualizations right in the browser.",
-                icon: "terminal",
-                tags: ["Gradio Lite", "CodeMirror", "Python", "JavaScript"],
-                url: "python_editor_gradio.html",
-                category: "dev-tools",
-                preview: "screenshots/python_editor_gradio.png"
-            },
-            {
-                id: "data-format-converter",
-                title: "Конвертер форматов данных",
-                description: "Конвертация между JSON, YAML, XML и другими форматами с подсветкой синтаксиса, валидацией и сравнением версий.",
-                titleEn: "Data Format Converter",
-                descriptionEn: "Convert between JSON, YAML, XML and other formats with syntax highlighting, validation and diff.",
-                icon: "file-json",
-                tags: ["JavaScript", "Prism.js", "js-yaml"],
-                url: "data_format_converter.html",
-                category: "dev-tools",
-                preview: "screenshots/data_format_converter.png"
-            },
-            {
-                id: "landing-quiz",
-                title: "Интерактивный Квиз",
-                description: "Квиз из 5 вопросов с переходами между экранами на базе View Transitions API.",
-                titleEn: "Interactive Quiz",
-                descriptionEn: "A 5-question interactive quiz demonstrating View Transitions API animations.",
-                icon: "list-checks",
-                tags: ["View Transitions API", "CSS Animations", "JavaScript"],
-                url: "landing-quiz.html",
-                category: "dev-tools",
-                preview: "screenshots/landing-quiz.png"
-            },
-            {
-                id: "gpu-video-editor",
-                title: "GPU Video Editor",
-                description: "Видеоредактор с эффектами в реальном времени, заменой фона и цензурой областей на WebGPU.",
-                descriptionEn: "Video editor with real-time effects, background replacement and area censoring on WebGPU.",
-                icon: "film",
-                tags: ["WebGPU", "WebCodecs", "Canvas API", "JavaScript"],
-                url: "gpu-video-editor.html",
-                category: "dev-tools",
-                preview: "screenshots/gpu-video-editor.png"
-            },
-            {
-                id: "hand-gesture-theremin",
-                title: "Hand Gesture Theremin",
-                description: "Управляйте звуком с помощью жестов рук через веб-камеру. Правая рука меняет частоту, левая — громкость.",
-                descriptionEn: "Control sound with hand gestures via your webcam. The right hand changes pitch, the left one changes volume.",
-                icon: "hand",
-                tags: ["MediaPipe Hands", "Web Audio API", "Canvas API"],
-                url: "hand-gesture-theremin.html",
-                category: "dev-tools",
-                preview: "screenshots/hand-gesture-theremin.png"
-            },
-
-            // === Игры и развлечения ===
-            {
-                id: "arcanoid",
-                title: "Арканоид",
-                description: "Классический Арканоид в неоновом стиле на HTML Canvas и Web Audio API.",
-                titleEn: "Arkanoid",
-                descriptionEn: "Classic neon-styled Arkanoid built with HTML Canvas and Web Audio API.",
-                icon: "square",
-                tags: ["JavaScript", "HTML Canvas", "Web Audio API"],
-                url: "arcanoid_o3.html",
-                category: "games",
-                preview: "screenshots/arcanoid_o3.png"
-            },
-            {
-                id: "minesweeper",
-                title: "Сапер",
-                description: "Классическая логическая игра Сапер, где игрок должен очистить поле от мин, используя числовые подсказки.",
-                titleEn: "Minesweeper",
-                descriptionEn: "The classic logic game Minesweeper: clear the field of mines using the number hints.",
-                icon: "bomb",
-                tags: ["JavaScript", "HTML", "CSS"],
-                url: "minesweeper.html",
-                category: "games",
-                preview: "screenshots/minesweeper.png"
-            },
-            {
-                id: "sea-battle-retro",
-                title: "Морской Бой (Ретро)",
-                description: "Классическая игра Морской Бой в стиле ретро-терминала, с зеленым текстом на черном фоне и CRT-эффектом.",
-                titleEn: "Battleship (Retro)",
-                descriptionEn: "The classic Battleship game styled as a retro terminal, with green text on a black background and a CRT effect.",
-                icon: "ship",
-                tags: ["JavaScript", "CSS", "HTML"],
-                url: "sea_battle_retro.html",
-                category: "games",
-                preview: "screenshots/sea_battle_retro.png"
-            },
-            {
-                id: "sea-battle-arcade",
-                title: "Морской Бой (Аркадный)",
-                description: "Реализация советского игрового автомата Морской бой с аркадной механикой стрельбы торпедами по движущимся кораблям.",
-                titleEn: "Battleship (Arcade)",
-                descriptionEn: "A recreation of the Soviet Sea Battle arcade machine: fire torpedoes at moving ships.",
-                icon: "crosshair",
-                tags: ["JavaScript", "HTML", "CSS", "Web Audio API"],
-                url: "sea_battle_retro_arcade.html",
-                category: "games",
-                preview: "screenshots/sea_battle_retro_arcade.png"
-            },
-            {
-                id: "snake",
-                title: "Змейка",
-                description: "Классическая игра Змейка в неоновом стиле на HTML Canvas.",
-                titleEn: "Snake",
-                descriptionEn: "The classic Snake game in a neon style on HTML Canvas.",
-                icon: "move-diagonal",
-                tags: ["JavaScript", "HTML Canvas", "CSS"],
-                url: "snake.html",
-                category: "games",
-                preview: "screenshots/snake.png"
-            },
-            {
-                id: "tetris-react",
-                title: "Tetris (React)",
-                description: "Реализация классической игры Tetris с использованием современного React-подхода и компонентной архитектуры.",
-                descriptionEn: "The classic Tetris game built with a modern React approach and component architecture.",
-                icon: "layers",
-                tags: ["React", "JavaScript", "HTML/CSS"],
-                url: "tetris-react.html",
-                category: "games",
-                preview: "screenshots/tetris-react.png"
-            },
-            {
-                id: "tetris-vanilla",
-                title: "Tetris (Vanilla JS)",
-                description: "Классическая реализация игры Tetris на чистом JavaScript без фреймворков с Canvas рендерингом.",
-                descriptionEn: "A classic Tetris implementation in plain JavaScript without frameworks, rendered on Canvas.",
-                icon: "layers",
-                tags: ["JavaScript", "HTML Canvas", "CSS"],
-                url: "tetris.html",
-                category: "games",
-                preview: "screenshots/tetris.png"
-            },
-            {
-                id: "life-game",
-                title: "Игра Жизнь Конвея",
-                description: "Визуализация знаменитого клеточного автомата Конвея. Наблюдайте за эволюцией паттернов, создавайте свои конфигурации.",
-                titleEn: "Conway's Game of Life",
-                descriptionEn: "A visualization of Conway's famous cellular automaton. Watch patterns evolve and create your own configurations.",
-                icon: "grid-3x3",
-                tags: ["JavaScript", "HTML Canvas", "ImageData API", "Uint8Array"],
-                url: "life_o3.html",
-                category: "games",
-                preview: "screenshots/life_o3.png"
-            },
-
-            // === Веб-приложения ===
-            {
-                id: "react-news",
-                title: "Новостное приложение (React)",
-                description: "Современное новостное приложение с использованием React для отображения и фильтрации новостей.",
-                titleEn: "News App (React)",
-                descriptionEn: "A modern news app built with React for displaying and filtering news.",
-                icon: "newspaper",
-                tags: ["React", "JavaScript", "HTML/CSS", "REST API"],
-                url: "react_news.html",
-                category: "web-apps",
-                preview: "screenshots/react_news.png"
-            },
-            {
-                id: "currency-exchange",
-                title: "Курсы валют",
-                description: "Интерактивное приложение с курсами валют в реальном времени. Конвертер, таблица всех курсов и популярные валюты.",
-                titleEn: "Currency Rates",
-                descriptionEn: "Interactive app with real-time currency exchange rates. Converter, full rates table and popular currencies.",
-                icon: "coins",
-                tags: ["JavaScript", "HTML/CSS", "ExchangeRate API", "LocalStorage"],
-                url: "currency_exchange.html",
-                category: "web-apps",
-                preview: "screenshots/currency_exchange.png"
-            },
-            {
-                id: "crypto-tracker",
-                title: "Крипто Трекер",
-                description: "Трекер криптовалют с актуальными курсами, виртуальным портфелем и графиками цен.",
-                titleEn: "Crypto Tracker",
-                descriptionEn: "Cryptocurrency tracker with live prices, a virtual portfolio and price charts.",
-                icon: "bitcoin",
-                tags: ["JavaScript", "Chart.js", "CoinGecko API"],
-                url: "crypto-tracker.html",
-                category: "web-apps",
-                preview: "screenshots/crypto-tracker.png"
-            },
-            {
-                id: "ecommerce-dashboard",
-                title: "E-Commerce Dashboard",
-                description: "Интерактивный дашборд для анализа продаж e-commerce. Графики выручки, топ товаров, воронка продаж и KPI.",
-                descriptionEn: "Interactive e-commerce sales dashboard. Revenue charts, top products, sales funnel and KPIs.",
-                icon: "bar-chart-3",
-                tags: ["Chart.js", "D3.js", "JavaScript"],
-                url: "ecommerce-dashboard.html",
-                category: "web-apps",
-                preview: "screenshots/ecommerce-dashboard.png"
-            },
-            {
-                id: "music-search",
-                title: "Поиск музыки",
-                description: "Исследуйте музыкальные базы данных MusicBrainz и TheAudioDB. Поиск по артистам, альбомам, трекам, лейблам.",
-                titleEn: "Music Search",
-                descriptionEn: "Explore the MusicBrainz and TheAudioDB music databases. Search by artists, albums, tracks and labels.",
-                icon: "music",
-                tags: ["JavaScript", "HTML/CSS", "MusicBrainz API", "TheAudioDB API"],
-                url: "music-search.html",
-                category: "web-apps",
-                preview: "screenshots/music-search.png"
-            },
-            {
-                id: "nasa-explorer",
-                title: "NASA Explorer",
-                description: "Интерактивное приложение для исследования космоса с использованием NASA Open APIs. Астрономическое фото дня и библиотека изображений NASA.",
-                descriptionEn: "Interactive space exploration app powered by NASA Open APIs. Astronomy Picture of the Day and the NASA image library.",
-                icon: "rocket",
-                tags: ["JavaScript", "HTML/CSS", "NASA API", "REST API"],
-                url: "nasa_explorer.html",
-                category: "web-apps",
-                preview: "screenshots/nasa_explorer.png"
-            },
-            {
-                id: "cocktails",
-                title: "Рецепты коктейлей",
-                description: "Интерактивный каталог коктейлей с рецептами и ингредиентами. База из 600+ рецептов с поиском и фильтрацией.",
-                titleEn: "Cocktail Recipes",
-                descriptionEn: "Interactive cocktail catalog with recipes and ingredients. A database of 600+ recipes with search and filters.",
-                icon: "wine",
-                tags: ["JavaScript", "HTML/CSS", "TheCocktailDB API", "LocalStorage"],
-                url: "cocktails.html",
-                category: "web-apps",
-                preview: "screenshots/cocktails.png"
-            },
-            {
-                id: "windows",
-                title: "Windows Web Experience",
-                description: "Полноценная симуляция рабочего стола Windows 11 в браузере. Рабочий стол, панель задач, меню Пуск и набор приложений.",
-                descriptionEn: "A full Windows 11 desktop simulation in the browser. Desktop, taskbar, Start menu and a set of apps.",
-                icon: "monitor",
-                tags: ["JavaScript", "jQuery", "jQuery UI", "HTML/CSS"],
-                url: "windows.html",
-                category: "web-apps",
-                preview: "screenshots/windows.png"
-            },
-            {
-                id: "macos",
-                title: "macOS Web Experience",
-                description: "Полноценная симуляция рабочего стола macOS в браузере. Док, строка меню и набор приложений — всё работает без установки.",
-                descriptionEn: "A full macOS desktop simulation in the browser. Dock, menu bar and a set of apps, no installation required.",
-                icon: "apple",
-                tags: ["JavaScript", "jQuery", "jQuery UI", "HTML/CSS"],
-                url: "macos.html",
-                category: "web-apps",
-                preview: "screenshots/macos.png"
-            },
-            {
-                id: "iphone-ios",
-                title: "iPhone iOS 26",
-                description: "Полноценная симуляция интерфейса iPhone iOS 26. Dynamic Island, экран блокировки, приложения и жесты.",
-                descriptionEn: "A full simulation of the iPhone iOS 26 interface. Dynamic Island, lock screen, apps and gestures.",
-                icon: "smartphone",
-                tags: ["JavaScript", "Touch Events", "CSS Animations", "MediaDevices API"],
-                url: "iphone-ios.html",
-                category: "web-apps",
-                preview: "screenshots/iphone-ios.png"
-            },
-            {
-                id: "background-removal",
-                title: "Удаление фона",
-                description: "Удаление и замена фона на изображениях в браузере без отправки фото на сервер.",
-                titleEn: "Background Removal",
-                descriptionEn: "Remove and replace image backgrounds in the browser without uploading photos to a server.",
-                icon: "eraser",
-                tags: ["Transformers.js", "WebGPU", "Canvas API", "RMBG-1.4"],
-                url: "background-removal.html",
-                category: "web-apps",
-                preview: "screenshots/background-removal.png"
-            },
-            {
-                id: "movie-recommender",
-                title: "Show Recommender",
-                description: "Система персональных рекомендаций сериалов: оцените несколько шоу, и алгоритм подберёт топ-10 похожих.",
-                descriptionEn: "Personal TV show recommendations: rate a few shows and the algorithm picks the top 10 similar titles.",
-                icon: "tv",
-                tags: ["JavaScript", "Cosine Similarity", "TVMaze API"],
-                url: "movie-recommender.html",
-                category: "web-apps",
-                preview: "screenshots/movie-recommender.png"
-            },
-            {
-                id: "art-gallery",
-                title: "Галерея мировых музеев",
-                description: "Поиск по коллекциям Art Institute of Chicago и Metropolitan Museum с фильтрацией по эпохам и стилям.",
-                titleEn: "World Museums Gallery",
-                descriptionEn: "Search collections of the Art Institute of Chicago and the Metropolitan Museum by era and style.",
-                icon: "palette",
-                tags: ["JavaScript", "Art Institute API", "Met Museum API", "IIIF"],
-                url: "art_gallery.html",
-                category: "web-apps"
-            },
-            {
-                id: "animal-encyclopedia",
-                title: "Энциклопедия животных",
-                description: "Интерактивная энциклопедия с фактами о животных, галереей фотографий и коллекцией HTTP-котов и собак.",
-                titleEn: "Animal Encyclopedia",
-                descriptionEn: "Interactive encyclopedia with animal facts, a photo gallery and a collection of HTTP cats and dogs.",
-                icon: "cat",
-                tags: ["JavaScript", "Zoo Animals API", "Cat Facts", "Dog Facts"],
-                url: "animal_encyclopedia.html",
-                category: "web-apps"
-            },
-            {
-                id: "quotes-generator",
-                title: "Генератор цитат",
-                description: "Генератор цитат с категориями (мудрость, мотивация, шутки), избранным и темами оформления.",
-                titleEn: "Quote Generator",
-                descriptionEn: "Quote generator with categories (wisdom, motivation, jokes), favorites and themes.",
-                icon: "quote",
-                tags: ["JavaScript", "DummyJSON API", "Advice Slip", "icanhazdadjoke"],
-                url: "quotes_generator.html",
-                category: "web-apps"
-            },
-            {
-                id: "recipe-book",
-                title: "Книга рецептов",
-                description: "Каталог рецептов со всего мира. Поиск по категориям, кухням и ингредиентам. Более 300 рецептов с видео.",
-                titleEn: "Recipe Book",
-                descriptionEn: "Recipes from around the world. Search by category, cuisine and ingredient. Over 300 recipes with videos.",
-                icon: "chef-hat",
-                tags: ["JavaScript", "TheMealDB API"],
-                url: "recipe_book.html",
-                category: "web-apps"
-            },
-            {
-                id: "book-library",
-                title: "Библиотека книг",
-                description: "Поиск книг через Open Library. Обложки, описания, авторы. Список для чтения с сохранением прогресса.",
-                titleEn: "Book Library",
-                descriptionEn: "Search books via Open Library. Covers, descriptions, authors. A reading list with saved progress.",
-                icon: "book-open",
-                tags: ["JavaScript", "Open Library API"],
-                url: "book_library.html",
-                category: "web-apps"
-            },
-            {
-                id: "character-generator",
-                title: "Генератор персонажей",
-                description: "Генератор случайных профилей с реалистичными, пиксельными и робо-аватарами. Экспорт в JSON.",
-                titleEn: "Character Generator",
-                descriptionEn: "Random profile generator with realistic, pixel and robot avatars. Export to JSON.",
-                icon: "users",
-                tags: ["JavaScript", "RandomUser API", "DiceBear", "RoboHash"],
-                url: "character_generator.html",
-                category: "web-apps"
-            },
-            {
-                id: "tv-tracker",
-                title: "Трекер сериалов",
-                description: "Поиск и отслеживание сериалов. Расписание, эпизоды по сезонам, каст и персональный список.",
-                titleEn: "TV Show Tracker",
-                descriptionEn: "Search and track TV shows. Schedule, episodes by season, cast and a personal watchlist.",
-                icon: "clapperboard",
-                tags: ["JavaScript", "TVMaze API"],
-                url: "tv_tracker.html",
-                category: "web-apps"
-            },
-            {
-                id: "astronomy-guide",
-                title: "Астрономический гид",
-                description: "Когда наблюдать звёзды? Фазы луны, облачность, рассвет/закат и золотой час для фотографов.",
-                titleEn: "Astronomy Guide",
-                descriptionEn: "When to watch the stars? Moon phases, cloud cover, sunrise/sunset and golden hour for photographers.",
-                icon: "moon-star",
-                tags: ["JavaScript", "Sunrise-Sunset API", "Open-Meteo API", "Canvas"],
-                url: "astronomy_guide.html",
-                category: "web-apps"
-            },
-            {
-                id: "name-dna",
-                title: "ДНК Имени",
-                description: "Анализ имени: предсказание возраста, пола и национальности. Сравнение имён и визуализация результатов.",
-                titleEn: "Name DNA",
-                descriptionEn: "Name analysis: predicts age, gender and nationality. Compare names and visualize the results.",
-                icon: "dna",
-                tags: ["JavaScript", "Agify API", "Genderize API", "Nationalize API"],
-                url: "name_dna.html",
-                category: "web-apps"
-            },
-            {
-                id: "diagram-editor",
-                title: "Редактор диаграмм",
-                description: "Создание диаграмм из текста: UML, Mermaid, Graphviz, PlantUML и другие. Живой предпросмотр и экспорт в SVG/PNG.",
-                titleEn: "Diagram Editor",
-                descriptionEn: "Create diagrams from text: UML, Mermaid, Graphviz, PlantUML and more. Live preview and SVG/PNG export.",
-                icon: "git-branch",
-                tags: ["JavaScript", "Kroki API", "SVG"],
-                url: "diagram_editor.html",
-                category: "web-apps",
-                isNew: true
-            },
-            {
-                id: "qr-workshop",
-                title: "QR Мастерская",
-                description: "Генерация и кастомизация QR-кодов: URL, WiFi, vCard, email. Выбор цветов, размеров и уровня коррекции.",
-                titleEn: "QR Workshop",
-                descriptionEn: "Generate and customize QR codes: URL, WiFi, vCard, email. Choose colors, size and error correction level.",
-                icon: "qr-code",
-                tags: ["JavaScript", "Canvas API", "jsQR"],
-                url: "qr_workshop.html",
-                category: "web-apps",
-                isNew: true
-            },
-
-            // === 3D Визуализации и графика ===
-            {
-                id: "3d-balls",
-                title: "3D Balls",
-                description: "Физическая симуляция столкновения шаров в трёхмерном пространстве на Three.js.",
-                descriptionEn: "3D physics simulation of colliding spheres built with Three.js.",
-                icon: "circle",
-                tags: ["Three.js", "JavaScript", "WebGL"],
-                url: "3d_balls.html",
-                category: "3d",
-                preview: "screenshots/3d_balls.png"
-            },
-            {
-                id: "mp3-visualizer",
-                title: "MP3 Visualizer",
-                description: "MP3-визуализатор, преобразующий аудиоспектр в 3D-графику с помощью Three.js.",
-                descriptionEn: "MP3 visualizer turning audio spectrum into 3D graphics with Three.js.",
-                icon: "audio-waveform",
-                tags: ["Three.js", "JavaScript", "Web Audio API"],
-                url: "mp3_effects.html",
-                category: "3d",
-                preview: "screenshots/mp3_effects.png"
-            },
-            {
-                id: "radio-globe",
-                title: "Radio Globe",
-                description: "Интерактивный 3D глобус для исследования и прослушивания радиостанций со всего мира. Навигация по глобусу и live streaming.",
-                descriptionEn: "Interactive 3D globe for exploring and listening to radio stations from around the world. Globe navigation and live streaming.",
-                icon: "globe",
-                tags: ["Three.js", "JavaScript", "HTML/CSS", "WebGL", "Web Audio API"],
-                url: "radio-globe.html",
-                category: "3d",
-                preview: "screenshots/radio-globe.png"
-            },
-            {
-                id: "algorithmic-music",
-                title: "Алгоритмическая музыка",
-                description: "Генератор музыки на основе марковских цепей. Создавайте уникальные мелодии в реальном времени и экспортируйте в MIDI.",
-                titleEn: "Algorithmic Music",
-                descriptionEn: "Markov-chain music generator. Create unique melodies in real time and export them to MIDI.",
-                icon: "music-2",
-                tags: ["Tone.js", "JavaScript", "Web Audio API", "Canvas", "MIDI"],
-                url: "algorithmic_music.html",
-                category: "3d",
-                preview: "screenshots/algorithmic_music.png",
-                isNew: true
-            },
-
-            // === Карты и Геоданные ===
-            {
-                id: "earthquake-monitor",
-                title: "Мониторинг Землетрясений",
-                description: "Интерактивный дашборд для мониторинга землетрясений по всему миру с использованием данных USGS.",
-                titleEn: "Earthquake Monitor",
-                descriptionEn: "Interactive dashboard for monitoring earthquakes worldwide using USGS data.",
-                icon: "activity",
-                tags: ["Leaflet", "JavaScript", "USGS API", "Web Notifications", "HTML/CSS"],
-                url: "earthquake_monitor.html",
-                category: "maps",
-                preview: "screenshots/earthquake_monitor.png"
-            },
-            {
-                id: "audio-guide",
-                title: "Аудиогид по городам",
-                description: "Интерактивный аудиогид с картой и голосовым сопровождением для путешествий по городам мира.",
-                titleEn: "City Audio Guide",
-                descriptionEn: "Interactive audio guide with a map and voice narration for exploring cities around the world.",
-                icon: "headphones",
-                tags: ["OpenLayers", "Web Speech API", "JavaScript", "Tailwind CSS", "LocalStorage"],
-                url: "audio_guide.html",
-                category: "maps",
-                preview: "screenshots/audio_guide.png"
-            },
-            {
-                id: "weather-forecast",
-                title: "Прогноз погоды",
-                description: "Интерактивная страница прогноза погоды с отображением текущих условий и прогноза на 7 дней.",
-                titleEn: "Weather Forecast",
-                descriptionEn: "Interactive weather page showing current conditions and a 7-day forecast.",
-                icon: "cloud-sun",
-                tags: ["JavaScript", "Open-Meteo API", "Geolocation API", "HTML/CSS"],
-                url: "weather_forecast.html",
-                category: "maps",
-                preview: "screenshots/weather_forecast.png"
-            },
-            {
-                id: "sports-api",
-                title: "Спортивная статистика",
-                description: "Интерактивная страница для просмотра спортивной статистики. Все виды спорта, лиги и команды мира.",
-                titleEn: "Sports Statistics",
-                descriptionEn: "Interactive page for browsing sports statistics. All sports, leagues and teams worldwide.",
-                icon: "trophy",
-                tags: ["JavaScript", "TheSportsDB API", "LocalStorage", "HTML/CSS"],
-                url: "sports_api.html",
-                category: "maps",
-                preview: "screenshots/sports_api.png"
-            },
-            {
-                id: "world-data-infographic",
-                title: "Мировые данные",
-                description: "Интерактивная инфографика с данными World Bank: ВВП, население и продолжительность жизни с 1960 по 2023 год.",
-                titleEn: "World Data",
-                descriptionEn: "Interactive infographic with World Bank data: GDP, population and life expectancy from 1960 to 2023.",
-                icon: "globe-2",
-                tags: ["JavaScript", "World Bank API", "Canvas", "i18n"],
-                url: "world-data-infographic.html",
-                category: "maps",
-                preview: "screenshots/world-data-infographic.png"
-            }
-        ];
-
-        // Переводы интерфейса
-        const translations = {
-            ru: {
-                heroTagline: 'Самодостаточные HTML-приложения в одном файле',
-                heroDescription: 'Открытая коллекция интерактивных примеров без сборки и бэкенда — изучайте исходный код и запускайте локально.',
-                openGithub: 'Открыть на GitHub',
-                learnMore: 'К каталогу',
-                tools: 'Приложений',
-                categoriesLabel: 'Категорий',
-                singleFileValue: '1 файл',
-                singleFileLabel: 'На приложение',
-                searchPlaceholder: 'Поиск по названию или технологии...',
-                noResults: 'Ничего не найдено по запросу',
-                tryAgain: 'Попробуйте изменить поисковый запрос',
-                madeWith: '© 2025 AI Pages',
-                sourceCode: 'Исходный код на GitHub',
-                // Категории
-                'dev-tools': 'Инструменты для разработки',
-                'dev-tools-desc': 'Редакторы кода, конвертеры и браузерные ML-инструменты для разработки и экспериментов.',
-                'games': 'Игры и развлечения',
-                'games-desc': 'Классические игры и симуляции на Canvas, DOM и React для изучения игровой логики.',
-                'web-apps': 'Веб-приложения',
-                'web-apps-desc': 'Интерактивные веб-приложения с открытыми API, дашборды и симуляции интерфейсов.',
-                '3d': '3D Визуализации и графика',
-                '3d-desc': 'Примеры 3D-графики, аудиовизуализации и генеративной музыки на Three.js и Web Audio.',
-                'maps': 'Карты и Геоданные',
-                'maps-desc': 'Интерактивные карты, мониторинг событий и визуализация геоданных.'
-            },
-            en: {
-                heroTagline: 'Self-contained HTML applications in a single file',
-                heroDescription: 'An open collection of interactive examples with no build step — read the source code and run them locally.',
-                openGithub: 'Open on GitHub',
-                learnMore: 'Browse catalog',
-                tools: 'Apps',
-                categoriesLabel: 'Categories',
-                singleFileValue: '1 file',
-                singleFileLabel: 'Per app',
-                searchPlaceholder: 'Search by name or technology...',
-                noResults: 'Nothing found for',
-                tryAgain: 'Try a different search query',
-                madeWith: '© 2025 AI Pages',
-                sourceCode: 'Source code on GitHub',
-                // Категории
-                'dev-tools': 'Development Tools',
-                'dev-tools-desc': 'Code editors, converters and browser-based ML tools for development and experimentation.',
-                'games': 'Games & Entertainment',
-                'games-desc': 'Classic games and simulations built with Canvas, DOM and React for learning game logic.',
-                'web-apps': 'Web Applications',
-                'web-apps-desc': 'Interactive web apps using public APIs, dashboards and interface simulations.',
-                '3d': '3D Visualizations & Graphics',
-                '3d-desc': 'Examples of 3D graphics, audio visualization and generative music with Three.js and Web Audio.',
-                'maps': 'Maps & Geodata',
-                'maps-desc': 'Interactive maps, event monitoring and geodata visualization.'
-            }
-        };
-
-        // State
-        let viewMode = localStorage.getItem('viewMode') || 'grid';
-        let searchQuery = '';
-        let currentLang = localStorage.getItem('lang') || 'ru';
-        let currentTheme = localStorage.getItem('theme') || 'dark';
-
-        // DOM Elements
-        const searchInput = document.getElementById('searchInput');
-        const gridViewBtn = document.getElementById('gridViewBtn');
-        const listViewBtn = document.getElementById('listViewBtn');
-        const toolsContainer = document.getElementById('toolsContainer');
-        const noResults = document.getElementById('noResults');
-        const searchQuerySpan = document.getElementById('searchQuery');
-        const toolsCountEl = document.getElementById('toolsCount');
-
-        // Обновляем счётчики каталога
-        toolsCountEl.textContent = String(tools.length);
-        document.getElementById('categoriesCount').textContent = String(categories.length);
-
-        // Фильтрация инструментов
-        function filterTools() {
-            if (!searchQuery.trim()) return tools;
-
-            const query = searchQuery.toLowerCase();
-            return tools.filter(tool =>
-                tool.title.toLowerCase().includes(query) ||
-                tool.description.toLowerCase().includes(query) ||
-                (tool.titleEn || '').toLowerCase().includes(query) ||
-                (tool.descriptionEn || '').toLowerCase().includes(query) ||
-                tool.tags.some(tag => tag.toLowerCase().includes(query))
-            );
-        }
-
-        // Создание карточки инструмента
-        function createToolCard(tool) {
-            const card = document.createElement('div');
-            card.className = `tool-card ${viewMode === 'grid' ? 'grid-view' : 'list-view'}`;
-
-            const title = currentLang === 'en' && tool.titleEn ? tool.titleEn : tool.title;
-            const description = currentLang === 'en' && tool.descriptionEn ? tool.descriptionEn : tool.description;
-            const requirementsLabel = currentLang === 'en' ? 'Requirements' : 'Требования';
-            const statusLabel = currentLang === 'en' ? 'Status' : 'Статус';
-
-            card.innerHTML = `
-                <a href="${tool.url}" class="tool-preview-link">
-                    <div class="tool-preview">
-                        ${tool.preview ? `<img src="${tool.preview}" alt="${title}" loading="lazy" onerror="this.style.display='none'">` : ''}
-                        <div class="tool-preview-gradient"></div>
-                        <div class="tool-preview-title">
-                            <i data-lucide="${tool.icon}"></i>
-                            <h3>${title}</h3>
-                        </div>
-                        ${tool.isNew ? '<span class="tool-badge">NEW</span>' : ''}
-                    </div>
-                </a>
-                <div class="tool-content">
-                    <div>
-                        <p class="tool-description">${description}</p>
-                        ${tool.requirements ? `<p class="tool-note"><span><i data-lucide="info"></i> ${requirementsLabel}:</span> ${currentLang === 'en' && tool.requirementsEn ? tool.requirementsEn : tool.requirements}</p>` : ''}
-                        ${tool.status ? `<p class="tool-note"><span><i data-lucide="info"></i> ${statusLabel}:</span> ${currentLang === 'en' && tool.statusEn ? tool.statusEn : tool.status}</p>` : ''}
-                        <div class="tool-tags">
-                            ${tool.tags.slice(0, 5).map(tag => `<span class="tag">${tag}</span>`).join('')}
-                        </div>
-                    </div>
-                </div>
-            `;
-
-            return card;
-        }
-
-        // Рендеринг инструментов
-        function renderTools() {
-            const filteredTools = filterTools();
-            const t = translations[currentLang];
-
-            if (filteredTools.length === 0) {
-                toolsContainer.innerHTML = '';
-                noResults.classList.remove('hidden');
-                searchQuerySpan.textContent = searchQuery;
-                document.querySelector('.no-results p:first-child').innerHTML =
-                    `${t.noResults} "<span id="searchQuery">${searchQuery}</span>"`;
-                document.querySelector('.no-results p:last-child').textContent = t.tryAgain;
-                return;
-            }
-
-            noResults.classList.add('hidden');
-            toolsContainer.innerHTML = '';
-
-            categories.forEach((category, catIndex) => {
-                const categoryTools = filteredTools.filter(tool => tool.category === category.id);
-                if (categoryTools.length === 0) return;
-
-                const section = document.createElement('section');
-                section.className = 'category-section animate-fade-in';
-                section.style.animationDelay = `${catIndex * 100}ms`;
-
-                const categoryTitle = t[category.id] || category.title;
-                const categoryDesc = t[category.id + '-desc'] || category.description;
-
-                section.innerHTML = `
-                    <div class="category-header">
-                        <div class="category-title-row">
-                            <i data-lucide="${category.icon}" class="category-icon"></i>
-                            <h2 class="category-title">${categoryTitle}</h2>
-                        </div>
-                        <div class="category-line"></div>
-                        <p class="category-description">${categoryDesc}</p>
-                    </div>
-                    <div class="${viewMode === 'grid' ? 'tools-grid' : 'tools-list'}"></div>
-                `;
-
-                const toolsWrapper = section.querySelector(viewMode === 'grid' ? '.tools-grid' : '.tools-list');
-                categoryTools.forEach((tool, toolIndex) => {
-                    const card = createToolCard(tool);
-                    card.classList.add('animate-fade-in');
-                    card.style.animationDelay = `${(catIndex * 100) + (toolIndex * 50)}ms`;
-                    toolsWrapper.appendChild(card);
-                });
-
-                toolsContainer.appendChild(section);
-            });
-
-            // Инициализация Lucide иконок для динамического контента
-            lucide.createIcons();
-        }
-
-        // Установка режима просмотра
-        function setViewMode(mode) {
-            viewMode = mode;
-            localStorage.setItem('viewMode', mode);
-
-            if (mode === 'grid') {
-                gridViewBtn.classList.add('active');
-                listViewBtn.classList.remove('active');
-            } else {
-                gridViewBtn.classList.remove('active');
-                listViewBtn.classList.add('active');
-            }
-
-            renderTools();
-        }
-
-        // Обновление UI при смене языка
-        function updateUI() {
-            const t = translations[currentLang];
-
-            // Hero section
-            document.querySelector('.hero-tagline').textContent = t.heroTagline;
-            document.querySelector('.hero-description').textContent = t.heroDescription;
-            document.querySelector('.btn-glow').innerHTML = `
-                <i data-lucide="github"></i>
-                ${t.openGithub}
-            `;
-            document.querySelector('.btn-outline').textContent = t.learnMore;
-
-            // Stats
-            const statLabels = document.querySelectorAll('.hero-stat-label');
-            statLabels[0].textContent = t.tools;
-            statLabels[1].textContent = t.categoriesLabel;
-            statLabels[2].textContent = t.singleFileLabel;
-            document.getElementById('singleFileValue').textContent = t.singleFileValue;
-
-            // Search
-            searchInput.placeholder = t.searchPlaceholder;
-
-            // Footer
-            document.querySelector('.footer-made').innerHTML = `
-                <span>${t.madeWith}</span>
-            `;
-            document.querySelector('.footer-github span').textContent = t.sourceCode;
-
-            // Переинициализация иконок
-            lucide.createIcons();
-
-            // Перерендер карточек
-            renderTools();
-        }
-
-        // Переключение темы
-        function setTheme(theme) {
-            currentTheme = theme;
-            localStorage.setItem('theme', theme);
-
-            if (theme === 'light') {
-                document.documentElement.setAttribute('data-theme', 'light');
-                document.getElementById('themeToggle').checked = true;
-            } else {
-                document.documentElement.removeAttribute('data-theme');
-                document.getElementById('themeToggle').checked = false;
-            }
-        }
-
-        // Переключение языка
-        function setLang(lang) {
-            currentLang = lang;
-            localStorage.setItem('lang', lang);
-
-            // Обновление кнопок языка
-            document.querySelectorAll('.lang-btn').forEach(btn => {
-                btn.classList.toggle('active', btn.dataset.lang === lang);
-            });
-
-            // Обновление UI
-            updateUI();
-        }
-
-        // Event Listeners
-        searchInput.addEventListener('input', (e) => {
-            searchQuery = e.target.value;
-            renderTools();
-        });
-
-        gridViewBtn.addEventListener('click', () => setViewMode('grid'));
-        listViewBtn.addEventListener('click', () => setViewMode('list'));
-
-        // Theme toggle
-        document.getElementById('themeToggle').addEventListener('change', (e) => {
-            setTheme(e.target.checked ? 'light' : 'dark');
-        });
-
-        // Language toggle
-        document.querySelectorAll('.lang-btn').forEach(btn => {
-            btn.addEventListener('click', () => setLang(btn.dataset.lang));
-        });
-
-        // Инициализация при загрузке
-        document.addEventListener('DOMContentLoaded', () => {
-            lucide.createIcons();
-
-            // Устанавливаем начальный режим просмотра
-            if (viewMode === 'list') {
-                gridViewBtn.classList.remove('active');
-                listViewBtn.classList.add('active');
-            }
-
-            // Устанавливаем сохранённую тему
-            setTheme(currentTheme);
-
-            // Устанавливаем сохранённый язык
-            setLang(currentLang);
-
-            renderTools();
-        });
-    </script>
+const root = document.documentElement;
+const language = document.querySelector('#language');
+const theme = document.querySelector('#theme');
+/** @function applySettings @description Обновляет обе версии каталога. @returns {void} */
+function applySettings() {
+  const en = root.lang === 'en';
+  for (const link of document.querySelectorAll('nav a[href], .brand, .actions a, .more, .launch, li[data-work] a')) {
+    const url = new URL(link.href);
+    if (url.origin !== location.origin || !url.pathname.endsWith('.html')) continue;
+    if (en) url.searchParams.set('lang','en');
+    else url.searchParams.delete('lang');
+    link.setAttribute('href',url.pathname.split('/').pop()+url.search+url.hash);
+  }
+  language.textContent = en ? 'RU' : 'EN';
+  language.ariaLabel = en ? 'Switch to Russian' : 'Переключить на английский';
+  theme.ariaLabel = en ? 'Dark theme' : 'Тёмная тема';
+  theme.setAttribute('aria-pressed', root.dataset.theme === 'dark');
+  document.title = document.querySelector('h1 [lang="'+root.lang+'"]').textContent + ' · AI Pages';
+  document.querySelector('meta[name=description]').content = document.querySelector('.intro p [lang="'+root.lang+'"]').textContent;
+  document.querySelector('[property="og:image:alt"]').content = document.title;
+  document.querySelector('[property="og:title"]').content = document.title;
+  document.querySelector('[property="og:description"]').content =
+    document.querySelector('.intro p [lang="'+root.lang+'"]').textContent;
+}
+/** @function restore @description Учитывает системную тему при первом входе. @returns {void} */
+function restore() {
+  root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  root.lang = 'ru';
+  try {
+    if (localStorage.lang === 'en') root.lang = 'en';
+    if (['light', 'dark'].includes(localStorage.theme)) root.dataset.theme = localStorage.theme;
+  } catch {
+    root.lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'ru';
+  }
+  applySettings();
+}
+/** @function save @description Сохраняет только явно изменённую настройку. @param {string} key Ключ. @param {string} value Значение. @returns {void} */
+function save(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* До перезагрузки. */
+  }
+  applySettings();
+}
+theme.onclick = () => save('theme', (root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'));
+language.onclick = () => save('lang', (root.lang = root.lang === 'ru' ? 'en' : 'ru'));
+window.addEventListener('storage', e => {
+  if (['lang', 'theme', null].includes(e.key)) restore();
+});
+restore();
+</script>
 </body>
 </html>

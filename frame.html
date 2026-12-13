@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<!-- AI Pages. Извлечь палитру и контраст текста из фото, распознать объект локально по запросу. -->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Цвет кадра · AI Pages</title>
+<link rel="icon" href="favicon.ico">
+<link rel="icon" type="image/svg+xml" href="mark.svg">
+<link rel="canonical" href="https://w111.github.io/AI-Pages/frame.html">
+<meta property="og:url" content="https://w111.github.io/AI-Pages/frame.html">
+<meta property="og:site_name" content="AI Pages">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="AI Pages — мастерская веб-проектов">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Цвет кадра · AI Pages">
+<meta property="og:description" content="Извлеките цвета фотографии и сохраните палитру в CSS.">
+<meta property="og:image" content="https://w111.github.io/AI-Pages/screenshots/portfolio.png">
+<meta name="description" content="Извлеките цвета фотографии и сохраните палитру в CSS.">
+<style>
+* {
+  box-sizing: border-box;
+}
+:root {
+  --paper: #f9f8f3;
+  --ink: #21231f;
+  --muted: #5b6059;
+  --rule: #cbcfc5;
+  --accent: #bb3819;
+  --sun: #fadd76;
+  --blue: #d5e6f7;
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  --paper: #181a19;
+  --ink: #f5f4ec;
+  --muted: #b8beb6;
+  --rule: #484c47;
+  --accent: #ff987b;
+  --sun: #e9c869;
+  --blue: #b6cfe5;
+  color-scheme: dark;
+}
+[hidden],
+html[lang='ru'] [lang='en'],
+html[lang='en'] [lang='ru'] {
+  display: none !important;
+}
+[lang] {
+  overflow-wrap: anywhere;
+}
+body {
+  max-width: 1232px;
+  padding: 0 48px;
+  margin: auto;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    17px/1.45 Arial,
+    sans-serif;
+}
+a,
+button,
+summary,
+input,
+select {
+  color: inherit;
+  font: inherit;
+}
+a {
+  text-decoration: none;
+}
+a:hover,
+summary:hover,
+button:hover {
+  color: var(--accent);
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+header,
+nav,
+footer,
+.brand,
+.settings-option,
+.actions,
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+header,
+footer {
+  min-height: 84px;
+  font-size: 15px;
+}
+header {
+  border-bottom: 1px solid var(--rule);
+}
+.brand {
+  font-size: 24px;
+  font-weight: 750;
+  letter-spacing: -1px;
+  gap: 9px;
+  margin-right: auto;
+}
+nav a[aria-current],
+details a,
+footer a {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-color: var(--accent);
+}
+.settings-option {
+  gap: 4px;
+}
+button,
+summary,
+select {
+  cursor: pointer;
+}
+button {
+  border: none;
+  background: none;
+  padding: 8px;
+  min-width: 42px;
+  min-height: 42px;
+}
+button svg {
+  vertical-align: middle;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1,
+h2 {
+  overflow-wrap: normal;
+  line-height: 1.03;
+  letter-spacing: -0.047em;
+  font-weight: 700;
+}
+h1 {
+  font-size: clamp(44px, 6vw, 86px);
+}
+h2 {
+  font-size: clamp(34px, 3.6vw, 52px);
+}
+.intro {
+  padding: 64px 0 56px;
+}
+.intro p {
+  font-size: clamp(18px, 1.65vw, 24px);
+  color: var(--muted);
+  margin-top: 15px;
+  letter-spacing: -0.02em;
+}
+@media (max-width: 740px) {
+  body {
+    padding: 0 18px;
+    font-size: 16px;
+  }
+  header {
+    flex-wrap: wrap;
+    gap: 0;
+    min-height: auto;
+    padding: 10px 0;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    gap: 16px;
+    font-size: 14px;
+    padding: 8px 0 4px;
+  }
+  nav a:last-child {
+    margin-left: auto;
+  }
+  nav {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .brand {
+    font-size: 21px;
+  }
+  .intro {
+    padding: 26px 0;
+  }
+  h1 {
+    font-size: clamp(30px, 8.8vw, 54px);
+  }
+  .intro p {
+    font-size: 17px;
+    margin-top: 12px;
+  }
+  .work {
+    grid-template-columns: 100%;
+    gap: 20px;
+    padding: 24px 0;
+  }
+  .label {
+    margin-bottom: 10px;
+  }
+  h2 {
+    font-size: clamp(28px, 8.3vw, 34px);
+  }
+  .copy p {
+    margin: 10px 0 16px;
+  }
+  details {
+    margin-top: 12px;
+  }
+}
+
+.studio {display:grid;grid-template-columns:1.5fr 1fr;gap:clamp(18px,4vw,56px);align-items:start}
+canvas {display:block;width:100%;max-height:56vh;object-fit:contain;background:var(--rule)}
+.tools {display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}
+.tools button,.upload {display:inline-flex;align-items:center;border:1px solid var(--muted);padding:10px 15px;border-radius:5px;cursor:pointer}
+.upload {background:var(--ink);color:var(--paper);position:relative}
+.upload:focus-within {outline:3px solid var(--accent);outline-offset:3px}
+.upload input {position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+button:disabled {opacity:.55;cursor:wait}
+#palette button {display:flex;width:100%;justify-content:space-between;align-items:center;min-height:64px;font:600 16px monospace;padding:12px}
+small,output {display:block;margin:10px 0;line-height:1.5}
+textarea {width:100%;background:transparent;color:inherit;padding:10px;font:14px/1.5 monospace}
+h2 {font-size:24px}
+.intro {padding:36px 0 28px}
+@media(max-width:780px){.studio{grid-template-columns:100%}.intro{padding:24px 0}#palette button{min-height:48px}}
+.skip {position:absolute;top:-110px;padding:10px;background:var(--paper)} .skip:focus {top:12px}
+</style>
+<script>
+  // Прямая ссылка выбирает язык до первого отображения страницы.
+  const linkedLanguage = new URLSearchParams(location.search).get('lang');
+  if (['ru','en'].includes(linkedLanguage)) {
+    document.documentElement.lang = linkedLanguage;
+    try { localStorage.setItem('lang', linkedLanguage); } catch { /* Настройка вкладки. */ }
+  }
+  // Сохраняем фильтры, номер примера и якорь при смене языка.
+  new MutationObserver(() => {
+    const url = new URL(location.href);
+    const lang = document.documentElement.lang;
+    if (url.searchParams.get('lang') === lang || !['ru','en'].includes(lang)) return;
+    if (!url.searchParams.has('lang') && lang === 'ru') return;
+    url.searchParams.set('lang', lang);
+    try { history.replaceState(history.state, '', url); } catch { /* Локальный файл. */ }
+  }).observe(document.documentElement, {attributes:true, attributeFilter:['lang']});
+</script>
+</head>
+<body>
+<a class="skip" href="#tools"><span lang="ru">К содержанию</span><span lang="en">Skip to content</span></a>
+<header>
+<a class="brand" href="index.html"><svg width="30" height="32" viewBox="0 0 30 32" aria-hidden="true"><path fill="var(--accent)" d="M1 9 21 1v22L1 31z"/><path fill="var(--ink)" stroke="var(--paper)" stroke-width="2" d="M9 4 29 10v21L9 25z"/></svg>AI Pages</a>
+<nav><a href="index.html"><span lang="ru">Работы</span><span lang="en">Work</span></a><a href="experiments.html" ><span lang="ru">Эксперименты</span><span lang="en">Experiments</span></a><a href="https://github.com/w111/AI-Pages">GitHub ↗</a></nav>
+<div hidden class="settings-option" id="controls">
+<button id="theme" type="button"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" stroke="currentColor" fill="none" stroke-width="1.6"/><path d="M10 2a8 8 0 0 0 0 16Z" fill="currentColor"/></svg></button>
+<button type="button" id="language">EN</button>
+</div>
+</header>
+<main id="tools" tabindex="-1">
+<div class="intro"><h1><span lang="ru">Цвет кадра</span><span lang="en">Frame palette</span></h1>
+<p><span lang="ru">До пяти оттенков из вашего снимка. Фото остаётся на устройстве.</span><span lang="en">Up to five colors from your photo. The image stays on your device.</span></p></div>
+<div class="studio">
+<section>
+<canvas width="900" height="600" id="photo" aria-label="Фото / Photo"></canvas>
+<div class="tools">
+<label class="upload"><span lang="ru">Выбрать фото</span><span lang="en">Choose photo</span><input id="file" type="file" accept="image/jpeg,image/webp,image/png"></label>
+<button id="example"><span lang="ru">Пример</span><span lang="en">Example</span></button>
+<button id="classify"><span lang="ru">Что в кадре?</span><span lang="en">Identify subject</span></button>
+</div>
+<small><span lang="ru">«Что в кадре?» загрузит ResNet-18 (~12 МБ) и среду WASM. Покажем три варианта ответа на английском. Модель может ошибаться.</span><span lang="en">Identify subject loads ResNet-18 (~12 MB) and WASM. Its top three guesses may be wrong.</span></small>
+<output id="prediction"></output>
+</section>
+<section>
+<h2><span lang="ru">Палитра</span><span lang="en">Palette</span></h2>
+<small><span lang="ru">Нажмите на цвет, чтобы скопировать HEX. Справа — контраст с текстом.</span><span lang="en">Click to copy HEX. Text contrast is shown on the right.</span></small>
+<div id="palette"></div>
+<div class="tools"><button id="copy"><span lang="ru">Скопировать CSS</span><span lang="en">Copy CSS</span></button></div>
+<output id="message"></output>
+<textarea hidden readonly id="css" rows="7" aria-label="CSS"></textarea>
+</section>
+</div>
+</main>
+<script>
+document.querySelector('#controls').hidden = false;
+
+const root = document.documentElement;
+const language = document.querySelector('#language');
+const theme = document.querySelector('#theme');
+/** @function applySettings @description Обновляет обе версии каталога. @returns {void} */
+function applySettings() {
+  const en = root.lang === 'en';
+  for (const link of document.querySelectorAll('nav a[href], .brand, .actions a, .more, .launch, li[data-work] a')) {
+    const url = new URL(link.href);
+    if (url.origin !== location.origin || !url.pathname.endsWith('.html')) continue;
+    if (en) url.searchParams.set('lang','en');
+    else url.searchParams.delete('lang');
+    link.setAttribute('href',url.pathname.split('/').pop()+url.search+url.hash);
+  }
+  language.textContent = en ? 'RU' : 'EN';
+  language.ariaLabel = en ? 'Switch to Russian' : 'Переключить на английский';
+  theme.ariaLabel = en ? 'Dark theme' : 'Тёмная тема';
+  theme.setAttribute('aria-pressed', root.dataset.theme === 'dark');
+  document.title = document.querySelector('h1 [lang="'+root.lang+'"]').textContent + ' · AI Pages';
+  document.querySelector('meta[name=description]').content = document.querySelector('.intro p [lang="'+root.lang+'"]').textContent;
+  document.querySelector('[property="og:image:alt"]').content = document.title;
+  document.querySelector('[property="og:title"]').content = document.title;
+  document.querySelector('[property="og:description"]').content =
+    document.querySelector('.intro p [lang="'+root.lang+'"]').textContent;
+}
+/** @function restore @description Учитывает системную тему при первом входе. @returns {void} */
+function restore() {
+  root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  root.lang = 'ru';
+  try {
+    if (localStorage.lang === 'en') root.lang = 'en';
+    if (['light', 'dark'].includes(localStorage.theme)) root.dataset.theme = localStorage.theme;
+  } catch {
+    root.lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'ru';
+  }
+  applySettings();
+}
+/** @function save @description Сохраняет только явно изменённую настройку. @param {string} key Ключ. @param {string} value Значение. @returns {void} */
+function save(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* До перезагрузки. */
+  }
+  applySettings();
+}
+theme.onclick = () => save('theme', (root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'));
+language.onclick = () => save('lang', (root.lang = root.lang === 'ru' ? 'en' : 'ru'));
+window.addEventListener('storage', e => {
+  if (['lang', 'theme', null].includes(e.key)) restore();
+});
+restore();
+
+const photo = document.querySelector('#photo');
+const ctx = photo.getContext('2d');
+const file = document.querySelector('#file');
+const classify = document.querySelector('#classify');
+const prediction = document.querySelector('#prediction');
+const message = document.querySelector('#message');
+const css = document.querySelector('#css');
+const palette = document.querySelector('#palette');
+let classifier, revision = 0, recognizing = false;
+/** @function tr @description Выбирает язык сообщения. @param {string} ru Русский. @param {string} en Английский. @returns {string} Текст. */
+function tr(ru,en) { return root.lang === 'en' ? en : ru; }
+/** @function copyText @description При запрете буфера выделяет текст вручную. @param {string} value Код. @returns {Promise<void>} */
+async function copyText(value) {
+  css.hidden = true;
+  try {
+    await navigator.clipboard.writeText(value);
+    message.textContent = tr('Скопировано','Copied');
+  } catch {
+    css.value = value;
+    css.hidden = false;
+    css.select();
+    message.textContent = tr('Скопируйте выделенный текст','Copy the selected text');
+  }
+}
+/** @function extract @description Делит выборку по медиане канала с максимальным разбросом. @returns {void} */
+function extract() {
+  revision++;
+  document.querySelector('#copy').disabled=false;
+  palette.inert=false;
+  classify.disabled=recognizing;
+  prediction.textContent = message.textContent = '';
+  css.hidden = true;
+  const sample = document.createElement('canvas');
+  sample.width = sample.height = 96;
+  const c = sample.getContext('2d');
+  c.drawImage(photo,0,0,96,96);
+  const data = c.getImageData(0,0,96,96).data;
+  const pixels = [];
+  for (let i=0;i<data.length;i+=4) pixels.push([data[i],data[i+1],data[i+2]]);
+  const groups = [pixels];
+  while (groups.length < 5) {
+    let best = 0, channel, target;
+    for (const group of groups) {
+      for (let k=0;k<3;k++) {
+        const values = group.map(p => p[k]);
+        const score = (Math.max(...values)-Math.min(...values))*Math.sqrt(group.length);
+        if (score>best) { best=score; channel=k; target=group; }
+      }
+    }
+    if (!best) break;
+    target.sort((a,b) => a[channel]-b[channel]);
+    let mid = Math.floor(target.length/2);
+    while (mid && target[mid-1][channel]===target[mid][channel]) mid--;
+    if (!mid) mid = target.findIndex(p => p[channel]!==target[0][channel]);
+    groups.push(target.splice(mid));
+  }
+  palette.replaceChildren();
+  const lines = [];
+  for (const group of groups.sort((a,b)=>b.length-a.length)) {
+    const rgb = [0,1,2].map(k=>Math.round(group.reduce((n,p)=>n+p[k],0)/group.length));
+    const hex = '#'+rgb.map(n=>n.toString(16).padStart(2,'0')).join('').toUpperCase();
+    if (lines.some(line=>line.includes(hex))) continue;
+    const [r,g,b] = rgb.map(n=>n/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4);
+    const lum = .2126*r+.7152*g+.0722*b+.05;
+    const black = lum/.05, white = 1.05/lum;
+    const swatch = document.createElement('button');
+    swatch.style.background = hex;
+    swatch.style.color = black>=white?'black':'white';
+    swatch.textContent = hex;
+    const ratio = document.createElement('span');
+    ratio.textContent = Math.max(black,white).toFixed(2)+':1';
+    swatch.append(ratio);
+    swatch.onclick = ()=>copyText(hex);
+    palette.append(swatch);
+    lines.push('  --color-'+(lines.length+1)+': '+hex+';');
+  }
+  document.querySelector('#copy').onclick = ()=>copyText(':root {\n'+lines.join('\n')+'\n}');
+}
+/** @function example @description Рисует демонстрационный пейзаж без внешних ресурсов. @returns {void} */
+function example() {
+  photo.width=900; photo.height=600;
+  ctx.fillStyle='#f1d4a1'; ctx.fillRect(0,0,900,600);
+  ctx.fillStyle='#ce5835'; ctx.beginPath(); ctx.arc(610,202,113,0,Math.PI*2); ctx.fill();
+  for (const [color,path] of [
+    ['#669b9e','M0 280L152 144 245 236 316 198 498 336 774 210 900 263V600H0Z'],
+    ['#203b48','M0 270L80 225 228 308 398 338 520 375 900 272V600H0Z'],
+    ['#669b9e','M0 385H900V600H0Z'],
+    ['#f1d4a1','M495 398H701L576 412H748L512 429 651 435 443 455 570 431 487 424 614 406Z'],
+    ['#69372d','M0 369L265 418 115 457 431 514 735 600H0Z'],
+    ['#203b48','M0 481L394 563 473 600H0ZM900 450L645 528 523 600H900Z']
+  ]) {ctx.fillStyle=color;ctx.fill(new Path2D(path));}
+  extract();
+}
+file.onchange = async () => {
+  const input = file.files[0];
+  if (!input) return;
+  file.value = '';
+  const id = ++revision;
+  message.textContent=tr('Чтение фото…','Reading photo…');
+  document.querySelector('#copy').disabled=classify.disabled=true;
+  palette.inert=true;
+  css.hidden=true;
+  prediction.textContent = '';
+  try {
+    if (!['image/jpeg','image/png','image/webp'].includes(input.type) || input.size>20*1024*1024) throw Error();
+    const image = await createImageBitmap(input);
+    try {
+      if (id!==revision) return;
+      const scale = Math.min(1,1440/Math.max(image.width,image.height));
+      photo.width=Math.max(1,Math.round(image.width*scale));
+      photo.height=Math.max(1,Math.round(image.height*scale));
+      ctx.fillStyle='white'; ctx.fillRect(0,0,photo.width,photo.height);
+      ctx.drawImage(image,0,0,photo.width,photo.height);
+      extract();
+    } finally { image.close(); }
+  } catch {
+    if (id===revision) {
+      message.textContent=tr('Фото не открыто. Оставлена прежняя палитра. Нужен PNG, JPEG или WebP до 20 МБ.','Photo not loaded. Previous palette retained. Choose PNG, JPEG or WebP up to 20 MB.');
+      document.querySelector('#copy').disabled=false;
+      palette.inert=false;
+      classify.disabled=recognizing;
+    }
+  }
+};
+document.querySelector('#example').onclick=example;
+classify.onclick=async () => {
+  const id=revision;
+  recognizing=classify.disabled=true;
+  prediction.textContent=tr('Распознавание…','Identifying…');
+  try {
+    if (!classifier) {
+      const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');
+      env.allowLocalModels=false;
+      classifier=await pipeline('image-classification','Xenova/resnet-18');
+    }
+    if (id!==revision) return;
+    const url=URL.createObjectURL(await new Promise(resolve=>photo.toBlob(resolve)));
+    try {
+      const labels=await classifier(url,{topk:3});
+      if (id===revision) prediction.textContent=labels.map(item=>item.label+' '+(item.score*100).toFixed(1)+'%').join(' · ');
+    } finally { URL.revokeObjectURL(url); }
+  } catch {
+    if (id===revision) prediction.textContent=tr('Не удалось распознать. Проверьте сеть и повторите.','Recognition failed. Check your connection and retry.');
+  } finally {recognizing=false; classify.disabled=palette.inert;}
+};
+if (location.hash==='#from-search' && document.referrer.split('?')[0]===new URL('experiments.html',location.href).href) {
+  document.querySelector('nav a[href^="experiments.html"]').href=document.referrer;
+}
+example();
+</script>
+</body>
+</html>

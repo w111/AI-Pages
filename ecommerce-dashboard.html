@@ -40,17 +40,17 @@
   <title>E-Commerce Dashboard | Аналитика продаж</title>
   <link rel="stylesheet"
     href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
   <style>
     :root {
       --bg-color: #f0f4f8;
       --text-color: #1a202c;
       --card-bg: #ffffff;
       --border-color: #e2e8f0;
-      --primary-color: #2563eb;
-      --primary-hover: #1d4ed8;
-      --secondary-color: #64748b;
+      --primary-color: #6366f1;
+      --primary-hover: #4f46e5;
+      --secondary-color: #48596e;
       --success-color: #22c55e;
       --danger-color: #ef4444;
       --warning-color: #f59e0b;
@@ -66,9 +66,9 @@
       --text-color: #e2e8f0;
       --card-bg: #1e293b;
       --border-color: #334155;
-      --primary-color: #3b82f6;
-      --primary-hover: #60a5fa;
-      --secondary-color: #94a3b8;
+      --primary-color: #818cf8;
+      --primary-hover: #a5b4fc;
+      --secondary-color: #bccbe0;
       --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3),
                 0 2px 4px -1px rgba(0, 0, 0, 0.2);
       --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.3),
@@ -87,7 +87,6 @@
       background-color: var(--bg-color);
       color: var(--text-color);
       line-height: 1.6;
-      transition: background-color 0.3s ease, color 0.3s ease;
       min-height: 100vh;
     }
 
@@ -195,7 +194,7 @@
     .filter-group input:focus {
       outline: none;
       border-color: var(--primary-color);
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
     }
 
     /* KPI Cards */
@@ -208,19 +207,30 @@
 
     .kpi-card {
       background-color: var(--card-bg);
-      border: 1px solid var(--border-color);
       border-radius: 12px;
       padding: 20px;
       box-shadow: var(--shadow);
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      position: relative;
+      overflow: hidden;
     }
 
-    .kpi-card.revenue {
-      border-color: rgba(37, 99, 235, 0.35);
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
     }
+
+    .kpi-card.revenue::before { background-color: var(--primary-color); }
+    .kpi-card.orders::before { background-color: var(--success-color); }
+    .kpi-card.avg-check::before { background-color: var(--warning-color); }
+    .kpi-card.conversion::before { background-color: var(--info-color); }
 
     .kpi-card:hover {
-      transform: translateY(-2px);
+      transform: translateY(-3px);
       box-shadow: var(--shadow-lg);
     }
 
@@ -248,7 +258,7 @@
     }
 
     .kpi-card.revenue .kpi-icon {
-      background-color: rgba(37, 99, 235, 0.12);
+      background-color: rgba(99, 102, 241, 0.1);
       color: var(--primary-color);
     }
     .kpi-card.orders .kpi-icon {
@@ -328,11 +338,6 @@
       color: var(--primary-color);
     }
 
-    .chart-note {
-      font-size: 0.75rem;
-      color: var(--secondary-color);
-    }
-
     .chart-tabs {
       display: flex;
       gap: 5px;
@@ -346,16 +351,16 @@
       color: var(--secondary-color);
       font-size: 0.85rem;
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: border-color 0.2s ease;
     }
 
     .chart-tab:hover {
       border-color: var(--primary-color);
-      color: var(--primary-color);
+      color: var(--text-color);
     }
 
     .chart-tab.active {
-      background-color: var(--primary-color);
+      background-color: #4338ca;
       border-color: var(--primary-color);
       color: white;
     }
@@ -468,11 +473,11 @@
       font-weight: 500;
     }
 
-    .badge.electronics { background-color: rgba(37, 99, 235, 0.1); color: #2563eb; }
+    .badge.electronics { background-color: rgba(99, 102, 241, 0.1); color: #6366f1; }
     .badge.clothing { background-color: rgba(236, 72, 153, 0.1); color: #ec4899; }
     .badge.home { background-color: rgba(34, 197, 94, 0.1); color: #22c55e; }
     .badge.sports { background-color: rgba(245, 158, 11, 0.1); color: #f59e0b; }
-    .badge.beauty { background-color: rgba(13, 148, 136, 0.1); color: #0d9488; }
+    .badge.beauty { background-color: rgba(168, 85, 247, 0.1); color: #a855f7; }
 
     .trend {
       display: flex;
@@ -521,6 +526,7 @@
       animation: fadeIn 0.5s ease-out forwards;
     }
 
+    @media (prefers-reduced-motion:reduce) { * {animation:none!important;transition:none!important} }
     /* Responsive */
     @media (max-width: 768px) {
       header {
@@ -559,23 +565,85 @@
         grid-template-columns: 1fr;
       }
     }
+    .header-right {display:flex;align-items:center;gap:8px}
+    header {position:relative}
+    .header-right {position:absolute;right:0;top:-64px}
+    header .header-left {text-align:left}
+    .header-left h1 {color:var(--text-color)}
+    .header-left h1 i {display:none}
+    .header-right .theme-toggle {box-shadow:none;background:none;color:inherit}
+    .chart-container canvas,.funnel-container svg {max-width:100%}
+    .funnel-container {flex-direction:column;align-items:stretch}
+    .funnel-container p {font-size:14px}
+    .chart-card,.kpi-card {min-width:0;box-shadow:none;border:1px solid var(--border-color)}
+    .chart-card {overflow-wrap:anywhere}
+    .chart-card canvas{max-width:100%}
+    .chart-card:hover,.kpi-card:hover {transform:none}
+    .kpi-value {font-size:clamp(20px,2vw,28px)}
+    @media(max-width:600px){
+      .container {padding:12px}
+      .filters {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:12px;gap:10px}
+      .filter-group,.filter-group input,.filter-group select {min-width:0;padding-inline:4px}
+      .kpi-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      .kpi-card {padding:10px}
+      .kpi-icon {display:none}
+      .kpi-value {font-size:clamp(15px,4.5vw,22px)}
+      .charts-grid {grid-template-columns:minmax(0,1fr)}
+    }
+    #langToggle {background:none;color:inherit;border:none;padding:8px;font:inherit;cursor:pointer;min-height:40px}
+      .table-card .badge {color:var(--text-color)}
+
+    /* Одинаковые размеры, фокус и состояние переключателей мастерской. */
+    #themeToggle, #langToggle {
+      box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center;
+      width:42px; height:42px; min-width:42px; padding:0; margin:0;
+      background:transparent; color:inherit; border:1px solid transparent;
+      border-radius:7px; font:600 14px/1 system-ui,sans-serif; cursor:pointer;
+    }
+    #themeToggle {font:22px/1 Arial,sans-serif}
+    #themeToggle:hover, #langToggle:hover {background:transparent; color:inherit; border-color:currentColor; transform:none}
+    #themeToggle:focus-visible, #langToggle:focus-visible, a[href="index.html"]:focus-visible {
+      outline:2px solid currentColor;outline-offset:1px;
+    }
+    @media (prefers-reduced-motion:reduce) {
+      #themeToggle, #langToggle, a[href="index.html"] {transition:none}
+    }
   </style>
+<script>
+  // Прямая ссылка выбирает язык до первого отображения страницы.
+  const linkedLanguage = new URLSearchParams(location.search).get('lang');
+  if (['ru','en'].includes(linkedLanguage)) {
+    document.documentElement.lang = linkedLanguage;
+    try { localStorage.setItem('lang', linkedLanguage); } catch { /* Настройка вкладки. */ }
+  }
+  // Сохраняем фильтры, номер примера и якорь при смене языка.
+  new MutationObserver(() => {
+    const url = new URL(location.href);
+    const lang = document.documentElement.lang;
+    if (url.searchParams.get('lang') === lang || !['ru','en'].includes(lang)) return;
+    if (!url.searchParams.has('lang') && lang === 'ru') return;
+    url.searchParams.set('lang', lang);
+    try { history.replaceState(history.state, '', url); } catch { /* Локальный файл. */ }
+  }).observe(document.documentElement, {attributes:true, attributeFilter:['lang']});
+</script>
 </head>
 <body>
   <div class="container">
     <!-- Header -->
+    <a href="index.html" style="color:inherit;display:inline-block;margin:10px 0 24px">← AI Pages</a>
     <header>
       <div class="header-left">
         <h1>
           <i class="fas fa-chart-line"></i>
-          E-Commerce Dashboard
+          Продажи магазина
         </h1>
-        <p class="subtitle">Аналитика продаж и ключевые метрики</p>
+        <p class="subtitle">Учебный набор за 2025 год · один товар в каждом заказе</p>
       </div>
       <div class="header-right">
-        <button class="theme-toggle" id="themeToggle" title="Переключить тему">
+        <button class="theme-toggle" id="themeToggle" title="Тёмная тема">
           <i class="fas fa-moon"></i>
         </button>
+        <button id="langToggle" type="button">EN</button>
       </div>
     </header>
 
@@ -584,10 +652,11 @@
       <div class="filter-group">
         <label for="periodFilter">Период</label>
         <select id="periodFilter">
-          <option value="7">Последние 7 дней</option>
-          <option value="30" selected>Последние 30 дней</option>
-          <option value="90">Последние 90 дней</option>
-          <option value="365">Последний год</option>
+          <option value="7">7 дней</option>
+          <option value="30" selected>30 дней</option>
+          <option value="90">90 дней</option>
+          <option value="365">2025 год</option>
+          <option value="custom">Вручную</option>
         </select>
       </div>
       <div class="filter-group">
@@ -612,6 +681,7 @@
     </div>
 
     <!-- KPI Cards -->
+    <p role="status" hidden id="rangeError">Выберите корректный диапазон в пределах 2025 года.</p>
     <div class="kpi-grid">
       <div class="kpi-card revenue">
         <div class="kpi-header">
@@ -621,10 +691,6 @@
           </div>
         </div>
         <div class="kpi-value" id="kpiRevenue">0 ₽</div>
-        <div class="kpi-change positive" id="kpiRevenueChange">
-          <i class="fas fa-arrow-up"></i>
-          <span>+12.5% vs прошлый период (демо, без фильтров)</span>
-        </div>
       </div>
 
       <div class="kpi-card orders">
@@ -635,10 +701,6 @@
           </div>
         </div>
         <div class="kpi-value" id="kpiOrders">0</div>
-        <div class="kpi-change positive" id="kpiOrdersChange">
-          <i class="fas fa-arrow-up"></i>
-          <span>+8.3% vs прошлый период (демо, без фильтров)</span>
-        </div>
       </div>
 
       <div class="kpi-card avg-check">
@@ -649,10 +711,6 @@
           </div>
         </div>
         <div class="kpi-value" id="kpiAvgCheck">0 ₽</div>
-        <div class="kpi-change positive" id="kpiAvgCheckChange">
-          <i class="fas fa-arrow-up"></i>
-          <span>+3.8% vs прошлый период (демо, без фильтров)</span>
-        </div>
       </div>
 
       <div class="kpi-card conversion">
@@ -663,10 +721,6 @@
           </div>
         </div>
         <div class="kpi-value" id="kpiConversion">0%</div>
-        <div class="kpi-change negative" id="kpiConversionChange">
-          <i class="fas fa-arrow-down"></i>
-          <span>-0.5% vs прошлый период (демо, без фильтров)</span>
-        </div>
       </div>
     </div>
 
@@ -680,8 +734,8 @@
             Динамика выручки
           </h3>
           <div class="chart-tabs">
-            <button class="chart-tab active" data-type="line">Линия</button>
-            <button class="chart-tab" data-type="bar">Столбцы</button>
+            <button class="chart-tab active" aria-pressed="true" data-type="line">Линия</button>
+            <button class="chart-tab" aria-pressed="false" data-type="bar">Столбцы</button>
           </div>
         </div>
         <div class="chart-container">
@@ -696,7 +750,6 @@
             <i class="fas fa-trophy"></i>
             Топ товаров
           </h3>
-          <span class="chart-note">Общие демонстрационные данные, фильтр дат не применяется</span>
         </div>
         <div class="chart-container">
           <canvas id="topProductsChart"></canvas>
@@ -742,13 +795,12 @@
     </div>
 
     <!-- Recent Orders Table -->
-    <div class="table-card">
+    <div class="table-card" tabindex="0">
       <div class="chart-header">
         <h3 class="chart-title">
           <i class="fas fa-list"></i>
-          Последние заказы
+          Продажи по товарам
         </h3>
-        <span class="chart-note">Общие демонстрационные данные, фильтр дат не применяется</span>
       </div>
       <table class="data-table">
         <thead>
@@ -757,7 +809,7 @@
             <th>Категория</th>
             <th>Количество</th>
             <th>Сумма</th>
-            <th>Тренд</th>
+
           </tr>
         </thead>
         <tbody id="ordersTableBody">
@@ -768,6 +820,95 @@
   </div>
 
   <script>
+    const words = {
+      "Продажи магазина": "Store sales",
+      "Учебный набор за 2025 год · один товар в каждом заказе": "Sample data for 2025 · one item per order",
+      "Период": "Period",
+      "7 дней": "7 days",
+      "30 дней": "30 days",
+      "90 дней": "90 days",
+      "2025 год": "Full year",
+      "Вручную": "Custom",
+      "Категория": "Category",
+      "Все категории": "All categories",
+      "Электроника": "Electronics",
+      "Одежда": "Clothing",
+      "Дом и сад": "Home and garden",
+      "Спорт": "Sports",
+      "Красота": "Beauty",
+      "Начало периода": "Start date",
+      "Конец периода": "End date",
+      "Выберите корректный диапазон в пределах 2025 года.": "Select a valid date range within 2025.",
+      "Выручка": "Revenue",
+      "Заказы": "Orders",
+      "Средний чек": "Average order",
+      "Конверсия": "Conversion",
+      "Динамика выручки": "Revenue over time",
+      "Линия": "Line",
+      "Столбцы": "Bars",
+      "Топ товаров": "Top products",
+      "Воронка продаж": "Sales funnel",
+      "Продажи по категориям": "Sales by category",
+      "Заказы по часам": "Hourly orders",
+      "Продажи по товарам": "Sales by product",
+      "Товар": "Product",
+      "Количество": "Units",
+      "Сумма": "Revenue",
+      "Посетители": "Visitors",
+      "Просмотр товара": "Product views",
+      "Добавление в корзину": "Added to cart",
+      "Оформление заказа": "Checkout",
+      "Покупка": "Purchase",
+      "Продажи": "Sales",
+      "Кроссовки Nike Air Max": "Nike Air Max shoes",
+      "Умные часы Galaxy Watch": "Galaxy Watch",
+      "Диван угловой": "Corner sofa",
+      "Беговая дорожка Pro": "Pro treadmill",
+      "Набор косметики Luxury": "Luxury cosmetics set",
+      "Куртка зимняя": "Winter jacket",
+      "Тёмная тема": "Dark theme"
+};
+    /** @function translate @description Переводит подписи текущего приложения. @param {string} text Подпись. @returns {string} */
+    function translate(text) {
+      if (document.documentElement.lang !== "en") return text;
+      return words[text] || text;
+    }
+    (() => {
+      const lang = document.getElementById("langToggle");
+      const theme = document.getElementById("themeToggle");
+      const nodes = [];
+      const walker = document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        const original = node.textContent.trim();
+        if (Object.hasOwn(words,original)) nodes.push({node,original});
+      }
+      const labels = Array.from(document.querySelectorAll("[title]"), node => [node,node.title]);
+      /** @function applyLanguage @description Обновляет интерфейс без сброса работы. @param {string} value Язык. @returns {void} */
+      function applyLanguage(value) {
+        const en = value === "en";
+        document.documentElement.lang = en ? "en" : "ru";
+        document.title = translate("Продажи магазина") + " · AI Pages";
+        lang.textContent = en ? "RU" : "EN";
+        lang.ariaLabel = en ? "Switch to Russian" : "Переключить на английский";
+        theme.title = theme.ariaLabel = en ? "Dark theme" : "Тёмная тема";
+        for (const {node,original} of nodes) node.textContent = translate(original);
+        for (const [node,title] of labels) node.title = translate(title);
+        if (document.readyState !== "loading" && document.getElementById("startDate").value) updateDashboard();
+      }
+      lang.onclick = () => {
+        const value = document.documentElement.lang === "ru" ? "en" : "ru";
+        try { localStorage.lang = value; } catch { /* Вкладка. */ }
+        applyLanguage(value);
+      };
+      let language = document.documentElement.lang;
+      try { language = localStorage.lang; } catch { /* Вкладка. */ }
+      window.addEventListener("storage", e => { if (e.key === "lang") applyLanguage(e.newValue); });
+      applyLanguage(language);
+
+    })();
+  </script>
+  <script>
     /**
      * @description E-Commerce Dashboard - интерактивный дашборд аналитики продаж
      * @requires Chart.js, D3.js
@@ -776,46 +917,48 @@
     // Демо-данные продаж
     const salesData = {
       // Ежедневные продажи за последний год
-      daily: generateDailySales(365),
+      daily: [],
 
       // Топ товаров
       products: [
         { id: 1, name: "iPhone 15 Pro", category: "electronics",
-          sales: 1250000, quantity: 125, trend: 15.3 },
+          price: 10000 },
         { id: 2, name: "MacBook Air M3", category: "electronics",
-          sales: 980000, quantity: 49, trend: 8.7 },
+          price: 20000 },
         { id: 3, name: "Кроссовки Nike Air Max", category: "clothing",
-          sales: 456000, quantity: 380, trend: -2.1 },
+          price: 1200 },
         { id: 4, name: "Умные часы Galaxy Watch", category: "electronics",
-          sales: 378000, quantity: 126, trend: 22.5 },
+          price: 3000 },
         { id: 5, name: "Диван угловой", category: "home",
-          sales: 345000, quantity: 23, trend: 5.8 },
+          price: 15000 },
         { id: 6, name: "Беговая дорожка Pro", category: "sports",
-          sales: 289000, quantity: 17, trend: 12.3 },
+          price: 17000 },
         { id: 7, name: "Набор косметики Luxury", category: "beauty",
-          sales: 234000, quantity: 156, trend: -5.2 },
+          price: 1500 },
         { id: 8, name: "Куртка зимняя", category: "clothing",
-          sales: 198000, quantity: 132, trend: 18.9 }
+          price: 1500 }
       ],
 
-      // Этапы воронки: значения считаются из отфильтрованных дней (поле key записи дня)
-      funnelStages: [
-        { stage: "Посетители", key: "visitors", color: "#2563eb" },
-        { stage: "Просмотр товара", key: "views", color: "#0284c7" },
-        { stage: "Добавление в корзину", key: "carts", color: "#0d9488" },
-        { stage: "Оформление заказа", key: "checkouts", color: "#10b981" },
-        { stage: "Покупка", key: "orders", color: "#f59e0b" }
+      // Данные воронки
+      funnel: [
+        { stage: "Посетители", color: "#6366f1" },
+        { stage: "Просмотр товара", color: "#8b5cf6" },
+        { stage: "Добавление в корзину", color: "#a855f7" },
+        { stage: "Оформление заказа", color: "#d946ef" },
+        { stage: "Покупка", color: "#ec4899" }
       ],
 
-      // Категории: выручка считается из отфильтрованных дней
+      // Категории
       categories: [
-        { id: "electronics", name: "Электроника", color: "#2563eb" },
-        { id: "clothing", name: "Одежда", color: "#ec4899" },
-        { id: "home", name: "Дом и сад", color: "#22c55e" },
-        { id: "sports", name: "Спорт", color: "#f59e0b" },
-        { id: "beauty", name: "Красота", color: "#0d9488" }
-      ]
+        { name: "Электроника", key: "electronics", color: "#6366f1" },
+        { name: "Одежда", key: "clothing", color: "#ec4899" },
+        { name: "Дом и сад", key: "home", color: "#22c55e" },
+        { name: "Спорт", key: "sports", color: "#f59e0b" },
+        { name: "Красота", key: "beauty", color: "#a855f7" }
+      ],
+
     };
+    salesData.daily = generateDailySales(365);
 
     /**
      * @function generateDailySales
@@ -825,50 +968,23 @@
      */
     function generateDailySales(days) {
       const data = [];
-      const today = new Date();
-      const categories = ["electronics", "clothing", "home", "sports", "beauty"];
-
-      for (let i = days - 1; i >= 0; i--) {
-        const date = new Date(today);
-        date.setDate(date.getDate() - i);
-
-        // Базовые продажи с сезонностью и трендом
-        const baseRevenue = 100000 + Math.random() * 50000;
-        const dayOfWeek = date.getDay();
-        const weekendMultiplier = (dayOfWeek === 0 || dayOfWeek === 6) ? 1.3 : 1;
-        const trendMultiplier = 1 + (days - i) * 0.001; // Рост со временем
-
-        const revenue = Math.floor(baseRevenue * weekendMultiplier * trendMultiplier);
-        const orders = Math.floor(revenue / (2000 + Math.random() * 1000));
-
-        // Воронка дня: конверсия в покупку 3,5–6,5%, промежуточные этапы — от посетителей
-        const visitors = Math.floor(orders / (0.035 + Math.random() * 0.03));
-        const views = Math.floor(visitors * (0.45 + Math.random() * 0.1));
-        const carts = Math.floor(views * (0.28 + Math.random() * 0.08));
-        const checkouts = Math.max(orders, Math.floor(carts * (0.4 + Math.random() * 0.1)));
-
-        // Заказы дня по часам: днём (9–21) вес выше, остаток от округления — в последний час
-        const weights = Array.from({ length: 24 }, (_, h) =>
-          Math.random() + (h >= 9 && h <= 21 ? 1.5 : 0.2));
-        const weightSum = weights.reduce((a, b) => a + b, 0);
-        const hourly = weights.map(w => Math.floor(orders * w / weightSum));
-        hourly[23] += orders - hourly.reduce((a, b) => a + b, 0);
-
-        data.push({
-          date: date.toISOString().split("T")[0],
-          revenue,
-          orders,
-          visitors,
-          views,
-          carts,
-          checkouts,
-          hourly,
-          category: categories[Math.floor(Math.random() * categories.length)]
-        });
+      // Одна строка на товар и дату. Все графики строятся из этих же строк.
+      for (let day = 0; day < days; day++) {
+        const date = new Date(Date.UTC(2025,0,day+1)).toISOString().slice(0,10);
+        for (const product of salesData.products) {
+          const orders = 1 + ((day * 13 + day * day + 17 * product.id) % 11);
+          data.push({
+            date, orders, product:product.id, category:product.category,
+            revenue:orders * product.price, visitors:orders * 15 + (day + product.id) % 51,
+            hour:(day * 7 + product.id * 3) % 24
+          });
+        }
       }
-
       return data;
     }
+
+    /** @function formatNumber @description Группирует разряды. @param {number} n Число. @returns {string} */
+    function formatNumber(n) { return n.toLocaleString(document.documentElement.lang); }
 
     // Глобальные переменные для графиков
     let revenueChart, topProductsChart, categoriesChart, hourlyChart;
@@ -890,7 +1006,14 @@
      * @description Инициализация темы
      */
     function initTheme() {
-      const savedTheme = localStorage.getItem("dashboard-theme") || "light";
+      let savedTheme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      try { savedTheme = localStorage.theme || localStorage.getItem("dashboard-theme") || savedTheme; } catch { /* Вкладка. */ }
+      window.addEventListener("storage", event => {
+        if (event.key !== "theme") return;
+        document.body.dataset.theme = event.newValue;
+        updateThemeIcon(event.newValue);
+        updateChartsTheme();
+      });
       document.body.setAttribute("data-theme", savedTheme);
       updateThemeIcon(savedTheme);
 
@@ -905,7 +1028,7 @@
       const currentTheme = document.body.getAttribute("data-theme");
       const newTheme = currentTheme === "dark" ? "light" : "dark";
       document.body.setAttribute("data-theme", newTheme);
-      localStorage.setItem("dashboard-theme", newTheme);
+      try { localStorage.theme = newTheme; } catch { /* Вкладка. */ }
       updateThemeIcon(newTheme);
       updateChartsTheme();
     }
@@ -916,8 +1039,8 @@
      * @param {string} theme - Текущая тема
      */
     function updateThemeIcon(theme) {
-      const icon = document.querySelector("#themeToggle i");
-      icon.className = theme === "dark" ? "fas fa-sun" : "fas fa-moon";
+      document.getElementById("themeToggle").setAttribute("aria-pressed", theme === "dark");
+      document.getElementById("themeToggle").textContent = "◐";
     }
 
     /**
@@ -946,35 +1069,24 @@
       const startDate = document.getElementById("startDate");
       const endDate = document.getElementById("endDate");
 
-      // Установка дат по умолчанию
-      const today = new Date();
-      const thirtyDaysAgo = new Date(today);
-      thirtyDaysAgo.setDate(today.getDate() - 30);
-
-      endDate.value = today.toISOString().split("T")[0];
-      startDate.value = thirtyDaysAgo.toISOString().split("T")[0];
-
-      // Слушатели событий
-      periodFilter.addEventListener("change", handlePeriodChange);
-      categoryFilter.addEventListener("change", () => updateDashboard());
-      startDate.addEventListener("change", () => updateDashboard());
-      endDate.addEventListener("change", () => updateDashboard());
-    }
-
-    /**
-     * @function handlePeriodChange
-     * @description Обработка изменения периода
-     */
-    function handlePeriodChange() {
-      const period = parseInt(document.getElementById("periodFilter").value);
-      const today = new Date();
-      const startDate = new Date(today);
-      startDate.setDate(today.getDate() - period);
-
-      document.getElementById("startDate").value = startDate.toISOString().split("T")[0];
-      document.getElementById("endDate").value = today.toISOString().split("T")[0];
-
-      updateDashboard();
+      for (const field of [startDate,endDate]) {
+        field.min = "2025-01-01";
+        field.max = "2025-12-31";
+        field.addEventListener("change", () => {
+          periodFilter.value = "custom";
+          updateDashboard();
+        });
+      }
+      startDate.value = "2025-12-02";
+      endDate.value = "2025-12-31";
+      periodFilter.addEventListener("change", () => {
+        if (periodFilter.value === "custom") return;
+        const first = new Date(Date.UTC(2025,11,32 - Number(periodFilter.value)));
+        startDate.value = first.toISOString().slice(0,10);
+        endDate.value = "2025-12-31";
+        updateDashboard();
+      });
+      categoryFilter.addEventListener("change",updateDashboard);
     }
 
     /**
@@ -984,7 +1096,10 @@
     function initChartTabs() {
       document.querySelectorAll(".chart-tab").forEach(tab => {
         tab.addEventListener("click", function() {
-          document.querySelectorAll(".chart-tab").forEach(t => t.classList.remove("active"));
+          document.querySelectorAll(".chart-tab").forEach(t => {
+            t.classList.remove("active");
+            t.setAttribute("aria-pressed",t === this);
+          });
           this.classList.add("active");
           currentChartType = this.dataset.type;
           updateRevenueChart();
@@ -1011,24 +1126,25 @@
         filteredDaily = filteredDaily.filter(item => item.category === category);
       }
 
-      const filteredProducts = category === "all"
-        ? salesData.products
-        : salesData.products.filter(p => p.category === category);
-
-      const sumBy = (items, key) => items.reduce((sum, d) => sum + d[key], 0);
-
-      return {
-        daily: filteredDaily,
-        products: filteredProducts,
-        funnel: salesData.funnelStages.map(s => ({ ...s, value: sumBy(filteredDaily, s.key) })),
-        categories: salesData.categories
-          .map(c => ({ ...c, value: sumBy(filteredDaily.filter(d => d.category === c.id), "revenue") }))
-          .filter(c => c.value > 0),
-        hourly: Array.from({ length: 24 }, (_, hour) => ({
-          hour,
-          orders: filteredDaily.reduce((sum, d) => sum + d.hourly[hour], 0)
-        }))
-      };
+      const products = salesData.products.map(product => {
+        const rows = filteredDaily.filter(row => row.product === product.id);
+        const quantity = rows.reduce((sum,row) => sum + row.orders,0);
+        return {...product, name:translate(product.name), quantity, sales:quantity * product.price};
+      }).filter(product => product.quantity > 0);
+      const categories = salesData.categories.map(item => ({
+        ...item, name:translate(item.name), value:products.filter(p => p.category === item.key).reduce((sum,p) => sum + p.sales,0)
+      })).filter(item => item.value > 0);
+      const hourly = Array.from({length:24},(_,hour) => ({hour,orders:0}));
+      let visitors = 0;
+      let orders = 0;
+      for (const row of filteredDaily) {
+        visitors += row.visitors;
+        orders += row.orders;
+        hourly[row.hour].orders += row.orders;
+      }
+      const totals = [visitors,Math.round(visitors * .55),orders * 3,Math.round(orders * 1.4),orders];
+      const funnel = salesData.funnel.map((stage,i) => ({...stage,stage:translate(stage.stage),value:totals[i]}));
+      return {daily:filteredDaily,products,categories,hourly,funnel};
     }
 
     /**
@@ -1038,6 +1154,7 @@
     function updateDashboard() {
       const data = getFilteredData();
 
+      document.getElementById("rangeError").hidden = data.daily.length > 0;
       updateKPIs(data);
       updateRevenueChart();
       updateTopProductsChart(data);
@@ -1045,46 +1162,6 @@
       updateHourlyChart(data);
       updateFunnelChart(data);
       updateOrdersTable(data);
-    }
-
-    /**
-     * @function animateValue
-     * @description Анимация числового значения
-     * @param {HTMLElement} element - Элемент для анимации
-     * @param {number} start - Начальное значение
-     * @param {number} end - Конечное значение
-     * @param {number} duration - Длительность анимации
-     * @param {string} suffix - Суффикс (валюта и т.д.)
-     */
-    function animateValue(element, start, end, duration, suffix = "") {
-      const startTime = performance.now();
-
-      function update(currentTime) {
-        const elapsed = currentTime - startTime;
-        const progress = Math.min(elapsed / duration, 1);
-
-        // Easing функция
-        const easeOutQuart = 1 - Math.pow(1 - progress, 4);
-        const current = Math.floor(start + (end - start) * easeOutQuart);
-
-        element.textContent = formatNumber(current) + suffix;
-
-        if (progress < 1) {
-          requestAnimationFrame(update);
-        }
-      }
-
-      requestAnimationFrame(update);
-    }
-
-    /**
-     * @function formatNumber
-     * @description Форматирование числа
-     * @param {number} num - Число
-     * @returns {string} Отформатированная строка
-     */
-    function formatNumber(num) {
-      return new Intl.NumberFormat("ru-RU").format(num);
     }
 
     /**
@@ -1096,19 +1173,11 @@
       const totalRevenue = data.daily.reduce((sum, d) => sum + d.revenue, 0);
       const totalOrders = data.daily.reduce((sum, d) => sum + d.orders, 0);
       const avgCheck = totalOrders > 0 ? Math.floor(totalRevenue / totalOrders) : 0;
-      const totalVisitors = data.daily.reduce((sum, d) => sum + d.visitors, 0);
-      const conversion = totalVisitors > 0 ? totalOrders / totalVisitors * 100 : 0;
-
-      // Анимация значений
-      animateValue(document.getElementById("kpiRevenue"), 0, totalRevenue, 1000, " ₽");
-      animateValue(document.getElementById("kpiOrders"), 0, totalOrders, 1000, "");
-      animateValue(document.getElementById("kpiAvgCheck"), 0, avgCheck, 1000, " ₽");
-
-      const conversionEl = document.getElementById("kpiConversion");
-      conversionEl.classList.add("animate-count");
-      setTimeout(() => {
-        conversionEl.textContent = conversion.toFixed(1) + "%";
-      }, 100);
+      const visitors = data.funnel[0].value;
+      document.getElementById("kpiRevenue").textContent = formatNumber(totalRevenue) + " ₽";
+      document.getElementById("kpiOrders").textContent = formatNumber(totalOrders);
+      document.getElementById("kpiAvgCheck").textContent = formatNumber(avgCheck) + " ₽";
+      document.getElementById("kpiConversion").textContent = visitors ? (100 * totalOrders / visitors).toFixed(1) + "%" : "—";
     }
 
     /**
@@ -1137,7 +1206,7 @@
       // Форматирование меток дат
       const formattedLabels = labels.map(date => {
         const d = new Date(date);
-        return d.toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
+        return d.toLocaleDateString(document.documentElement.lang, { day: "numeric", month: "short", timeZone:"UTC" });
       });
 
       if (revenueChart) {
@@ -1154,17 +1223,17 @@
           labels: formattedLabels,
           datasets: [
             {
-              label: "Выручка",
+              label: translate("Выручка"),
               data: revenues,
-              borderColor: "#2563eb",
-              backgroundColor: currentChartType === "line" ? gradient : "#2563eb",
+              borderColor: "#6366f1",
+              backgroundColor: currentChartType === "line" ? gradient : "#6366f1",
               fill: currentChartType === "line",
               tension: 0.4,
               pointRadius: currentChartType === "line" ? 0 : undefined,
               pointHoverRadius: currentChartType === "line" ? 6 : undefined
             },
             {
-              label: "Заказы",
+              label: translate("Заказы"),
               data: orders,
               borderColor: "#22c55e",
               backgroundColor: "rgba(34, 197, 94, 0.5)",
@@ -1258,7 +1327,7 @@
         topProductsChart.destroy();
       }
 
-      const colors = ["#2563eb", "#0284c7", "#0d9488", "#10b981", "#f59e0b"];
+      const colors = ["#6366f1", "#8b5cf6", "#a855f7", "#d946ef", "#ec4899"];
 
       topProductsChart = new Chart(ctx, {
         type: "bar",
@@ -1267,7 +1336,7 @@
             ? p.name.substring(0, 20) + "..."
             : p.name),
           datasets: [{
-            label: "Продажи",
+            label: translate("Продажи"),
             data: sortedProducts.map(p => p.sales),
             backgroundColor: colors,
             borderRadius: 6,
@@ -1289,7 +1358,7 @@
               borderColor: isDark ? "#334155" : "#e2e8f0",
               borderWidth: 1,
               callbacks: {
-                label: context => `Продажи: ${formatNumber(context.raw)} ₽`
+                label: context => `${translate("Продажи")}: ${formatNumber(context.raw)} ₽`
               }
             }
           },
@@ -1399,7 +1468,7 @@
         data: {
           labels: data.hourly.map(h => `${String(h.hour).padStart(2, "0")}:00`),
           datasets: [{
-            label: "Заказы",
+            label: translate("Заказы"),
             data: data.hourly.map(h => h.orders),
             borderColor: "#22c55e",
             backgroundColor: gradient,
@@ -1457,15 +1526,22 @@
       // Очистка предыдущей воронки
       container.innerHTML = "";
 
-      // Нет данных за выбранный период — пустая воронка вместо деления на ноль
-      if (data.funnel[0].value === 0) {
-        container.textContent = "Нет данных за выбранный период";
+      if (!data.daily.length) return;
+      const width = container.clientWidth;
+      if (width < 520) {
+        for (const step of data.funnel) {
+          const row = document.createElement("p");
+          const value = document.createElement("span");
+          value.className = "funnel-value";
+          value.textContent = formatNumber(step.value);
+          row.append(step.stage + " · ", value);
+          row.style.cssText = "padding:10px;margin:6px 0;border-left:4px solid " + step.color;
+          container.append(row);
+        }
         return;
       }
-
-      const width = container.clientWidth;
       const height = 300;
-      const margin = { top: 20, right: 100, bottom: 20, left: 100 };
+      const margin = { top: 20, right: 86, bottom: 20, left: 154 };
 
       const svg = d3.select(container)
         .append("svg")
@@ -1557,11 +1633,11 @@
       const tbody = document.getElementById("ordersTableBody");
 
       const categoryIcons = {
-        electronics: { icon: "fa-laptop", color: "#2563eb", bg: "rgba(37, 99, 235, 0.1)" },
+        electronics: { icon: "fa-laptop", color: "#6366f1", bg: "rgba(99, 102, 241, 0.1)" },
         clothing: { icon: "fa-tshirt", color: "#ec4899", bg: "rgba(236, 72, 153, 0.1)" },
         home: { icon: "fa-couch", color: "#22c55e", bg: "rgba(34, 197, 94, 0.1)" },
         sports: { icon: "fa-dumbbell", color: "#f59e0b", bg: "rgba(245, 158, 11, 0.1)" },
-        beauty: { icon: "fa-spa", color: "#0d9488", bg: "rgba(13, 148, 136, 0.1)" }
+        beauty: { icon: "fa-spa", color: "#a855f7", bg: "rgba(168, 85, 247, 0.1)" }
       };
 
       const categoryNames = {
@@ -1574,11 +1650,9 @@
 
       tbody.innerHTML = data.products.map(product => {
         const catInfo = categoryIcons[product.category];
-        const trendClass = product.trend >= 0 ? "up" : "down";
-        const trendIcon = product.trend >= 0 ? "fa-arrow-up" : "fa-arrow-down";
 
         return `
-          <tr class="fade-in">
+          <tr>
             <td>
               <div class="product-info">
                 <div class="product-icon"
@@ -1587,21 +1661,15 @@
                 </div>
                 <div>
                   <div class="product-name">${product.name}</div>
-                  <div class="product-category">${product.quantity} шт.</div>
+                  <div class="product-category">${product.quantity} ${document.documentElement.lang === "ru" ? "шт." : "pcs"}</div>
                 </div>
               </div>
             </td>
             <td>
-              <span class="badge ${product.category}">${categoryNames[product.category]}</span>
+              <span class="badge ${product.category}">${translate(categoryNames[product.category])}</span>
             </td>
             <td>${formatNumber(product.quantity)}</td>
             <td>${formatNumber(product.sales)} ₽</td>
-            <td>
-              <span class="trend ${trendClass}">
-                <i class="fas ${trendIcon}"></i>
-                ${Math.abs(product.trend).toFixed(1)}%
-              </span>
-            </td>
           </tr>
         `;
       }).join("");
@@ -1618,6 +1686,19 @@
 
     // Инициализация при загрузке
     document.addEventListener("DOMContentLoaded", initDashboard);
+  </script>
+<script>
+    if (location.hash === '#from-search' && document.referrer) {
+      const from = new URL(document.referrer);
+      if (from.origin === location.origin && from.pathname === new URL('experiments.html', location.href).pathname) {
+        document.addEventListener('click', event => {
+          if (!event.target.closest('a[href="index.html"]') || event.metaKey || event.ctrlKey || event.shiftKey) return;
+          event.preventDefault();
+          if (history.length > 1) history.back();
+          else location.assign(from.href);
+        });
+      }
+    }
   </script>
 </body>
 </html>

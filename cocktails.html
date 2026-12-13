@@ -1291,5 +1291,127 @@
       });
     });
   </script>
+<!-- Единая панель AI Pages. Изолирована от стилей и сочетаний клавиш приложения. -->
+<script>
+(() => {
+  const host = document.createElement('aside');
+  host.id = 'pages-menu';
+  host.style.cssText = 'position:fixed;right:0;top:38%;z-index:2147483646;width:auto;height:auto;margin:0;padding:0;border:none;background:none';
+  const panel = host.attachShadow({mode:'open'});
+  panel.innerHTML = `
+    <style>
+      :host{--bg:#faf9f4;--fg:#21231f;--line:#a1a49c;--hot:#b33819}
+      :host([data-dark]){--bg:#191b19;--fg:#faf9f4;--line:#70756e;--hot:#ffa787}
+      button,a,div{box-sizing:border-box;font:500 15px/1.3 system-ui;color:var(--fg);background:var(--bg)}
+      button,a{display:flex;align-items:center;min-height:44px;cursor:pointer;justify-content:flex-start;text-decoration:none;border:0;padding:0 14px}
+      button:hover,a:hover,:focus-visible{color:var(--hot);text-decoration:underline}
+      :focus-visible{outline:2px solid var(--hot);outline-offset:-3px}
+      #open{width:36px;justify-content:center;padding:0;border:1px solid var(--line);border-right:0;border-radius:8px 0 0 8px;font-size:20px}
+      div{position:fixed;right:40px;top:38%;transform:translateY(-38%);border:1px solid var(--line);padding:6px;border-radius:10px;box-shadow:0 5px 26px #0002;max-height:88dvh;max-width:calc(100vw - 44px);overflow:auto}
+      div>*{width:100%}
+    </style>
+    <button id="open" aria-expanded="false" aria-controls="links" aria-label="AI Pages" title="AI Pages">‹</button>
+    <div id="links" hidden>
+      <a href="index.html">AI Pages</a><a href="experiments.html"></a>
+      <button id="mode"></button><button id="locale"></button>
+      <a href="https://github.com/w111/AI-Pages/blob/main/cocktails.html"></a>
+    </div>`;
+  document.body.append(host);
+  const [open,mode,locale] = panel.querySelectorAll('button');
+  const linkedLanguage = new URLSearchParams(location.search).get('lang');
+  if (['en','ru'].includes(linkedLanguage)) {
+    try { localStorage.lang = linkedLanguage; } catch { /* Выбор действует во вкладке. */ }
+  }
+  const [home,back,source] = panel.querySelectorAll('a');
+  const links = panel.querySelector('div');
+  if (document.referrer.split('?')[0] === back.href) back.href = document.referrer;
+  const theme = document.querySelector('#themeToggle');
+  const language = document.querySelector('#langToggle');
+  let dark = matchMedia('(prefers-color-scheme: dark)').matches, en = false;
+  /** @function draw @description Обновляет меню и доступные настройки приложения. @returns {void} */
+  function draw() {
+    host.toggleAttribute('data-dark',dark);
+    document.documentElement.lang = en ? 'en' : 'ru';
+    theme.setAttribute('aria-pressed',dark);
+    theme.title = theme.ariaLabel = en ? 'Dark theme' : 'Тёмная тема';
+    language.title = language.ariaLabel = en ? 'Switch to Russian' : 'Переключить на английский';
+    open.ariaLabel = links.hidden ? (en ? 'AI Pages menu' : 'Меню AI Pages') : (en ? 'Close menu' : 'Закрыть меню');
+    const address = new URL(location.href);
+    const lang = en ? 'en' : 'ru';
+    if ((en || address.searchParams.has('lang')) && address.searchParams.get('lang') !== lang) {
+      address.searchParams.set('lang',lang);
+      try { history.replaceState(history.state,'',address); } catch { /* Локальный файл. */ }
+    }
+    for (const link of [home,back]) {
+      const url = new URL(link.href);
+      if (en) url.searchParams.set('lang','en');
+      else url.searchParams.delete('lang');
+      link.href = url.href;
+    }
+    host.lang = en ? 'en' : 'ru';
+    back.textContent = en ? 'Experiments' : 'Эксперименты';
+    home.textContent = en ? 'Selected work' : 'Избранное';
+    source.textContent = en ? 'Source ↗' : 'Исходник ↗';
+    mode.textContent = (dark ? '◑ ' : '◐ ') + (en ? 'Dark theme' : 'Тёмная тема') + (dark ? ' ✓' : '');
+    mode.setAttribute('aria-pressed',dark);
+    locale.textContent = en ? 'Русский' : 'English';
+    if (theme && (document.body.classList.contains('dark-theme'))!==dark) theme.click();
+    if (language && (currentLang==='en')!==en) language.click();
+  }
+  /** @function save @description Запоминает явный выбор. @param {string} key Настройка. @returns {void} */
+  function save(key) {
+    try { localStorage.setItem(key,key==='theme' ? (dark?'dark':'light') : (en?'en':'ru')); }
+    catch { /* Настройки действуют до перезагрузки. */ }
+    draw();
+  }
+  /** @function restore @description Синхронизирует вкладки без перезапуска приложения. @returns {void} */
+  function restore() {
+    try {
+      dark = localStorage.theme ? localStorage.theme==='dark' : !!(theme && (document.body.classList.contains('dark-theme')));
+      en = localStorage.lang ? localStorage.lang==='en' : !!(language && (currentLang==='en'));
+    } catch { en = new URLSearchParams(location.search).get('lang') === 'en'; }
+    draw();
+  }
+  /** @function expand @description Открывает меню или возвращает фокус. @param {boolean} visible Состояние. @returns {void} */
+  function expand(visible) {
+    links.hidden = !visible;
+    open.textContent = visible ? '×' : '‹';
+    open.ariaLabel = visible ? (en ? 'Close menu' : 'Закрыть меню') : (en ? 'AI Pages menu' : 'Меню AI Pages');
+    if (visible) home.focus();
+    open.setAttribute('aria-expanded',visible);
+  }
+  mode.onclick = () => { dark=!dark; save('theme'); };
+  locale.onclick = () => { en=!en; save('lang'); };
+  open.onclick = () => expand(links.hidden);
+  // В WebKit щелчок по кнопке может оставить фокус вне панели.
+  document.addEventListener('keydown', event => {
+    if (event.key==='Escape' && !links.hidden) {
+      event.stopPropagation();
+      expand(false);
+      open.focus();
+    }
+  },true);
+  host.addEventListener('keydown',event => {
+    if (links.hidden && !['Enter',' '].includes(event.key)) return;
+    event.stopPropagation();
+  });
+  host.addEventListener('keyup',e=>{ if (!links.hidden || ['Enter',' '].includes(e.key)) e.stopPropagation(); });
+  for (const event of ['click','pointerdown','mousedown','touchstart']) host.addEventListener(event,e=>e.stopPropagation());
+  for (const event of ['pointerdown','focusin']) document.addEventListener(event,e=>{ if(e.target!==host && !links.hidden) expand(false); },true);
+  window.addEventListener('storage',event=>{ if (['theme','lang',null].includes(event.key)) restore(); });
+  for (const control of [theme]) {
+    control?.addEventListener('click', event => {
+      if (event.isTrusted) queueMicrotask(() => { dark=document.body.classList.contains('dark-theme'); save('theme'); });
+    });
+  }
+  for (const control of [language]) {
+    control?.addEventListener('click', event => {
+      if (event.isTrusted) queueMicrotask(() => { en=currentLang==='en'; save('lang'); });
+    });
+  }
+  window.addEventListener('pageshow',restore);
+  document.addEventListener('DOMContentLoaded',restore);
+})();
+</script>
 </body>
 </html>

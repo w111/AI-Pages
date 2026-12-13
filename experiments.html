@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<!-- AI Pages. Статическая витрина браузерных приложений с общими настройками языка и темы. -->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Эксперименты · AI Pages</title>
+<link rel="icon" href="favicon.ico">
+<link rel="icon" type="image/svg+xml" href="mark.svg">
+<link rel="canonical" href="https://w111.github.io/AI-Pages/experiments.html">
+<meta property="og:url" content="https://w111.github.io/AI-Pages/experiments.html">
+<meta property="og:site_name" content="AI Pages">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="AI Pages — мастерская веб-проектов">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Эксперименты · AI Pages">
+<meta property="og:description" content="Выберите демо или проекты в работе. Старые версии — в архиве.">
+<meta property="og:image" content="https://w111.github.io/AI-Pages/screenshots/portfolio.png">
+<meta name="description" content="Выберите демо или проекты в работе. Старые версии — в архиве.">
+<style>
+* {
+  box-sizing: border-box;
+}
+:root {
+  --paper: #f9f8f3;
+  --ink: #21231f;
+  --muted: #5b6059;
+  --rule: #cbcfc5;
+  --accent: #bb3819;
+  --sun: #fadd76;
+  --blue: #d5e6f7;
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  --paper: #181a19;
+  --ink: #f5f4ec;
+  --muted: #b8beb6;
+  --rule: #484c47;
+  --accent: #ff987b;
+  --sun: #e9c869;
+  --blue: #b6cfe5;
+  color-scheme: dark;
+}
+[hidden],
+html[lang='ru'] [lang='en'],
+html[lang='en'] [lang='ru'] {
+  display: none !important;
+}
+[lang] {
+  overflow-wrap: anywhere;
+}
+body {
+  max-width: 1232px;
+  padding: 0 48px;
+  margin: auto;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    17px/1.45 Arial,
+    sans-serif;
+}
+a,
+button,
+summary,
+input,
+select {
+  color: inherit;
+  font: inherit;
+}
+a {
+  text-decoration: none;
+}
+a:hover,
+summary:hover,
+button:hover {
+  color: var(--accent);
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+header,
+nav,
+footer,
+.brand,
+.settings-option,
+.actions,
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+header,
+footer {
+  min-height: 84px;
+  font-size: 15px;
+}
+header {
+  border-bottom: 1px solid var(--rule);
+}
+.brand {
+  font-size: 24px;
+  font-weight: 750;
+  letter-spacing: -1px;
+  gap: 9px;
+  margin-right: auto;
+}
+nav a[aria-current],
+details a,
+footer a {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-color: var(--accent);
+}
+.settings-option {
+  gap: 4px;
+}
+button,
+summary,
+select {
+  cursor: pointer;
+}
+button {
+  border: none;
+  background: none;
+  padding: 8px;
+  min-width: 42px;
+  min-height: 42px;
+}
+button svg {
+  vertical-align: middle;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1,
+h2 {
+  overflow-wrap: normal;
+  line-height: 1.03;
+  letter-spacing: -0.047em;
+  font-weight: 700;
+}
+h1 {
+  font-size: clamp(44px, 6vw, 86px);
+}
+.intro {
+  padding: 64px 0 56px;
+}
+.intro p {
+  font-size: clamp(18px, 1.65vw, 24px);
+  color: var(--muted);
+  margin-top: 15px;
+  letter-spacing: -0.02em;
+}
+footer {
+  justify-content: space-between;
+  color: var(--muted);
+  padding: 26px 0;
+}
+@media (max-width: 1030px) {
+  body {
+    padding: 0 28px;
+  }
+  header,
+  nav {
+    gap: 14px;
+  }
+}
+@media (max-width: 740px) {
+  body {
+    padding: 0 18px;
+    font-size: 16px;
+  }
+  header {
+    flex-wrap: wrap;
+    gap: 0;
+    min-height: auto;
+    padding: 10px 0;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    gap: 16px;
+    font-size: 14px;
+    padding: 8px 0 4px;
+  }
+  nav a:last-child {
+    margin-left: auto;
+  }
+  nav {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .brand {
+    font-size: 21px;
+  }
+  .intro {
+    padding: 32px 0;
+  }
+  h1 {
+    font-size: clamp(30px, 8.8vw, 54px);
+  }
+  .intro p {
+    font-size: 17px;
+    margin-top: 12px;
+  }
+  footer {
+    font-size: 14px;
+  }
+}
+
+.intro {
+  padding-bottom: 32px;
+}
+.filters {
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 14px;
+  font-size: 15px;
+}
+label {
+  flex: 1;
+  min-width: 174px;
+}
+label:first-child {
+  flex: 2;
+  min-width: min(265px, 100%);
+}
+input,
+select {
+  border: 1px solid var(--muted);
+  border-radius: 5px;
+  background: var(--paper);
+  width: 100%;
+  display: block;
+  margin-top: 6px;
+  padding: 10px;
+  height: 46px;
+  font-size: 16px;
+}
+#reset {
+  height: 46px;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+#status,
+#noResults,
+#warning {
+  margin: 18px 0;
+}
+ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+li {
+  border-top: 1px solid var(--rule);
+}
+li a {
+  display: grid;
+  grid-template-columns: 29% 1fr 16% 20px;
+  gap: 18px;
+  align-items: center;
+  padding: 22px 0;
+  overflow-wrap: anywhere;
+}
+li a:hover strong {
+  text-decoration: underline;
+}
+strong {
+  font-size: 20px;
+  letter-spacing: -0.03em;
+}
+em {
+  font-style: normal;
+  color: var(--muted);
+  font-size: 14px;
+}
+small,
+#warning {
+  display: block;
+  color: var(--accent);
+}
+#warning[hidden] {
+  display: none;
+}
+@media (max-width: 740px) {
+  li a {
+    grid-template-columns: 1fr 20px;
+    gap: 5px;
+  }
+  li a > span:nth-child(2),
+  em {
+    grid-column: 1;
+  }
+  li a > span:last-child {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  label {
+    min-width: 132px;
+  }
+  .filters {
+    gap: 10px;
+  }
+  #reset {
+    padding: 0;
+  }
+}
+.skip {position:absolute;left:12px;top:-120px;padding:12px;background:var(--paper);z-index:5}
+.skip:focus {top:12px}
+:focus-visible {outline:3px solid var(--accent);outline-offset:3px}
+</style>
+<script>
+  // Прямая ссылка выбирает язык до первого отображения страницы.
+  const linkedLanguage = new URLSearchParams(location.search).get('lang');
+  if (['ru','en'].includes(linkedLanguage)) {
+    document.documentElement.lang = linkedLanguage;
+    try { localStorage.setItem('lang', linkedLanguage); } catch { /* Настройка вкладки. */ }
+  }
+  // Сохраняем фильтры, номер примера и якорь при смене языка.
+  new MutationObserver(() => {
+    const url = new URL(location.href);
+    const lang = document.documentElement.lang;
+    if (url.searchParams.get('lang') === lang || !['ru','en'].includes(lang)) return;
+    if (!url.searchParams.has('lang') && lang === 'ru') return;
+    url.searchParams.set('lang', lang);
+    try { history.replaceState(history.state, '', url); } catch { /* Локальный файл. */ }
+  }).observe(document.documentElement, {attributes:true, attributeFilter:['lang']});
+</script>
+</head>
+<body>
+<a class="skip" href="#tools"><span lang="ru">К содержанию</span><span lang="en">Skip to content</span></a>
+<header>
+<a class="brand" href="index.html"><svg width="30" height="32" viewBox="0 0 30 32" aria-hidden="true"><path fill="var(--accent)" d="M1 9 21 1v22L1 31z"/><path fill="var(--ink)" stroke="var(--paper)" stroke-width="2" d="M9 4 29 10v21L9 25z"/></svg>AI Pages</a>
+<nav><a href="index.html" ><span lang="ru">Работы</span><span lang="en">Work</span></a><a href="experiments.html" aria-current="page"><span lang="ru">Эксперименты</span><span lang="en">Experiments</span></a><a href="https://github.com/w111/AI-Pages">GitHub ↗</a></nav>
+<div hidden class="settings-option" id="controls">
+<button id="theme" type="button"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" stroke="currentColor" fill="none" stroke-width="1.6"/><path d="M10 2a8 8 0 0 0 0 16Z" fill="currentColor"/></svg></button>
+<button type="button" id="language">EN</button>
+</div>
+</header>
+<main id="tools" tabindex="-1">
+<div class="intro"><h1><span lang="ru">Эксперименты</span><span lang="en">Experiments</span></h1><p><span lang="ru">Выберите демо или проекты в работе. Старые версии — в архиве.</span><span lang="en">Explore demos and work in progress. Earlier versions live in the archive.</span></p></div>
+<div hidden id="filters">
+<div class="filters">
+<label><span lang="ru">Название, задача или технология</span><span lang="en">Name, task or technology</span><input type="search" id="searchInput"></label>
+<label><span lang="ru">Направление</span><span lang="en">Category</span><select id="category"><option value="" data-en="All">Все</option><option value="dev-tools" data-en="Development">Разработка</option><option value="games" data-en="Games">Игры</option><option value="web-apps" data-en="Apps">Приложения</option><option value="3d" data-en="Graphics and sound">Графика и звук</option><option value="maps" data-en="Maps and data">Карты и данные</option></select></label>
+<label><span lang="ru">Где искать</span><span lang="en">Scope</span><select id="scope"><option value="experiments" data-en="Experiments">Эксперименты</option><option value="lab" data-en="In progress">В работе</option><option value="demo" data-en="Demos">Демо</option><option value="archive" data-en="Archive">Архив</option><option value="all" data-en="Entire site">Весь сайт</option></select></label>
+<button id="reset"><span lang="ru">Сбросить</span><span lang="en">Reset</span></button>
+</div>
+<p id="status" role="status"><span lang="ru">Найдено</span><span lang="en">Found</span> <output></output></p>
+<p hidden id="warning"><span lang="ru">Главная недоступна. Поиск ограничен экспериментами.</span><span lang="en">Home unavailable. Only experiments are searchable.</span></p>
+<p hidden id="noResults"><span lang="ru">Совпадений нет. Попробуйте другой запрос.</span><span lang="en">No matches. Try another search.</span></p></div>
+<ul id="results">
+<li data-stage="demo" data-category="dev-tools" data-tags="WebGPU Transformers.js Janus AI ONNX Web Stable Diffusion">
+<a href="web-stable-diffusion.html"><strong><span lang="ru">Janus</span><span lang="en">Janus</span></strong><span><span lang="ru">Изучить интерфейс генерации изображений</span><span lang="en">Explore an image generation interface</span><small><span lang="ru">В деморежиме показаны готовые изображения.</span><span lang="en">Demo mode shows sample images.</span></small></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="lab" data-category="dev-tools" data-tags="Whisper AI WebAssembly Web Audio API Transformers.js Whisper Live">
+<a href="whisper-live.html"><strong><span lang="ru">Whisper Live</span><span lang="en">Whisper Live</span></strong><span><span lang="ru">Расшифровать речь с микрофона</span><span lang="en">Transcribe microphone input</span></span><em><span lang="ru">В работе</span><span lang="en">In progress</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="lab" data-category="dev-tools" data-tags="WebLLM WebGPU Llama 3 Mistral WebLLM Chat">
+<a href="webllm-chat.html"><strong><span lang="ru">WebLLM Chat</span><span lang="en">WebLLM Chat</span></strong><span><span lang="ru">Пообщаться с локальной языковой моделью</span><span lang="en">Chat with a local language model</span></span><em><span lang="ru">В работе</span><span lang="en">In progress</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="lab" data-category="dev-tools" data-tags="Transformers.js WebGPU MiniCPM5 ONNX Agents WebGPU Code Agent">
+<a href="webgpu_code_agent.html"><strong><span lang="ru">WebGPU Code Agent</span><span lang="en">WebGPU Code Agent</span></strong><span><span lang="ru">Попробовать помощника для кода с WebGPU</span><span lang="en">Explore a WebGPU coding assistant</span></span><em><span lang="ru">В работе</span><span lang="en">In progress</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="archive" data-category="dev-tools" data-tags="Gradio Lite CodeMirror Python JavaScript Python Editor (Gradio Lite)">
+<a href="python_editor_gradio.html"><strong><span lang="ru">Python Editor (Gradio Lite)</span><span lang="en">Python Editor (Gradio Lite)</span></strong><span><span lang="ru">Запустить Python через Gradio Lite</span><span lang="en">Run Python with Gradio Lite</span></span><em><span lang="ru">Архив</span><span lang="en">Archive</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="dev-tools" data-tags="JavaScript Prism.js js-yaml HTML/CSS Конвертер форматов данных">
+<a href="data_format_converter.html"><strong><span lang="ru">Конвертер форматов данных</span><span lang="en">Data converter</span></strong><span><span lang="ru">Преобразовать JSON, YAML, XML и TOML</span><span lang="en">Convert JSON, YAML, XML and TOML</span><small><span lang="ru">TOML может исказить строки с запятыми в массивах.</span><span lang="en">TOML arrays may corrupt strings containing commas.</span></small></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="dev-tools" data-tags="View Transitions API CSS Animations JavaScript LocalStorage Интерактивный Квиз">
+<a href="landing-quiz.html"><strong><span lang="ru">Интерактивный Квиз</span><span lang="en">Quiz</span></strong><span><span lang="ru">Ответить на вопросы и узнать результат</span><span lang="en">Answer questions and see your score</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="lab" data-category="dev-tools" data-tags="Canvas 2D MediaRecorder WebGPU GPU Video Editor">
+<a href="gpu-video-editor.html"><strong><span lang="ru">Canvas Effects Lab</span><span lang="en">Canvas Effects Lab</span></strong><span><span lang="ru">Применить видеоэффекты в Canvas 2D и записать результат через MediaRecorder</span><span lang="en">Apply Canvas 2D effects and record with MediaRecorder</span><small><span lang="ru">Для запуска требуется WebGPU.</span><span lang="en">Requires WebGPU.</span></small></span><em><span lang="ru">В работе</span><span lang="en">In progress</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="lab" data-category="dev-tools" data-tags="MediaPipe Hands Web Audio API Canvas API getUserMedia Hand Gesture Theremin">
+<a href="hand-gesture-theremin.html"><strong><span lang="ru">Hand Gesture Theremin</span><span lang="en">Hand Gesture Theremin</span></strong><span><span lang="ru">Управлять высотой звука жестами перед камерой</span><span lang="en">Control pitch with hand movements on camera</span></span><em><span lang="ru">В работе</span><span lang="en">In progress</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="games" data-tags="JavaScript HTML Canvas CSS Web Audio API Арканоид">
+<a href="arcanoid_o3.html"><strong><span lang="ru">Арканоид</span><span lang="en">Brick breaker</span></strong><span><span lang="ru">Отбивать мяч и разбивать блоки</span><span lang="en">Bounce the ball to clear the blocks</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="games" data-tags="JavaScript HTML CSS Сапер">
+<a href="minesweeper.html"><strong><span lang="ru">Сапер</span><span lang="en">Minesweeper</span></strong><span><span lang="ru">Вычислить расположение мин по числам</span><span lang="en">Locate hidden mines using number clues</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="archive" data-category="games" data-tags="JavaScript CSS HTML Морской Бой (Ретро)">
+<a href="sea_battle_retro.html"><strong><span lang="ru">Морской Бой (Ретро)</span><span lang="en">Battleship (Retro)</span></strong><span><span lang="ru">Расставить корабли и сыграть партию</span><span lang="en">Place ships and play a round</span></span><em><span lang="ru">Архив</span><span lang="en">Archive</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="games" data-tags="JavaScript HTML CSS Web Audio API Морской Бой (Аркадный)">
+<a href="sea_battle_retro_arcade.html"><strong><span lang="ru">Морской Бой (Аркадный)</span><span lang="en">Battleship (Arcade)</span></strong><span><span lang="ru">Попробовать аркадный режим морского боя</span><span lang="en">Explore arcade naval gameplay</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="games" data-tags="JavaScript HTML Canvas CSS Змейка">
+<a href="snake.html"><strong><span lang="ru">Змейка</span><span lang="en">Snake</span></strong><span><span lang="ru">Собирать еду и избегать столкновений</span><span lang="en">Collect food and avoid collisions</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="archive" data-category="games" data-tags="React JavaScript HTML/CSS Tetris (React)">
+<a href="tetris-react.html"><strong><span lang="ru">Tetris (React)</span><span lang="en">Tetris (React)</span></strong><span><span lang="ru">Собрать линии в версии на React</span><span lang="en">Clear rows in the React version</span></span><em><span lang="ru">Архив</span><span lang="en">Archive</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="games" data-tags="JavaScript HTML Canvas CSS Tetris (Vanilla JS)">
+<a href="tetris.html"><strong><span lang="ru">Tetris (Vanilla JS)</span><span lang="en">Tetris (Vanilla JS)</span></strong><span><span lang="ru">Собрать линии в версии на чистом JavaScript</span><span lang="en">Clear rows in the vanilla JavaScript version</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="games" data-tags="JavaScript HTML Canvas ImageData API Uint8Array Игра Жизнь Конвея">
+<a href="life_o3.html"><strong><span lang="ru">Игра Жизнь Конвея</span><span lang="en">Game of Life</span></strong><span><span lang="ru">Проследить за поколениями клеток</span><span lang="en">Watch cellular patterns evolve</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="archive" data-category="web-apps" data-tags="React JavaScript HTML/CSS REST API Новостное приложение (React)">
+<a href="react_news.html"><strong><span lang="ru">Новостное приложение (React)</span><span lang="en">News (React)</span></strong><span><span lang="ru">Посмотреть ленту новостей</span><span lang="en">Browse a news feed</span></span><em><span lang="ru">Архив</span><span lang="en">Archive</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="web-apps" data-tags="JavaScript HTML/CSS SQL Каталог профессий">
+<a href="professions.html"><strong><span lang="ru">Каталог профессий</span><span lang="en">Careers</span></strong><span><span lang="ru">Изучить разные профессии</span><span lang="en">Explore different careers</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="web-apps" data-tags="JavaScript HTML/CSS ExchangeRate API LocalStorage Курсы валют">
+<a href="currency_exchange.html"><strong><span lang="ru">Курсы валют</span><span lang="en">Exchange rates</span></strong><span><span lang="ru">Сравнить курсы валют</span><span lang="en">Compare currency exchange rates</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="web-apps" data-tags="JavaScript Chart.js CoinGecko API LocalStorage Крипто Трекер">
+<a href="crypto-tracker.html"><strong><span lang="ru">Крипто Трекер</span><span lang="en">Crypto tracker</span></strong><span><span lang="ru">Следить за ценами криптовалют</span><span lang="en">Track cryptocurrency prices</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="web-apps" data-tags="JavaScript HTML/CSS MusicBrainz API TheAudioDB API Поиск музыки">
+<a href="music-search.html"><strong><span lang="ru">Поиск музыки</span><span lang="en">Music search</span></strong><span><span lang="ru">Найти исполнителя или композицию</span><span lang="en">Look up artists or tracks</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="web-apps" data-tags="JavaScript HTML/CSS NASA API REST API NASA Explorer">
+<a href="nasa_explorer.html"><strong><span lang="ru">NASA Explorer</span><span lang="en">NASA Explorer</span></strong><span><span lang="ru">Посмотреть космические снимки NASA</span><span lang="en">Browse NASA space imagery</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="web-apps" data-tags="JavaScript HTML/CSS TheCocktailDB API LocalStorage Рецепты коктейлей">
+<a href="cocktails.html"><strong><span lang="ru">Рецепты коктейлей</span><span lang="en">Cocktail recipes</span></strong><span><span lang="ru">Найти рецепт напитка по названию</span><span lang="en">Look up a drink by name</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="web-apps" data-tags="JavaScript jQuery jQuery UI HTML/CSS Windows Web Experience">
+<a href="windows.html"><strong><span lang="ru">Windows Web Experience</span><span lang="en">Windows Web Experience</span></strong><span><span lang="ru">Исследовать макет рабочего стола Windows</span><span lang="en">Explore a Windows desktop simulation</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="web-apps" data-tags="JavaScript jQuery jQuery UI HTML/CSS macOS Web Experience">
+<a href="macos.html"><strong><span lang="ru">macOS Web Experience</span><span lang="en">macOS Web Experience</span></strong><span><span lang="ru">Изучить элементы рабочего стола macOS</span><span lang="en">Explore a macOS desktop simulation</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="web-apps" data-tags="JavaScript Touch Events CSS Animations MediaDevices API iPhone iOS 26">
+<a href="iphone-ios.html"><strong><span lang="ru">iPhone iOS 26</span><span lang="en">iPhone iOS 26</span></strong><span><span lang="ru">Попробовать интерфейс мобильной системы</span><span lang="en">Explore a simulated phone interface</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="web-apps" data-tags="JavaScript Cosine Similarity TVMaze API LocalStorage Show Recommender">
+<a href="movie-recommender.html"><strong><span lang="ru">Show Recommender</span><span lang="en">Show Recommender</span></strong><span><span lang="ru">Подобрать сериал по оценкам</span><span lang="en">Find a show based on ratings</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="web-apps" data-tags="JavaScript Art Institute API Met Museum API IIIF Галерея мировых музеев">
+<a href="art_gallery.html"><strong><span lang="ru">Галерея мировых музеев</span><span lang="en">Art gallery</span></strong><span><span lang="ru">Посмотреть работы из музейных коллекций</span><span lang="en">Explore artwork from museum collections</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="web-apps" data-tags="JavaScript Zoo Animals API Cat Facts Dog Facts Энциклопедия животных">
+<a href="animal_encyclopedia.html"><strong><span lang="ru">Энциклопедия животных</span><span lang="en">Animal encyclopedia</span></strong><span><span lang="ru">Узнать о животных и среде обитания</span><span lang="en">Explore animals and their habitats</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="web-apps" data-tags="JavaScript DummyJSON API Advice Slip icanhazdadjoke Генератор цитат">
+<a href="quotes_generator.html"><strong><span lang="ru">Генератор цитат</span><span lang="en">Quote generator</span></strong><span><span lang="ru">Получить случайную цитату</span><span lang="en">Pick a random quote</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="web-apps" data-tags="JavaScript TheMealDB API LocalStorage HTML/CSS Книга рецептов">
+<a href="recipe_book.html"><strong><span lang="ru">Книга рецептов</span><span lang="en">Recipe book</span></strong><span><span lang="ru">Выбрать блюдо и посмотреть рецепт</span><span lang="en">Choose a dish and read its recipe</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="web-apps" data-tags="JavaScript Open Library API LocalStorage HTML/CSS Библиотека книг">
+<a href="book_library.html"><strong><span lang="ru">Библиотека книг</span><span lang="en">Book library</span></strong><span><span lang="ru">Искать книги и авторов</span><span lang="en">Find books and authors</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="web-apps" data-tags="JavaScript RandomUser API DiceBear RoboHash Генератор персонажей">
+<a href="character_generator.html"><strong><span lang="ru">Генератор персонажей</span><span lang="en">Character generator</span></strong><span><span lang="ru">Создать описание персонажа</span><span lang="en">Generate a character profile</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="web-apps" data-tags="JavaScript TVMaze API LocalStorage HTML/CSS Трекер сериалов">
+<a href="tv_tracker.html"><strong><span lang="ru">Трекер сериалов</span><span lang="en">TV tracker</span></strong><span><span lang="ru">Отмечать просмотренные сериалы</span><span lang="en">Track watched series</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="web-apps" data-tags="JavaScript Sunrise-Sunset API Open-Meteo API Canvas Астрономический гид">
+<a href="astronomy_guide.html"><strong><span lang="ru">Астрономический гид</span><span lang="en">Astronomy guide</span></strong><span><span lang="ru">Исследовать небесные объекты</span><span lang="en">Explore celestial objects</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="web-apps" data-tags="JavaScript Agify API Genderize API Nationalize API ДНК Имени">
+<a href="name_dna.html"><strong><span lang="ru">ДНК Имени</span><span lang="en">Name DNA</span></strong><span><span lang="ru">Превратить имя в графический узор</span><span lang="en">Turn a name into a visual pattern</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="dev-tools" data-tags="JavaScript Piston API HTML/CSS LocalStorage Мульти-компилятор">
+<a href="multi_compiler.html"><strong><span lang="ru">Мульти-компилятор</span><span lang="en">Multi-compiler</span></strong><span><span lang="ru">Запустить код на разных языках</span><span lang="en">Try code in several languages</span><small><span lang="ru">Код передаётся внешнему сервису.</span><span lang="en">Code is sent to an external service.</span></small></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="lab" data-category="web-apps" data-tags="JavaScript goqr.me API Canvas API HTML/CSS QR Мастерская">
+<a href="qr_workshop.html"><strong><span lang="ru">QR Мастерская</span><span lang="en">QR workshop</span></strong><span><span lang="ru">Создать QR-код из текста</span><span lang="en">Turn text into a QR code</span></span><em><span lang="ru">В работе</span><span lang="en">In progress</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="3d" data-tags="Three.js JavaScript HTML/CSS WebGL 3D Balls">
+<a href="3d_balls.html"><strong><span lang="ru">3D Balls</span><span lang="en">3D Balls</span></strong><span><span lang="ru">Наблюдать за столкновениями шаров в Three.js</span><span lang="en">Watch bouncing spheres in Three.js</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="lab" data-category="3d" data-tags="Three.js JavaScript HTML/CSS Web Audio API MP3 Visualizer">
+<a href="mp3_effects.html"><strong><span lang="ru">MP3 Visualizer</span><span lang="en">MP3 Visualizer</span></strong><span><span lang="ru">Визуализировать спектр аудиофайла</span><span lang="en">Visualise the spectrum of an audio file</span></span><em><span lang="ru">В работе</span><span lang="en">In progress</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="maps" data-tags="OpenLayers JavaScript Open-Meteo API HTML/CSS Карта Осадков">
+<a href="precipitation_map.html"><strong><span lang="ru">Карта Осадков</span><span lang="en">Precipitation map</span></strong><span><span lang="ru">Посмотреть интерфейс погодной карты</span><span lang="en">Explore the weather map interface</span><small><span lang="ru">Слой осадков недоступен.</span><span lang="en">Precipitation layer unavailable.</span></small></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="lab" data-category="maps" data-tags="Leaflet JavaScript USGS API Web Notifications HTML/CSS Мониторинг Землетрясений">
+<a href="earthquake_monitor.html"><strong><span lang="ru">Мониторинг Землетрясений</span><span lang="en">Earthquake monitor</span></strong><span><span lang="ru">Найти сейсмические события на карте</span><span lang="en">Find seismic events on a map</span></span><em><span lang="ru">В работе</span><span lang="en">In progress</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="maps" data-tags="OpenLayers Web Speech API JavaScript Tailwind CSS LocalStorage Аудиогид по городам">
+<a href="audio_guide.html"><strong><span lang="ru">Аудиогид по городам</span><span lang="en">City audio guide</span></strong><span><span lang="ru">Исследовать маршруты с аудиогидом</span><span lang="en">Explore routes with an audio guide</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="maps" data-tags="JavaScript Open-Meteo API Geolocation API HTML/CSS Прогноз погоды">
+<a href="weather_forecast.html"><strong><span lang="ru">Прогноз погоды</span><span lang="en">Weather forecast</span></strong><span><span lang="ru">Посмотреть прогноз для города</span><span lang="en">Check the forecast for a city</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+<li data-stage="demo" data-category="maps" data-tags="JavaScript TheSportsDB API LocalStorage HTML/CSS Спортивная статистика">
+<a href="sports_api.html"><strong><span lang="ru">Спортивная статистика</span><span lang="en">Sports statistics</span></strong><span><span lang="ru">Изучить спортивные результаты</span><span lang="en">Browse sports results</span></span><em><span lang="ru">Демо</span><span lang="en">Demo</span></em><span aria-hidden="true">↗</span></a>
+</li>
+</ul>
+</main>
+<footer><span lang="ru">Каждая работа — один HTML-файл.</span><span lang="en">Each project fits in one HTML file.</span><a href="https://github.com/w111/AI-Pages"><span lang="ru">Исходники</span><span lang="en">Source</span> ↗</a></footer>
+<script>
+document.querySelector('#controls').hidden = false;
+
+const root = document.documentElement;
+const language = document.querySelector('#language');
+const theme = document.querySelector('#theme');
+/** @function applySettings @description Обновляет обе версии каталога. @returns {void} */
+function applySettings() {
+  const en = root.lang === 'en';
+  for (const link of document.querySelectorAll('nav a[href], .brand, .actions a, .more, .launch, #results li a')) {
+    const url = new URL(link.href);
+    if (url.origin !== location.origin || !url.pathname.endsWith('.html')) continue;
+    if (en) url.searchParams.set('lang','en');
+    else url.searchParams.delete('lang');
+    link.setAttribute('href',url.pathname.split('/').pop()+url.search+url.hash);
+  }
+  for (const option of document.querySelectorAll('option')) {
+    option.dataset.ru ||= option.textContent;
+    option.textContent = option.dataset[root.lang];
+  }
+  language.textContent = en ? 'RU' : 'EN';
+  language.ariaLabel = en ? 'Switch to Russian' : 'Переключить на английский';
+  theme.ariaLabel = en ? 'Dark theme' : 'Тёмная тема';
+  theme.setAttribute('aria-pressed', root.dataset.theme === 'dark');
+  document.title = document.querySelector('h1 [lang="'+root.lang+'"]').textContent + ' · AI Pages';
+  document.querySelector('meta[name=description]').content = document.querySelector('.intro p [lang="'+root.lang+'"]').textContent;
+  document.querySelector('[property="og:image:alt"]').content = document.title;
+  document.querySelector('[property="og:title"]').content = document.title;
+  document.querySelector('[property="og:description"]').content =
+    document.querySelector('.intro p [lang="'+root.lang+'"]').textContent;
+}
+/** @function restore @description Учитывает системную тему при первом входе. @returns {void} */
+function restore() {
+  root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  root.lang = 'ru';
+  try {
+    if (localStorage.lang === 'en') root.lang = 'en';
+    if (['light', 'dark'].includes(localStorage.theme)) root.dataset.theme = localStorage.theme;
+  } catch {
+    root.lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'ru';
+  }
+  applySettings();
+}
+/** @function save @description Сохраняет только явно изменённую настройку. @param {string} key Ключ. @param {string} value Значение. @returns {void} */
+function save(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* До перезагрузки. */
+  }
+  applySettings();
+}
+theme.onclick = () => save('theme', (root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'));
+language.onclick = () => save('lang', (root.lang = root.lang === 'ru' ? 'en' : 'ru'));
+window.addEventListener('storage', e => {
+  if (['lang', 'theme', null].includes(e.key)) restore();
+});
+restore();
+
+const query = document.querySelector('#searchInput');
+const category = document.querySelector('#category');
+const scope = document.querySelector('#scope');
+const results = document.querySelector('#results');
+const warning = document.querySelector('#warning');
+const params = new URLSearchParams(location.search);
+query.value = params.get('q') || '';
+category.value = params.get('category') || '';
+scope.value = [...scope.options].find(item => item.value === params.get('scope'))?.value || 'experiments';
+let pending = false;
+let loaded = false;
+/** @function addWork @description Использует разметку главной для поиска по сайту. @returns {Promise<void>} */
+async function addWork() {
+  pending = true;
+  try {
+    const response = await fetch('index.html');
+    if (!response.ok) throw Error(response.status);
+    const home = new DOMParser().parseFromString(await response.text(), 'text/html');
+    const items = home.querySelectorAll('article.work');
+    if (!items.length) throw Error('Нет работ');
+    const fragment = document.createDocumentFragment();
+    for (const item of items) {
+      const row = document.createElement('li');
+      Object.assign(row.dataset, item.dataset, { work: 'true' });
+      const link = document.createElement('a');
+      link.href = item.querySelector('.launch').getAttribute('href') + (root.lang === 'en' ? '?lang=en' : '');
+      const title = document.createElement('strong');
+      title.append(...(item.querySelector('h2 .launch') || item.querySelector('h2')).childNodes);
+      link.append(title, item.querySelector('.copy p'));
+      link.insertAdjacentHTML(
+        'beforeend',
+        '<em><span lang="ru">Избранное</span><span lang="en">Featured</span></em><span aria-hidden="true">↗</span>'
+      );
+      row.append(link);
+      fragment.append(row);
+    }
+    results.prepend(fragment);
+    loaded = true;
+  } catch {
+    warning.hidden = scope.value !== 'all';
+  }
+  pending = false;
+  filter();
+}
+/** @function filter @description Фильтрует обе языковые версии без изменения адресов приложений. @returns {void} */
+function filter() {
+  const term = query.value.trim().toLowerCase();
+  let count = 0;
+  for (const row of results.children) {
+    row.hidden =
+      (scope.value === 'experiments' ? row.dataset.stage === 'archive' || !!row.dataset.work :
+        scope.value !== 'all' && scope.value !== row.dataset.stage) ||
+      (category.value && category.value !== row.dataset.category) ||
+      !(row.textContent + ' ' + row.dataset.tags).toLowerCase().includes(term);
+    if (!row.hidden) count++;
+  }
+  document.querySelector('output').textContent = count;
+  document.querySelector('#noResults').hidden = count > 0 || pending;
+}
+/** @function search @description Сохраняет фильтры в URL для возврата и прямых ссылок. @returns {void} */
+function search() {
+  const url = new URL(location.href);
+  for (const [key, value] of [
+    ['q', query.value],
+    ['category', category.value],
+    ['scope', scope.value === 'experiments' ? '' : scope.value],
+  ]) {
+    if (value) url.searchParams.set(key, value);
+    else url.searchParams.delete(key);
+  }
+  if (url.href !== location.href) {
+    try {
+      history.replaceState(null, '', url);
+    } catch {
+      /* Локальный файл. */
+    }
+  }
+  warning.hidden = true;
+  if (scope.value === 'all' && !loaded && !pending) addWork();
+  filter();
+}
+for (const field of [query, category, scope]) field.addEventListener('input', search);
+document.querySelector('#reset').onclick = () => {
+  query.value = category.value = '';
+  scope.value = 'experiments';
+  search();
+  query.focus();
+};
+// Якорь передаёт только раздел. Строка поиска остаётся в истории каталога.
+results.addEventListener('click', event => {
+  const link = event.target.closest('li[data-work] a');
+  if (link) link.hash = 'from-search';
+});
+document.querySelector('#filters').hidden = false;
+search();
+if (location.hash === '#searchInput' && !query.value) query.focus({ preventScroll: true });
+</script>
+</body>
+</html>
