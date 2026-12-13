@@ -22,7 +22,6 @@
       * ExchangeRate API - курсы валют
       * CoinGecko API - криптовалюты
       * MusicBrainz API - музыка и артисты
-      * TheSportsDB API - спорт и команды
 
     История изменений:
     2025-01-26: Первоначальная версия WebLLM Chat
@@ -30,6 +29,12 @@
     2025-12-12: Добавлена история чатов с хранением в localStorage
               Интерфейс переделан в стиле ChatGPT
               Настройки модели скрыты в выдвижную панель
+    2026-11-20: Тексты о приватности и бейдж в шапке отражают состояние сетевых
+              инструментов: модель локальна, но включённые инструменты обращаются
+              к внешним API; исправлено переключение инструментов кликом
+    2026-11-21: Удалены неработающие источники: инструмент «Спорт» (TheSportsDB,
+              ключ 3 отключён), поиск arXiv (CORS), CoinCap в «Крипто»
+              (домен не резолвится; остались CoinGecko и Coinbase)
   -->
 
     <style>
@@ -948,7 +953,7 @@
       }
 
       .message.system-message .message-content {
-        background: linear-gradient(135deg, var(--primary-color), #667eea);
+        background: var(--primary-color);
         color: white;
         border-radius: 12px;
         padding: 12px 16px;
@@ -956,7 +961,7 @@
       }
 
       .message.system-message .message-avatar {
-        background: linear-gradient(135deg, var(--primary-color), #667eea);
+        background: var(--primary-color);
         color: white;
       }
 
@@ -1201,6 +1206,20 @@
 
       .chat-header-model .model-status.ready {
         background: var(--success-color);
+      }
+
+      .privacy-badge {
+        font-size: 0.8rem;
+        padding: 4px 10px;
+        border-radius: 12px;
+        background: rgba(16, 163, 127, 0.2);
+        color: var(--success-color);
+        white-space: nowrap;
+      }
+
+      .privacy-badge.network {
+        background: rgba(245, 158, 11, 0.2);
+        color: var(--warning-color);
       }
 
       .chat-header-right {
@@ -1568,7 +1587,7 @@
                 <span class="model-option-size">4.3GB</span>
               </div>
               <div class="model-option-desc">
-                Мощная модель от Meta. Отличное качество ответов и понимание контекста.
+                8B-модель от Meta с хорошим качеством ответов и работой с контекстом.
               </div>
               <div class="model-option-specs">
                 <span class="model-spec-tag">6GB VRAM</span>
@@ -1631,8 +1650,8 @@
               </div>
               <div class="model-option-specs">
                 <span class="model-spec-tag">2GB VRAM</span>
-                <span class="model-spec-tag">Мгновенная</span>
-                <span class="model-spec-tag">Ультра-компактная</span>
+                <span class="model-spec-tag">Очень быстрая</span>
+                <span class="model-spec-tag">Компактная</span>
               </div>
             </div>
 
@@ -1646,7 +1665,7 @@
               </div>
               <div class="model-option-specs">
                 <span class="model-spec-tag">Без загрузки</span>
-                <span class="model-spec-tag">Мгновенная</span>
+                <span class="model-spec-tag">Без задержки</span>
                 <span class="model-spec-tag">Тестирование UI</span>
               </div>
             </div>
@@ -1685,7 +1704,7 @@
           <div class="tools-grid" id="toolsGrid">
             <label class="tool-item active" data-tool="wikipedia">
               <input type="checkbox" checked>
-              <span class="tool-icon" style="background: #667eea; color: white;">
+              <span class="tool-icon" style="background: #0284c7; color: white;">
                 <i class="fab fa-wikipedia-w"></i>
               </span>
               <span class="tool-name">Wikipedia</span>
@@ -1723,14 +1742,6 @@
               <span class="tool-name">Музыка</span>
               <span class="tool-check"></span>
             </label>
-              <label class="tool-item active" data-tool="sports">
-                <input type="checkbox" checked>
-                <span class="tool-icon" style="background: #e74c3c; color: white;">
-                  <i class="fas fa-futbol"></i>
-                </span>
-                <span class="tool-name">Спорт</span>
-                <span class="tool-check"></span>
-              </label>
               <label class="tool-item active" data-tool="websearch">
                 <input type="checkbox" checked>
                 <span class="tool-icon" style="background: #2d9cdb; color: white;">
@@ -1750,7 +1761,8 @@
             </div>
             <div class="tools-info">
               <i class="fas fa-info-circle"></i>
-              ИИ автоматически вызывает инструменты для получения актуальных данных
+              ИИ автоматически вызывает инструменты для получения актуальных данных;
+              запросы по включённым инструментам уходят во внешние сервисы
             </div>
         </div>
       </div>
@@ -1853,6 +1865,7 @@
               <span class="model-name" id="headerModelName">WebLLM Chat</span>
               <i class="fas fa-chevron-down" style="font-size: 0.7rem; color: var(--text-secondary);"></i>
             </div>
+            <span class="privacy-badge" id="privacyBadge" role="status"></span>
           </div>
           <div class="chat-header-right">
             <button class="chat-header-btn" id="clearCurrentChatBtn" title="Очистить чат">
@@ -1864,16 +1877,14 @@
         <div class="chat-messages" id="chatMessages">
           <div class="welcome-message" id="welcomeMessage">
             <i class="fas fa-comments"></i>
-            <h3>Добро пожаловать в WebLLM Chat!</h3>
-            <p>Выберите модель и начните общение с ИИ прямо в браузере</p>
+            <h3>WebLLM Chat</h3>
+            <p>Выберите модель слева, чтобы начать диалог</p>
             <p style="font-size: 0.9rem; margin-top: 10px">
-              🔒 Полная конфиденциальность - все вычисления локально<br />
-              ⚡ Без API-ключей и интернета после загрузки модели<br />
-              🚀 Использует ваш GPU для быстрых ответов
+              <i class="fas fa-shield-alt" style="margin-right: 6px; color: var(--primary-color)"></i>Диалог обрабатывается на вашем устройстве с ускорением GPU
             </p>
+            <p style="font-size: 0.9rem; margin-top: 10px" id="privacyToolsNote"></p>
             <p style="font-size: 0.85rem; margin-top: 15px; color: var(--primary-color)">
-              🔧 <strong>Tool Calling:</strong> Спросите о погоде, курсах валют,<br />
-              криптовалютах, музыке или спорте!
+              <i class="fas fa-plug" style="margin-right: 6px"></i><strong>Инструменты:</strong> можно спрашивать о погоде, курсах валют, криптовалютах или музыке.
             </p>
           </div>
 
@@ -1961,8 +1972,10 @@
             Llama-3.1-8B (~4.3GB), DeepSeek-R1-7B (~4.0GB), Phi-3.5-Mini (~2.2GB)
           </p>
           <p>
-            <strong>Приватность:</strong> Все вычисления происходят локально, данные не
-            передаются на внешние серверы
+            <strong>Приватность:</strong> Модель работает локально, переписка не уходит на
+            серверы. Исключение — сетевые инструменты (Wikipedia, погода, курсы, поиск и
+            др.): если они включены, запросы по ним отправляются во внешние сервисы.
+            Выключите инструменты, чтобы после загрузки страницы и модели работать офлайн
           </p>
         </div>
 
@@ -2033,7 +2046,7 @@
 
       /**
        * ToolManager - Менеджер инструментов для WebLLM Chat
-       * Поддерживает Wikipedia, Weather, Currency, Crypto, Music, Sports API
+       * Поддерживает Wikipedia, Weather, Currency, Crypto, Music, WebSearch, Open URL
        */
 	      class ToolManager {
 	        constructor() {
@@ -2043,7 +2056,6 @@
 	            currency: true,
 	            crypto: true,
 	            music: true,
-	            sports: true,
 	            websearch: true,
 	            openurl: true
 	          };
@@ -2088,16 +2100,9 @@
                 type: 'Тип поиска: artist, album, track (по умолчанию artist)'
               }
             },
-	            sports: {
-	              name: 'search_sports',
-	              description: 'Поиск спортивной информации. Используй для команд, лиг, соревнований.',
-	              parameters: {
-	                query: 'Название команды или лиги'
-	              }
-	            },
 	            websearch: {
 	              name: 'web_search',
-	              description: 'Поиск по открытым источникам без прокси (Wikipedia, arXiv, OpenAlex, StackOverflow, GitHub, Hacker News). Возвращает список ссылок и краткие сниппеты.',
+	              description: 'Поиск по открытым источникам без прокси (Wikipedia, OpenAlex, StackOverflow, GitHub, Hacker News). Возвращает список ссылок и краткие сниппеты.',
 	              parameters: {
 	                query: 'Поисковый запрос',
 	                limit: 'Сколько результатов вернуть (опционально, по умолчанию 8)'
@@ -2309,8 +2314,6 @@
 		              return await this.getCryptoPrice(params.coin);
 		            case 'search_music':
 		              return await this.searchMusic(params.query, params.type);
-		            case 'search_sports':
-		              return await this.searchSports(params.query);
 		            case 'web_search':
 		              return await this.webSearch(params.query, params.limit);
 		            case 'open_url':
@@ -2466,7 +2469,7 @@
 	        }
 
 	        /**
-	         * Crypto API (CoinGecko)
+	         * Crypto API (CoinGecko, запасной — Coinbase)
 	         */
 	        async getCryptoPrice(coin = 'bitcoin') {
 	          const fetchJson = async (url, timeoutMs = 12000) => {
@@ -2484,35 +2487,7 @@
 	          const coinQuery = String(coin || '').toLowerCase().trim();
 	          const normalized = coinQuery.replace(/\s+/g, '-');
 	
-	          // 1) CoinCap (часто работает, но у некоторых может блокироваться расширениями/политиками)
-	          try {
-	            const url = `https://api.coincap.io/v2/assets?search=${encodeURIComponent(normalized)}`;
-	            const { ok, json } = await fetchJson(url);
-	            const assets = Array.isArray(json?.data) ? json.data : [];
-	            if (ok && assets.length > 0) {
-	              const asset = assets[0];
-	              const priceUsd = Number(asset.priceUsd);
-	              const change24h = Number(asset.changePercent24Hr);
-	              const marketCapUsd = Number(asset.marketCapUsd);
-	
-	              return {
-	                source: 'CoinCap',
-	                name: asset.name,
-	                symbol: String(asset.symbol || '').toUpperCase(),
-	                price_usd: Number.isFinite(priceUsd)
-	                  ? `$${priceUsd.toLocaleString(undefined, { maximumFractionDigits: 6 })}`
-	                  : 'N/A',
-	                change_24h: Number.isFinite(change24h) ? `${change24h.toFixed(2)}%` : 'N/A',
-	                market_cap: Number.isFinite(marketCapUsd) ? `$${(marketCapUsd / 1e9).toFixed(2)}B` : 'N/A',
-	                rank: asset.rank ? `#${asset.rank}` : 'N/A',
-	                id: asset.id
-	              };
-	            }
-	          } catch (_) {
-	            // continue to fallbacks
-	          }
-	
-	          // 2) CoinGecko (simple price) — часто CORS OK
+	          // 1) CoinGecko (simple price) — часто CORS OK
 	          try {
 	            const searchUrl = `https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(coinQuery)}`;
 	            const search = await fetchJson(searchUrl);
@@ -2542,7 +2517,7 @@
 	            // continue
 	          }
 	
-	          // 3) Coinbase spot price (пары для популярных монет)
+	          // 2) Coinbase spot price (пары для популярных монет)
 	          try {
 	            const symbolMap = {
 	              bitcoin: 'BTC',
@@ -2635,53 +2610,6 @@
 	          }
 	        }
 
-        /**
-         * Sports API (TheSportsDB)
-         */
-	        async searchSports(query) {
-	          try {
-            const url = `https://www.thesportsdb.com/api/v1/json/3/searchteams.php?t=${encodeURIComponent(query)}`;
-            const response = await fetch(url);
-            const data = await response.json();
-
-            if (!data.teams || data.teams.length === 0) {
-              // Попробуем поиск лиг
-              const leagueUrl = `https://www.thesportsdb.com/api/v1/json/3/search_all_leagues.php?s=${encodeURIComponent(query)}`;
-              const leagueResp = await fetch(leagueUrl);
-              const leagueData = await leagueResp.json();
-
-              if (leagueData.countrys && leagueData.countrys.length > 0) {
-                return {
-                  source: 'TheSportsDB',
-                  type: 'leagues',
-                  results: leagueData.countrys.slice(0, 3).map(l => ({
-                    name: l.strLeague,
-                    sport: l.strSport,
-                    country: l.strCountry
-                  }))
-                };
-              }
-
-              return { error: `По запросу "${query}" ничего не найдено` };
-            }
-
-            return {
-              source: 'TheSportsDB',
-              type: 'teams',
-              results: data.teams.slice(0, 3).map(team => ({
-                name: team.strTeam,
-                sport: team.strSport,
-                league: team.strLeague,
-                country: team.strCountry,
-                stadium: team.strStadium,
-                founded: team.intFormedYear
-              }))
-            };
-	          } catch (error) {
-	            return { error: `Ошибка Sports API: ${error.message}` };
-	          }
-	        }
-	
 	        /**
 	         * Web Search (без прокси): агрегирует поиск по открытым источникам
 	         */
@@ -2697,18 +2625,6 @@
 	              const resp = await fetch(url, { ...options, signal: controller.signal });
 	              const json = await resp.json();
 	              return { ok: resp.ok, status: resp.status, json };
-	            } finally {
-	              clearTimeout(t);
-	            }
-	          };
-	
-	          const fetchText = async (url, timeoutMs = 12000, options = {}) => {
-	            const controller = new AbortController();
-	            const t = setTimeout(() => controller.abort(), timeoutMs);
-	            try {
-	              const resp = await fetch(url, { ...options, signal: controller.signal });
-	              const text = await resp.text();
-	              return { ok: resp.ok, status: resp.status, text };
 	            } finally {
 	              clearTimeout(t);
 	            }
@@ -2752,30 +2668,6 @@
 	            });
 	          } catch (e) {
 	            errors.push(`OpenAlex: ${e.message || e}`);
-	          }
-	
-	          // arXiv
-	          try {
-	            const aq = q.replace(/\s+/g, '+');
-	            const url = `https://export.arxiv.org/api/query?search_query=all:${encodeURIComponent(aq)}&start=0&max_results=5`;
-	            const r = await fetchText(url);
-	            if (r.ok) {
-	              const xml = new DOMParser().parseFromString(r.text, 'text/xml');
-	              const entries = Array.from(xml.getElementsByTagName('entry')).slice(0, 5);
-	              entries.forEach(entry => {
-	                const title = entry.getElementsByTagName('title')[0]?.textContent?.trim() || 'Untitled';
-	                const summary = entry.getElementsByTagName('summary')[0]?.textContent?.trim() || '';
-	                const id = entry.getElementsByTagName('id')[0]?.textContent?.trim() || '';
-	                results.push({
-	                  source: 'arXiv',
-	                  title,
-	                  url: id,
-	                  snippet: summary.slice(0, 220)
-	                });
-	              });
-	            }
-	          } catch (e) {
-	            errors.push(`arXiv: ${e.message || e}`);
 	          }
 	
 	          // StackOverflow
@@ -2923,25 +2815,6 @@
 	              year: w.publication_year || null,
 	              text: (w.abstract_inverted_index ? 'Abstract available (inverted index).' : 'No abstract available.'),
 	              primary_location: w.primary_location?.landing_page_url || null
-	            };
-	          }
-	
-	          // arXiv: abs link -> export API by id
-	          if (/arxiv\.org$/i.test(parsed.hostname) && parsed.pathname.startsWith('/abs/')) {
-	            const arxivId = parsed.pathname.replace('/abs/', '').trim();
-	            const api = `https://export.arxiv.org/api/query?id_list=${encodeURIComponent(arxivId)}`;
-	            const r = await fetchText(api);
-	            if (!r.ok) return { error: `arXiv недоступен (${r.status})`, url: target };
-	            const xml = new DOMParser().parseFromString(r.text, 'text/xml');
-	            const entry = xml.getElementsByTagName('entry')[0];
-	            if (!entry) return { error: 'arXiv: запись не найдена', url: target };
-	            const title = entry.getElementsByTagName('title')[0]?.textContent?.trim() || 'Untitled';
-	            const summary = entry.getElementsByTagName('summary')[0]?.textContent?.trim() || '';
-	            return {
-	              source: 'arXiv',
-	              url: target,
-	              title,
-	              text: summary.slice(0, limit)
 	            };
 	          }
 	
@@ -3381,7 +3254,7 @@
               id: 'Llama-3.1-8B-Instruct-q4f16_1-MLC',
               name: 'Llama-3.1-8B-Instruct',
               description:
-                'Мощная модель от Meta. Отличное качество ответов и понимание контекста.',
+                '8B-модель от Meta с хорошим качеством ответов и работой с контекстом.',
               size: '4.3GB',
               vramRequired: '6GB',
               speed: 'Средняя',
@@ -3428,7 +3301,7 @@
                 'Ультра-компактная модель. Минимальные требования к памяти.',
               size: '1.0GB',
               vramRequired: '2GB',
-              speed: 'Мгновенная',
+              speed: 'Очень быстрая',
               quality: 'Базовое',
               toolUse: false,
             },
@@ -3439,7 +3312,7 @@
                 'Демонстрационный режим без загрузки модели. Имитирует ответы ИИ.',
               size: '0MB',
               vramRequired: '0GB',
-              speed: 'Мгновенная',
+              speed: 'Без задержки',
               quality: 'Демо',
               toolUse: false,
             },
@@ -3975,10 +3848,6 @@
             toolToUse = 'search_music';
             const queryMatch = userMessage.match(/(?:о|about|про)\s+([^?]+)/i);
             toolParams = { query: queryMatch ? queryMatch[1].trim() : 'Queen', type: 'artist' };
-          } else if (lowerMessage.includes('команд') || lowerMessage.includes('team') || lowerMessage.includes('футбол') || lowerMessage.includes('спорт')) {
-            toolToUse = 'search_sports';
-            const teamMatch = userMessage.match(/(?:о|about|про)\s+([^?]+)/i);
-            toolParams = { query: teamMatch ? teamMatch[1].trim() : 'Barcelona' };
           } else if (lowerMessage.includes('что такое') || lowerMessage.includes('кто такой') || lowerMessage.includes('расскажи о') || lowerMessage.includes('wiki')) {
             toolToUse = 'wikipedia_search';
             const wikiMatch = userMessage.match(/(?:что такое|кто такой|расскажи о|о|wiki)\s+([^?]+)/i);
@@ -4023,7 +3892,7 @@
               'В демо-режиме вы можете протестировать инструменты: спросите "какая погода в Москве?" или "курс биткоина".',
               'WebLLM позволяет запускать ИИ локально. Попробуйте: "что такое квантовый компьютер?" или "расскажи о группе Queen".',
               'Демо-режим показывает работу API инструментов. Для полного ИИ-общения загрузите модель!',
-              'Попробуйте вопросы о погоде, валютах, криптовалютах, музыке или спорте - я покажу реальные данные из API!',
+              'Попробуйте вопросы о погоде, валютах, криптовалютах или музыке - я покажу реальные данные из API!',
             ];
 
             const response = demoResponses[Math.floor(Math.random() * demoResponses.length)];
@@ -4040,8 +3909,7 @@
             'get_weather': 'weather',
             'get_currency_rate': 'currency',
             'get_crypto_price': 'crypto',
-            'search_music': 'music',
-            'search_sports': 'sports'
+            'search_music': 'music'
           };
           return mapping[toolName] || toolName;
         }
@@ -4470,6 +4338,37 @@
           }
         });
 
+        /**
+         * @function updatePrivacyNotice
+         * @description Приводит текст о приватности и бейдж в шапке к фактическому
+         *   состоянию сетевых инструментов из toolManager.enabledTools
+         * @returns {void}
+         */
+        function updatePrivacyNotice() {
+          const enabledNames = [...document.querySelectorAll('.tool-item')]
+            .filter(item => window.toolManager.enabledTools[item.dataset.tool])
+            .map(item => item.querySelector('.tool-name').textContent.trim());
+          const note = document.getElementById('privacyToolsNote');
+          const badge = document.getElementById('privacyBadge');
+          const online = enabledNames.length > 0;
+
+          badge.classList.toggle('network', online);
+          if (online) {
+            badge.textContent = `🌐 Сеть: ${enabledNames.length} инстр.`;
+            badge.title = 'Включённые инструменты отправляют запросы во внешние сервисы';
+            note.textContent =
+              `🌐 Включены сетевые инструменты (${enabledNames.join(', ')}): ` +
+              'запросы по ним уходят во внешние сервисы. Выключите их в настройках ' +
+              'модели, чтобы данные чата не покидали устройство.';
+          } else {
+            badge.textContent = '🔒 Локально';
+            badge.title = 'Сетевые инструменты выключены';
+            note.textContent =
+              '🔒 Сетевые инструменты выключены: данные чата не покидают устройство, ' +
+              'после загрузки страницы и модели интернет не нужен.';
+          }
+        }
+
         // Обработчики для переключения инструментов
         const toolItems = document.querySelectorAll('.tool-item');
         toolItems.forEach(item => {
@@ -4485,20 +4384,19 @@
             window.toolManager.enabledTools[toolName] = isEnabled;
           }
 
-          // Обработчик клика
-          item.addEventListener('click', (e) => {
-            if (e.target.tagName !== 'INPUT') {
-              checkbox.checked = !checkbox.checked;
-            }
-
+          // Клик по label сам переключает чекбокс; слушаем change, иначе ручное
+          // переключение в click и активация label отменяли друг друга
+          checkbox.addEventListener('change', () => {
             const isEnabled = checkbox.checked;
             item.classList.toggle('active', isEnabled);
             window.toolManager.enabledTools[toolName] = isEnabled;
             localStorage.setItem(`tool_${toolName}`, isEnabled);
+            updatePrivacyNotice();
 
             console.log(`Инструмент ${toolName}: ${isEnabled ? 'включен' : 'выключен'}`);
           });
         });
+        updatePrivacyNotice();
 
         // ==== Инициализация WebLLMChat ====
         window.webLLMChat = new WebLLMChat();
@@ -4553,6 +4451,10 @@
     </div>`;
   document.body.append(host);
   const [open,mode,locale] = panel.querySelectorAll('button');
+  const linkedLanguage = new URLSearchParams(location.search).get('lang');
+  if (['en','ru'].includes(linkedLanguage)) {
+    try { localStorage.lang = linkedLanguage; } catch { /* Выбор действует во вкладке. */ }
+  }
   const [home,back,source] = panel.querySelectorAll('a');
   const links = panel.querySelector('div');
   if (document.referrer.split('?')[0] === back.href) back.href = document.referrer;
@@ -4562,6 +4464,18 @@
   function draw() {
     host.toggleAttribute('data-dark',dark);
     open.ariaLabel = links.hidden ? (en ? 'AI Pages menu' : 'Меню AI Pages') : (en ? 'Close menu' : 'Закрыть меню');
+    const address = new URL(location.href);
+    const lang = en ? 'en' : 'ru';
+    if ((en || address.searchParams.has('lang')) && address.searchParams.get('lang') !== lang) {
+      address.searchParams.set('lang',lang);
+      try { history.replaceState(history.state,'',address); } catch { /* Локальный файл. */ }
+    }
+    for (const link of [home,back]) {
+      const url = new URL(link.href);
+      if (en) url.searchParams.set('lang','en');
+      else url.searchParams.delete('lang');
+      link.href = url.href;
+    }
     host.lang = en ? 'en' : 'ru';
     back.textContent = en ? 'Experiments' : 'Эксперименты';
     home.textContent = en ? 'Selected work' : 'Избранное';
@@ -4582,7 +4496,7 @@
     try {
       dark = localStorage.theme ? localStorage.theme==='dark' : !!(theme && (theme.checked));
       en = localStorage.lang==='en';
-    } catch { /* Локальное хранилище отключено. */ }
+    } catch { en = new URLSearchParams(location.search).get('lang') === 'en'; }
     draw();
   }
   /** @function expand @description Открывает меню или возвращает фокус. @param {boolean} visible Состояние. @returns {void} */

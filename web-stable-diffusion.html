@@ -46,12 +46,12 @@
       }
 
       :root {
-        --primary-color: #6366f1;
-        --secondary-color: #8b5cf6;
-        --bg-color: #0f0f23;
-        --card-bg: #1a1a2e;
+        --primary-color: #0284c7;
+        --secondary-color: #0ea5e9;
+        --bg-color: #0f172a;
+        --card-bg: #1e293b;
         --text-color: #e2e8f0;
-        --border-color: #374151;
+        --border-color: #334155;
         --success-color: #10b981;
         --warning-color: #f59e0b;
         --error-color: #ef4444;
@@ -63,7 +63,7 @@
           system-ui,
           -apple-system,
           sans-serif;
-        background: linear-gradient(135deg, var(--bg-color) 0%, #1a1a2e 100%);
+        background: var(--bg-color);
         color: var(--text-color);
         height: 100vh;
         margin: 0;
@@ -757,7 +757,7 @@
           <!-- Заголовок приложения -->
           <div class="app-header-section">
             <div class="app-title">
-              <i class="fas fa-magic"></i>
+              <i class="fas fa-image"></i>
               Web Stable Diffusion
             </div>
             <p class="app-subtitle">Генерация изображений в браузере</p>
@@ -934,7 +934,7 @@
               </div>
 
               <button type="submit" class="generate-btn" id="generateBtn">
-                <i class="fas fa-magic"></i>
+                <i class="fas fa-paint-brush"></i>
                 Сгенерировать изображение
               </button>
             </div>
@@ -953,9 +953,6 @@
                 <li>Стабильное интернет-соединение для загрузки модели (~1.5GB)</li>
                 <li>Лучшая производительность: Mac M1/M2, RTX 3060+, RTX 4000+</li>
               </ul>
-              <p class="tech-info">
-                <strong>Технология:</strong> Transformers.js + модель Janus-1.3B
-              </p>
             </div>
           </div>
         </div>
@@ -975,7 +972,7 @@
 
             <div class="result-container" id="resultContainer">
               <div class="result-placeholder" id="resultPlaceholder">
-                <i class="fas fa-magic fa-3x"></i>
+                <i class="fas fa-image fa-3x"></i>
                 <p>Здесь появится сгенерированное изображение</p>
                 <small>Настройте параметры слева и нажмите "Сгенерировать"</small>
               </div>
@@ -1459,9 +1456,9 @@
                 'Демонстрационный режим без загрузки модели. Показывает примеры интерфейса.',
               size: '0MB',
               vramRequired: '0GB',
-              speed: 'Мгновенная',
+              speed: 'Без задержки',
               quality: 'Демо',
-              features: ['Без загрузки', 'Мгновенный результат', 'Тестирование UI'],
+              features: ['Без загрузки', 'Локальная заглушка', 'Тестирование UI'],
               recommended: false,
             },
           };
@@ -1885,7 +1882,7 @@
           } finally {
             this.generateBtn.disabled = false;
             this.generateBtn.innerHTML =
-              '<i class="fas fa-magic"></i> Сгенерировать изображение';
+              '<i class="fas fa-paint-brush"></i> Сгенерировать изображение';
             this.progressContainer.style.display = 'none';
           }
         }
@@ -2068,9 +2065,9 @@
           canvas.height = height;
 
           const gradient = ctx.createLinearGradient(0, 0, width, height);
-          gradient.addColorStop(0, '#6366f1');
-          gradient.addColorStop(0.5, '#8b5cf6');
-          gradient.addColorStop(1, '#ec4899');
+          gradient.addColorStop(0, '#0284c7');
+          gradient.addColorStop(0.5, '#0f766e');
+          gradient.addColorStop(1, '#1e293b');
 
           ctx.fillStyle = gradient;
           ctx.fillRect(0, 0, width, height);
@@ -2313,6 +2310,10 @@
     </div>`;
   document.body.append(host);
   const [open,mode,locale] = panel.querySelectorAll('button');
+  const linkedLanguage = new URLSearchParams(location.search).get('lang');
+  if (['en','ru'].includes(linkedLanguage)) {
+    try { localStorage.lang = linkedLanguage; } catch { /* Выбор действует во вкладке. */ }
+  }
   const [home,back,source] = panel.querySelectorAll('a');
   const links = panel.querySelector('div');
   if (document.referrer.split('?')[0] === back.href) back.href = document.referrer;
@@ -2322,6 +2323,18 @@
   function draw() {
     host.toggleAttribute('data-dark',dark);
     open.ariaLabel = links.hidden ? (en ? 'AI Pages menu' : 'Меню AI Pages') : (en ? 'Close menu' : 'Закрыть меню');
+    const address = new URL(location.href);
+    const lang = en ? 'en' : 'ru';
+    if ((en || address.searchParams.has('lang')) && address.searchParams.get('lang') !== lang) {
+      address.searchParams.set('lang',lang);
+      try { history.replaceState(history.state,'',address); } catch { /* Локальный файл. */ }
+    }
+    for (const link of [home,back]) {
+      const url = new URL(link.href);
+      if (en) url.searchParams.set('lang','en');
+      else url.searchParams.delete('lang');
+      link.href = url.href;
+    }
     host.lang = en ? 'en' : 'ru';
     back.textContent = en ? 'Experiments' : 'Эксперименты';
     home.textContent = en ? 'Selected work' : 'Избранное';
@@ -2342,7 +2355,7 @@
     try {
       dark = localStorage.theme ? localStorage.theme==='dark' : !!(theme && (theme.checked));
       en = localStorage.lang==='en';
-    } catch { /* Локальное хранилище отключено. */ }
+    } catch { en = new URLSearchParams(location.search).get('lang') === 'en'; }
     draw();
   }
   /** @function expand @description Открывает меню или возвращает фокус. @param {boolean} visible Состояние. @returns {void} */

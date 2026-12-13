@@ -163,3 +163,138 @@ Runbook доставки прежний: тяжёлые проверки чер�
 required checks, независимое ревью финального SHA, do merge-check и обычный merge с `--match-head-commit`. После
 успешного Pages на merge SHA проверить HTTP 200 и совпадение опубликованных package.json и этого журнала с Git; только
 затем закрыть #109–#113 со ссылкой на общий PR.
+
+## Security Scan и Dependabot #115–#117 (2026-11-02)
+
+`npm audit` стал отдавать moderate-advisory minimatch, а его граф содержит законный цикл eslint ↔
+@eslint-community/eslint-utils. `audit-policy` принимал любой цикл за повреждённый отчёт, поэтому Security Scan падал на
+всех PR. Теперь обход просто не заходит в пройденную запись. Порог high/critical и исключение GHSA-vfj7-8cjw-p6xm не
+менялись; запись без единого достижимого advisory, как и неполный граф, по-прежнему блокирует.
+
+Общим PR включены eslint 9.32.0 → 10.14.0 (#115, новее версии из PR) и prettier 3.6.2 → 3.9.10 (#117) по решению
+владельца. Откат: revert merge-коммита. #116 (markdownlint-cli 0.50.0) не включён: markdownlint 0.42.0 жёстко закрепляет
+re2js 2.8.6 с high GHSA-gg6h-894w-4m9c (исправлено в 2.8.7); ждём релиз с новой версией. Оставшиеся moderate/low —
+dev-зависимости, порог проверки их не блокирует.
+
+## Решение по Dependabot #116 — 03.11.2026
+
+Выбран markdownlint-cli 0.50.0 → markdownlint 0.42.0 со scoped override `markdownlint@0.42.0: { re2js: "2.8.7" }`. Это
+заменяет ожидание релиза из записи 02.11. Польза обновления — защита регулярных выражений от ReDoS, исправления
+MD011/MD018/MD020/MD043/MD051/MD055/MD060 и поддержка диагностики front matter. Код сайта, правила Markdown и
+audit-политика не меняются.
+
+На 03.11 npm registry публикует latest CLI 0.50.0, markdownlint 0.42.0 и re2js 2.9.1. У markdownlint всё ещё точная
+зависимость re2js 2.8.6: `npm update re2js` её не исправляет. Upstream
+[PR #2338](https://github.com/DavidAnson/markdownlint/pull/2338) предлагал 2.8.8, но закрыт Dependabot без merge; это не
+исправленный релиз. Проверены registry (`npm view <package> version dependencies --json`) и upstream main.
+
+[GHSA-gg6h-894w-4m9c](https://github.com/advisories/GHSA-gg6h-894w-4m9c) имеет severity high, затрагивает re2js ≥2.2.0
+<2.8.7; первая исправленная версия — 2.8.7. [Релиз 2.8.7](https://github.com/le0pard/re2js/releases/tag/2.8.7)
+исправляет квадратичный поиск с LOOKBEHINDS. Закреплён минимальный исправленный patch, без новых изменений DFA из 2.8.8
+и последующих minor. [Релиз CLI 0.50.0](https://github.com/igorshubovych/markdownlint-cli/releases/tag/v0.50.0)
+описывает пользу обновления.
+
+Проверка на базе main с исправлением audit-графа (#118, `57577dd`): CLI 0.50.0 без override реально блокируется по этому
+high (exit 1). С override настоящий `audit:security` сообщает 0 других high/critical (exit 0),
+`npm ls markdownlint-cli markdownlint re2js` подтверждает 0.50.0 / 0.42.0 / 2.8.7 без уязвимой копии. Чистый `npm ci` и
+настоящий `npm run lint:md` проверяют установленный граф и все Markdown проекта. Дополнительный smoke через
+`markdownlint/sync`: ошибочный Markdown вызывает MD011/MD013/MD039, корректный — 0 ошибок; front matter исключается из
+проверки. Это все три правила, напрямую импортирующие re2js, и путь компиляции front matter. Порог high/critical и
+существующие исключения не изменены; audit unit-тесты — 25/25.
+
+### Runbook сопровождения override
+
+1. На следующем обновлении CLI проверить registry и точную зависимость re2js у выбранного markdownlint. Если upstream
+   использует ≥2.8.7, удалить scoped override в том же PR; не переносить pin на новую версию вслепую. Пересмотреть не
+   позднее 22.11.2026, даже если Dependabot не открыл PR.
+2. После изменения выполнить `npm ci`, `npm ls markdownlint-cli markdownlint re2js`, `npm run lint:md`,
+   `npm run test:audit`, `npm run audit:security`, полный lint/format и `npm test`. Тяжёлые команды запускать в фоне
+   через `~/.claude/scripts/mac3-heavy-gate.sh`, максимум два слота на машине.
+3. Проверить, что нет re2js <2.8.7 и audit реально проходит. При несовместимости сохранить 0.49.1 либо откатить это
+   обновление обычным revert PR; не добавлять исключение GHSA и не понижать severity-порог.
+4. Цена сопровождения — один временный pin, проверка следующего upstream-релиза и повторный lint/audit. Перед merge
+   обязательны пять Quality checks, независимое ревью финального head, `do merge-check`; merge обычный с
+   `--match-head-commit`, без admin и force-push.
+5. После merge дождаться успешного Pages на merge SHA, проверить HTTP 200 и совпадение опубликованных package.json и
+   журнала с Git. Только после этого закрыть #116 со ссылкой на заменяющий PR; удалить чистый рабочий worktree через
+   `git worktree remove` без `--force`.
+
+Финальные CI/review/head/merge/Pages receipts публикуются в заменяющем PR и итоговом отчёте задачи.
+
+## 09.11.2026 — образ runner для Playwright
+
+В PR #120–#122 Cross-Browser Tests падает до тестов, Quality Report — вслед за ним. В
+[run 42591094687](https://github.com/w111/AI-Pages/actions/runs/42591094687) runner — Ubuntu 26.04.1; установка Chromium
+завершается `Playwright does not support chromium on ubuntu26.04-x64`. `npx playwright` фактически запускает 1.57.0 из
+`@playwright/test`, даже в #122 с прямой зависимостью `playwright` 1.65.0. На main используется та же 1.57.0, поэтому
+отказ не ограничен Dependabot.
+
+Минимальное исправление: только job `test` закреплён на `ubuntu-24.04`, поддерживаемом npm Playwright 1.57 и Python
+Playwright 1.54. Обе установки браузеров, JS/Python тесты, матрица и required checks сохранены. Обновление ОС требует
+отдельной проверки обеих версий; версия runner больше не меняется вслед за `ubuntu-latest`.
+
+PR #121 отдельно обновляет `@eslint/js` 9.32.0 → 10.0.1. ESLint уже 10.14.0, Node в CI — 24.19.0, что удовлетворяет
+новым engines и peer `eslint: ^10.0.0`. Используется flat config `js.configs.recommended`; v10 добавляет
+`no-unassigned-vars`, `no-useless-assignment`, `preserve-caught-error`. Проверка Code Quality на head
+`e9ef370af6fe1d199259061b1e185a23ed75f019` успешна: новых ошибок эти правила в текущей области линтинга не дали. Это
+подтверждает совместимость линтера, но не заменяет браузерный CI после исправления runner.
+
+Источники: Chromium для Ubuntu 24.04 в
+[Playwright 1.57](https://github.com/microsoft/playwright/blob/v1.57.0/packages/playwright-core/src/server/registry/index.ts)
+и [1.54](https://github.com/microsoft/playwright/blob/v1.54.0/packages/playwright-core/src/server/registry/index.ts),
+[миграция ESLint 10](https://eslint.org/docs/latest/use/migrate-to-10.0.0).
+
+Проверка #120–#122 на исправленной базе main возможна после мёржа PR с runner владельцем. Если Dependabot не обновит
+ветки автоматически, запросить `@dependabot rebase`, затем дождаться всех пяти required checks на новых head. До этого
+старые красные runs не считать проверкой исправленной базы. Dependabot PR и исправление автоматически не мёржить.
+
+## 09.11.2026 — приёмка runner и очереди Dependabot
+
+Владелец разрешил мёрж #123 и последовательно зелёных #120–#122. Исправление runner принято в
+[#123](https://github.com/w111/AI-Pages/pull/123), merge `a1c1342c55b5046c4a9c9087a6f8960b8c6426d2`. Перед мёржем:
+независимое ревью PASS, пять required checks и CodeQL success на точном head; CI — 60 JS и 19 Python тестов, обе
+установки браузеров успешны на Ubuntu 24.04. Штатный `do merge-check` выполнен, мёрж — squash с `--match-head-commit`,
+без обхода проверок.
+
+После мёржа #123 на main успешно завершились
+[Quality Checks 42700912990](https://github.com/w111/AI-Pages/actions/runs/42700912990) и
+[Pages 42700912722](https://github.com/w111/AI-Pages/actions/runs/42700912722) на том же merge SHA.
+
+## 22.11.2026 — снятие override re2js и срок исключения braces
+
+Пересмотр по runbook от 03.11. Версия CLI не меняется: `markdownlint-cli@0.50.0` требует `markdownlint ~0.42.0`, а
+[markdownlint 0.42.2](https://github.com/DavidAnson/markdownlint/blob/v0.42.2/package.json) зависит от re2js 2.9.1
+(≥2.8.7, вне GHSA-gg6h-894w-4m9c). Scoped override `markdownlint@0.42.0: { re2js: "2.8.7" }` удалён; в lockfile
+обновлена только цепочка markdownlint 0.42.0 → 0.42.2 и re2js 2.8.7 → 2.9.1, остальные зависимости markdownlint те же.
+Registry проверен через `npm view markdownlint-cli@0.50.0 dependencies.markdownlint` и
+`npm view markdownlint@0.42.2 dependencies.re2js`.
+
+Проверки: чистый `npm ci`; `npm ls markdownlint-cli markdownlint re2js` — 0.50.0 / 0.42.2 / 2.9.1 без других копий;
+`npm run lint:md`, `npm run test:audit` (25/25) и `npm run audit:security` проходят (exit 0). `npm audit` — 0
+high/critical, 4 moderate и 3 low в dev-зависимостях; braces и re2js в отчёте нет.
+
+Исключение GHSA-vfj7-8cjw-p6xm в `scripts/audit-policy.mjs` не продлевается: срок `reviewAt` истёк 22.11.2026, а npm
+audit и [Security Scan на main](https://github.com/w111/AI-Pages/actions/runs/44845757401/job/136665076482) отозванный
+advisory больше не возвращают. Если он появится снова, high блокирует проверку.
+
+## 29.11.2026 — обновления из Dependabot #120–#122
+
+Старые ветки #120–#122 остались на базе до исправления runner в #123. Обновления собраны вместе от актуальной main:
+HTMLHint 1.9.2, `@eslint/js` 10.0.1 и Playwright 1.65.0. Вместе с прямым пакетом обновлён `@playwright/test`, чтобы CLI
+и тестовый раннер использовали один `playwright-core` и одну ревизию Chromium. Python Playwright устанавливает свой
+Chromium отдельно на Ubuntu 24.04.
+
+При следующих обновлениях Playwright обновляйте `playwright` и `@playwright/test` вместе. После `npm ci` проверьте
+`npm ls playwright @playwright/test playwright-core` и `npx playwright --version`. Перед мёржем проверьте пять
+обязательных jobs, включая обе установки Chromium. После мёржа сопоставьте SHA успешного workflow Pages с main и
+откройте каталог. При регрессии откатите PR, включая манифест и lockfile, и проверьте новый деплой Pages.
+
+## 08.12.2026 — транзитивное обновление cross-spawn
+
+Security Scan заблокирован тремя advisory для транзитивного `cross-spawn@7.0.6` (`eslint@10.14.0` и
+`serve@14.2.6 → clipboardy → execa`): [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)
+(critical), [GHSA-m6qr-m48x-3xhh](https://github.com/advisories/GHSA-m6qr-m48x-3xhh) (high) и
+[GHSA-w3gc-668g-rf8f](https://github.com/advisories/GHSA-w3gc-668g-rf8f) (high). Через `npm update cross-spawn` в
+`package-lock.json` обновлён только `cross-spawn` `7.0.6 → 7.1.2` без изменений `package.json` и без `--force`.
+Проверки: `npm ci`, `npm ls cross-spawn` (только `7.1.2`), `npm run test:audit` (25/25), `npm run audit:security` (0
+high/critical).

@@ -88,7 +88,7 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
     .header {
       display:flex; align-items:center; justify-content:space-between;
       padding:10px 20px; background:var(--header-bg);
-      backdrop-filter:blur(12px); border-bottom:1px solid var(--border-color);
+      border-bottom:1px solid var(--border-color);
       z-index:100; flex-shrink:0; transition: background var(--tr);
     }
     .header-left { display:flex; align-items:center; gap:12px; }
@@ -166,12 +166,11 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
     }
     .status-dot {
       width:8px; height:8px; border-radius:50%;
-      background:var(--accent); animation:pulse 2s infinite;
+      background:var(--accent);
     }
-    .status-dot.error { background:#ef4444; animation:none; }
-    .status-dot.rendering { background:#f59e0b; animation:spin 0.8s linear infinite; }
+    .status-dot.error { background:#ef4444; }
+    .status-dot.rendering { background:#f59e0b; animation:pulse 1.2s ease-in-out infinite; }
     @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
-    @keyframes spin { to{transform:rotate(360deg)} }
 
     .editor-wrapper { flex:1; position:relative; overflow:hidden; min-height:0; }
     .editor-textarea {
@@ -455,6 +454,23 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
       #themeToggle, #langToggle, a[href="index.html"] {transition:none}
     }
   </style>
+<script>
+  // Прямая ссылка выбирает язык до первого отображения страницы.
+  const linkedLanguage = new URLSearchParams(location.search).get('lang');
+  if (['ru','en'].includes(linkedLanguage)) {
+    document.documentElement.lang = linkedLanguage;
+    try { localStorage.setItem('lang', linkedLanguage); } catch { /* Настройка вкладки. */ }
+  }
+  // Сохраняем фильтры, номер примера и якорь при смене языка.
+  new MutationObserver(() => {
+    const url = new URL(location.href);
+    const lang = document.documentElement.lang;
+    if (url.searchParams.get('lang') === lang || !['ru','en'].includes(lang)) return;
+    if (!url.searchParams.has('lang') && lang === 'ru') return;
+    url.searchParams.set('lang', lang);
+    try { history.replaceState(history.state, '', url); } catch { /* Локальный файл. */ }
+  }).observe(document.documentElement, {attributes:true, attributeFilter:['lang']});
+</script>
 </head>
 <body>
   <header class="header">
@@ -603,7 +619,7 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
   "use strict";
@@ -961,7 +977,8 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
         editorPh:"Введите код диаграммы...", historyEmpty:"История пуста",
         copiedSvg:"SVG скопирован в буфер!", errorEmpty:"Введите код диаграммы",
         errorFetch:"Ошибка рендеринга: ", downloadError:"Нет диаграммы для скачивания",
-        svgDl:"SVG скачан", pngDl:"PNG скачан", loading:"Рендеринг..."
+        svgDl:"SVG скачан", pngDl:"PNG скачан", loading:"Рендеринг...",
+        formatWarning:"Код сохранён, но, вероятно, написан для другого формата — рендер может завершиться ошибкой"
       },
       en: {
         notice:"Rendering sends your text to kroki.io. Leave out private data.", title:"Diagram Editor", toolbarType:"Type:", btnTemplates:"Templates",
@@ -975,7 +992,8 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
         editorPh:"Enter diagram code...", historyEmpty:"History is empty",
         copiedSvg:"SVG copied to clipboard!", errorEmpty:"Enter diagram code",
         errorFetch:"Render error: ", downloadError:"No diagram to download",
-        svgDl:"SVG downloaded", pngDl:"PNG downloaded", loading:"Rendering..."
+        svgDl:"SVG downloaded", pngDl:"PNG downloaded", loading:"Rendering...",
+        formatWarning:"Code kept, but it is probably written for another format — rendering may fail"
       }
     };
 
@@ -1030,7 +1048,7 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
       try {
         var s = localStorage.getItem("lang") || localStorage.getItem("diagramEditor-lang");
         if (s === "ru" || s === "en") state.lang = s;
-      } catch (e) { /* localStorage недоступен */ }
+      } catch (e) { state.lang = document.documentElement.lang; }
       applyLang();
     }
     /** @function applyLang @description Применяет текущий язык ко всему UI */
@@ -1457,6 +1475,44 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
       closeTemplateModal(); invalidatePreview();
     }
 
+    /**
+     * @function changeDiagramType
+     * @description Меняет тип диаграммы. Пустой текст или нетронутый шаблон прежнего типа
+     *   заменяется демопримером нового типа; пользовательский текст сохраняется
+     *   с предупреждением о вероятной несовместимости формата.
+     * @param {string} newType - Новый тип диаграммы
+     * @returns {void}
+     */
+    var initialExample = "";
+    function changeDiagramType(newType) {
+      var oldType = state.diagramType;
+      var code = els.editorTextarea.value.trim();
+      state.diagramType = newType;
+      updateSyntaxHints();
+      if (newType === oldType || !code) {
+        if (!code) setDemoCode(newType);
+        return;
+      }
+      var isDemo = (oldType === "plantuml" && code === initialExample) || TEMPLATES.some(function(tpl) {
+        return tpl.type === oldType && tpl.code.trim() === code;
+      });
+      if (isDemo) setDemoCode(newType);
+      else showToast(I18N[state.lang].formatWarning, "error");
+    }
+
+    /**
+     * @function setDemoCode
+     * @description Подставляет в редактор первый шаблон указанного типа
+     * @param {string} type - Тип диаграммы
+     * @returns {void}
+     */
+    function setDemoCode(type) {
+      var tpl = TEMPLATES.find(function(x) { return x.type === type; });
+      if (!tpl) return;
+      els.editorTextarea.value = tpl.code;
+      updateLineNumbers();
+    }
+
     // === Нижняя панель ===
     /**
      * @function switchBottomTab
@@ -1537,9 +1593,8 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
 
       // Тип диаграммы
       els.diagramType.addEventListener("change", function() {
-        state.diagramType = els.diagramType.value;
         invalidatePreview();
-        updateSyntaxHints();
+        changeDiagramType(els.diagramType.value);
       });
 
 
@@ -1628,7 +1683,7 @@ CSS переменные, escapeHtml, try/catch, response.ok, JSDoc.
       const examples = [['Search','Page 12'],['Open','Book'],['Save','Saved']];
       const id = new URLSearchParams(location.search).get('example');
       const [request, reply] = examples[id === '1' || id === '2' ? Number(id) : 0];
-      els.editorTextarea.value = `@startuml\nReader -> Archive : ${request}\nArchive --> Reader : ${reply}\n@enduml`;
+      els.editorTextarea.value = initialExample = `@startuml\nReader -> Archive : ${request}\nArchive --> Reader : ${reply}\n@enduml`;
       updateLineNumbers();
     }
 

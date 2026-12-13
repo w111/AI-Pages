@@ -40,8 +40,6 @@ AI Pages — личная витрина браузерных работ. Пос
 ### **Web Apps**
 
 - **React News** - агрегатор новостей
-- **Professions** - каталог профессий с поиском
-- **Precipitation Map** - визуализация погоды (OpenLayers)
 
 ### **3D Graphics**
 

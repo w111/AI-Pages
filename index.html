@@ -421,6 +421,23 @@ footer {
   @media(max-width:360px){.sheet code{font-size:11px}}
   @media(max-width:340px){.sheet figcaption>span{max-width:95px}}
 </style>
+<script>
+  // Прямая ссылка выбирает язык до первого отображения страницы.
+  const linkedLanguage = new URLSearchParams(location.search).get('lang');
+  if (['ru','en'].includes(linkedLanguage)) {
+    document.documentElement.lang = linkedLanguage;
+    try { localStorage.setItem('lang', linkedLanguage); } catch { /* Настройка вкладки. */ }
+  }
+  // Сохраняем фильтры, номер примера и якорь при смене языка.
+  new MutationObserver(() => {
+    const url = new URL(location.href);
+    const lang = document.documentElement.lang;
+    if (url.searchParams.get('lang') === lang || !['ru','en'].includes(lang)) return;
+    if (!url.searchParams.has('lang') && lang === 'ru') return;
+    url.searchParams.set('lang', lang);
+    try { history.replaceState(history.state, '', url); } catch { /* Локальный файл. */ }
+  }).observe(document.documentElement, {attributes:true, attributeFilter:['lang']});
+</script>
 </head>
 <body>
 <a class="skip" href="#tools"><span lang="ru">К содержанию</span><span lang="en">Skip to content</span></a>
@@ -567,6 +584,7 @@ cycle.onclick = () => {
   for (const id of ['reply','replyText']) document.getElementById(id).textContent = reply;
   document.querySelector('.sheet svg').setAttribute('aria-label', 'Reader → Archive · '+request+', Archive → Reader · '+reply);
   launch.href = 'diagram_editor.html' + (example ? '?example='+example : '');
+  applySettings();
 };
 
 const root = document.documentElement;
@@ -575,12 +593,20 @@ const theme = document.querySelector('#theme');
 /** @function applySettings @description Обновляет обе версии каталога. @returns {void} */
 function applySettings() {
   const en = root.lang === 'en';
+  for (const link of document.querySelectorAll('nav a[href], .brand, .actions a, .more, .launch, li[data-work] a')) {
+    const url = new URL(link.href);
+    if (url.origin !== location.origin || !url.pathname.endsWith('.html')) continue;
+    if (en) url.searchParams.set('lang','en');
+    else url.searchParams.delete('lang');
+    link.setAttribute('href',url.pathname.split('/').pop()+url.search+url.hash);
+  }
   language.textContent = en ? 'RU' : 'EN';
   language.ariaLabel = en ? 'Switch to Russian' : 'Переключить на английский';
   theme.ariaLabel = en ? 'Dark theme' : 'Тёмная тема';
   theme.setAttribute('aria-pressed', root.dataset.theme === 'dark');
   document.title = document.querySelector('h1 [lang="'+root.lang+'"]').textContent + ' · AI Pages';
   document.querySelector('meta[name=description]').content = document.querySelector('.intro p [lang="'+root.lang+'"]').textContent;
+  document.querySelector('[property="og:image:alt"]').content = document.title;
   document.querySelector('[property="og:title"]').content = document.title;
   document.querySelector('[property="og:description"]').content =
     document.querySelector('.intro p [lang="'+root.lang+'"]').textContent;
@@ -593,7 +619,7 @@ function restore() {
     if (localStorage.lang === 'en') root.lang = 'en';
     if (['light', 'dark'].includes(localStorage.theme)) root.dataset.theme = localStorage.theme;
   } catch {
-    /* Хранилище отключено. */
+    root.lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'ru';
   }
   applySettings();
 }

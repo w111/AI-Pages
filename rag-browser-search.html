@@ -71,6 +71,23 @@
       #theme, #lang, a[href="index.html"] {transition:none}
     }
   </style>
+<script>
+  // Прямая ссылка выбирает язык до первого отображения страницы.
+  const linkedLanguage = new URLSearchParams(location.search).get('lang');
+  if (['ru','en'].includes(linkedLanguage)) {
+    document.documentElement.lang = linkedLanguage;
+    try { localStorage.setItem('lang', linkedLanguage); } catch { /* Настройка вкладки. */ }
+  }
+  // Сохраняем фильтры, номер примера и якорь при смене языка.
+  new MutationObserver(() => {
+    const url = new URL(location.href);
+    const lang = document.documentElement.lang;
+    if (url.searchParams.get('lang') === lang || !['ru','en'].includes(lang)) return;
+    if (!url.searchParams.has('lang') && lang === 'ru') return;
+    url.searchParams.set('lang', lang);
+    try { history.replaceState(history.state, '', url); } catch { /* Локальный файл. */ }
+  }).observe(document.documentElement, {attributes:true, attributeFilter:['lang']});
+</script>
 </head>
 <body>
   <nav><a href="index.html">← AI Pages</a><button id="theme" aria-label="Тёмная тема">◐</button><button id="lang">EN</button></nav>
@@ -128,7 +145,7 @@
       try {
         dark = localStorage.theme ? localStorage.theme === 'dark' : dark;
         en = localStorage.lang === 'en';
-      } catch { /* Настройки вкладки. */ }
+      } catch { en = document.documentElement.lang === "en"; }
       apply(dark);
     }
     /** @function apply @description Синхронизирует подписи. @param {boolean} dark Тема. @returns {void} */
