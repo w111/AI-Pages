@@ -2060,36 +2060,7 @@
                          typeof SharedArrayBuffer === 'undefined';
       
       if (hasWarnings) {
-        let allWarningsDetails = '';
-        
-        // Add performance warnings
-        if (compatibility.performanceWarnings && compatibility.performanceWarnings.length > 0) {
-          allWarningsDetails += '<strong>Обнаружены ограничения:</strong><br>';
-          allWarningsDetails += compatibility.performanceWarnings.map(w => `• ${w}`).join('<br>');
-          allWarningsDetails += '<br><br>';
-        }
-        
-        // Add SharedArrayBuffer warning if needed
-        if (typeof SharedArrayBuffer === 'undefined') {
-          allWarningsDetails += `
-            <strong>SharedArrayBuffer недоступен:</strong><br>
-            • WebAssembly работает в однопоточном режиме<br>
-            • Обработка аудио может быть медленнее на 20-30%<br>
-            • Большие модели могут работать с задержками<br><br>
-            
-            <strong>Возможные причины:</strong><br>
-            • Локальный HTTP сервер без HTTPS<br>
-            • Отсутствуют заголовки Cross-Origin-Embedder-Policy и Cross-Origin-Opener-Policy<br>
-            • Функция отключена в настройках браузера<br><br>
-            
-            <strong>Решение:</strong><br>
-            • Используйте HTTPS с правильными заголовками<br>
-            • Или откройте файл локально (file://)<br>
-            • Или используйте Chrome с флагом --enable-features=SharedArrayBuffer
-          `;
-        }
-        
-        app.showWarning('⚠️ Обнаружены ограничения браузера', allWarningsDetails);
+        app.showWarning('Ограничения браузера', 'На этом устройстве обработка может идти медленнее. Для коротких записей выберите Tiny.');
       }
     });
   </script>
@@ -2129,7 +2100,77 @@
   if (document.referrer.split('?')[0] === back.href) back.href = document.referrer;
   const theme = document.querySelector('#themeToggle');
   let dark = matchMedia('(prefers-color-scheme: dark)').matches, en = false;
-  /** @function draw @description Обновляет меню и доступные настройки приложения. @returns {void} */
+  /* Перевод интерфейса. Данные пользователя, код и ответы модели не изменяются. */
+  const translations = new Map([["Ограничения браузера","Browser limitations"],["На этом устройстве обработка может идти медленнее. Для коротких записей выберите Tiny.","Processing may take longer on this device. Try Tiny for short recordings."],["Остановить", "Stop"],
+    ["Настройки", "Settings"],
+    ["Закрыть", "Close"],
+    ["Тёмная тема", "Dark theme"],
+    ["и", "and"],
+    ["Whisper Live - Субтитры в реальном времени | AI Pages", "Whisper Live · Live captions"],
+    ["История", "History"],
+    ["Субтитры в реальном времени с AI", "Live captions"],
+    ["История транскрипций появится здесь после начала записи", "Transcriptions will appear here after recording"],
+    ["Готов к записи", "Ready to record"],
+    ["Захват аудио...", "Capturing audio…"],
+    ["Начать запись", "Start recording"],
+    ["Распознать аудиофайл", "Transcribe audio file"],
+    ["Загрузка модели Whisper...", "Loading Whisper…"],
+    ["Темная тема", "Dark mode"],
+    ["Модель Whisper", "Whisper model"],
+    ["Tiny (39MB) - Быстрая", "Tiny (39 MB) · fast"],
+    ["Base (74MB) - Точная", "Base (74 MB) · balanced"],
+    ["Small (244MB) - Очень точная", "Small (244 MB) · higher accuracy"],
+    ["Большие модели требуют больше памяти и времени загрузки", "Larger models need more memory and take longer to load."],
+    ["Язык распознавания", "Speech language"],
+    ["Автоопределение", "Auto detect"],
+    ["Русский", "Russian"],
+    ["Размер текста", "Text size"],
+    ["Автоматический перевод", "Automatic translation"],
+    ["Автоматически переводит распознанную речь на выбранный язык в реальном времени", "Translate speech to English"],
+    ["Режим телесуфлёра", "Teleprompter"],
+    ["Полноэкранный режим с крупным текстом. Активируйте переключатель в настройках, чтобы включать/выключать режим во время записи. Идеально для стримеров и докладчиков.", "Full-screen captions in large type."],
+    ["Выйти", "Exit"],
+    ["Все", "All"],
+    ["До", "Until"],
+    ["Выбор модели", "Select model"],
+    ["Рекомендуется", "Recommended"],
+    ["Быстрая", "Fast"],
+    ["Технические детали:", "Technical details:"],
+    ["Модель", "Model"],
+    ["Остановить запись", "Stop recording"],
+    ["Обработка…", "Processing…"],
+    ["Идет запись", "Recording"],
+    ["Говорите в микрофон, текст появится ниже", "Speak into the microphone to see captions below"],
+    ["Запись остановлена", "Recording stopped"],
+    ["Ошибка", "Error"],
+    ["Загрузка...", "Loading…"],
+    ["Размер", "Size"]]);
+  const reverse = new Map([...translations].map(([a,b]) => [b,a]));
+  const ignore = 'script,style,pre,code,.msg.user,.msg.assistant,.message-content,.tool-card,#fileList,#transcriptionHistory,#benchResults,.apod-explanation,.apod-title';
+  /** @function localize @description Переводит подписи и атрибуты элементов интерфейса. @param {Node} node Узел. @returns {void} */
+  function localize(node) {
+    if (!node.isConnected) return;
+    const dict = en ? translations : reverse;
+    const translate = value => dict.get(value.trim().replace(/\s+/g,' '));
+    if (node.nodeType === 3) {
+      if (node.parentElement?.closest(ignore)) return;
+      const value = translate(node.data);
+      if (value && node.data.trim() !== value) node.data = node.data.replace(node.data.trim(), () => value);
+    } else if (node.nodeType === 1 && !node.matches(ignore)) {
+      for (const key of ['title','aria-label','placeholder','data-hint','alt']) {
+        const value = node.getAttribute(key);
+        const next = value && translate(value);
+        if (next && next !== value) node.setAttribute(key,next);
+      }
+      if (node.tagName !== "TEXTAREA") for (const child of node.childNodes) localize(child);
+    }
+  }
+  const labels = new MutationObserver(records => {
+    for (const record of records) {
+      for (const node of record.addedNodes) localize(node);
+    }
+  });
+  labels.observe(document.body,{subtree:true,childList:true});
   function draw() {
     host.toggleAttribute('data-dark',dark);
     open.ariaLabel = links.hidden ? (en ? 'AI Pages menu' : 'Меню AI Pages') : (en ? 'Close menu' : 'Закрыть меню');
@@ -2145,13 +2186,19 @@
       else url.searchParams.delete('lang');
       link.href = url.href;
     }
-    host.lang = en ? 'en' : 'ru';
+    host.lang = document.documentElement.lang = en ? 'en' : 'ru';
+    localize(document.documentElement);
+    for (const anchor of document.querySelectorAll('a[href^="index.html"]')) {
+      const url = new URL(anchor.href);
+      url.searchParams.set('lang',document.documentElement.lang);
+      anchor.href = url.href;
+    }
     back.textContent = en ? 'Experiments' : 'Эксперименты';
     home.textContent = en ? 'Selected work' : 'Избранное';
     source.textContent = en ? 'Source ↗' : 'Исходник ↗';
     mode.textContent = (dark ? '◑ ' : '◐ ') + (en ? 'Dark theme' : 'Тёмная тема') + (dark ? ' ✓' : '');
     mode.setAttribute('aria-pressed',dark);
-    locale.textContent = en ? 'Меню на русском' : 'Menu in English';
+    locale.textContent = en ? 'Русский' : 'English';
     if (theme && (theme.checked)!==dark) theme.click();
   }
   /** @function save @description Запоминает явный выбор. @param {string} key Настройка. @returns {void} */

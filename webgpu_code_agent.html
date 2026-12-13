@@ -1319,7 +1319,7 @@
       function updateContext() {
         els.contextRow.hidden = !cpuMode || !currentFile;
         els.contextFile.checked = !!currentFile;
-        els.contextName.textContent = currentFile ? "Приложить " + currentFile + " или выделение" : "";
+        els.contextName.textContent = currentFile ? (document.documentElement.lang === "en" ? "Include " + currentFile + " or selection" : "Приложить " + currentFile + " или выделение") : "";
       }
 
       /** Предлагает заменить только исходный фрагмент. Изменение остаётся в редакторе. */
@@ -1544,7 +1544,89 @@
   const links = panel.querySelector('div');
   if (document.referrer.split('?')[0] === back.href) back.href = document.referrer;
   let dark = matchMedia('(prefers-color-scheme: dark)').matches, en = false;
-  /** @function draw @description Обновляет меню и доступные настройки приложения. @returns {void} */
+  /* Перевод интерфейса. Данные пользователя, код и ответы модели не изменяются. */
+  const translations = new Map([["WebGPU Code Agent - ИИ-агент для программирования в браузере", "WebGPU Code Agent · Browser coding assistant"],
+    ["Модель не загружена", "Model not loaded"],
+    ["Скорость генерации", "Generation speed"],
+    ["Режим модели", "Model mode"],
+    ["Загрузить модель (1.84 ГБ)", "Load model (1.84 GB)"],
+    ["Отменить загрузку", "Cancel download"],
+    ["Открыть локальную папку", "Open local folder"],
+    ["Открыть папку", "Open folder"],
+    ["На главную", "Home"],
+    ["Рабочее пространство", "Workspace"],
+    ["Виртуальная папка", "Virtual folder"],
+    ["Создать файл", "New file"],
+    ["Сбросить виртуальные файлы к примеру", "Restore example files"],
+    ["Выберите файл слева", "Choose a file"],
+    ["Сохранить", "Save"],
+    ["Удалить", "Delete"],
+    ["Чат с агентом", "Agent chat"],
+    ["Агент на модели MiniCPM5-2B работает полностью в браузере через WebGPU. Загрузите модель и попросите его прочитать, изменить или написать код в рабочем пространстве.", "Load MiniCPM5-2B to read, edit or write code in your workspace using WebGPU."],
+    ["Выручка из sales.csv", "Revenue from sales.csv"],
+    ["Исправь баг в app.js", "Fix app.js"],
+    ["Напиши fizzbuzz.js", "Write fizzbuzz.js"],
+    ["Что сделать в рабочем пространстве?", "What should change in the workspace?"],
+    ["Отправить", "Send"],
+    ["Остановить", "Stop"],
+    ["Режим размышлений", "Thinking mode"],
+    ["Данные не покидают браузер", "Data stays in your browser"],
+    ["Настройки", "Settings"],
+    ["Закрыть", "Close"],
+    ["и", "and"],
+    ["История", "History"],
+    ["До", "Until"],
+    ["Загрузка модели...", "Loading model…"],
+    ["Загрузить", "Load"],
+    ["Инструменты", "Tools"],
+    ["Сбросить", "Reset"],
+    ["Инструменты:", "Tools:"],
+    ["Модель", "Model"],
+    ["Отменить", "Cancel"],
+    ["Ошибка", "Error"],
+    ["Какая общая выручка в sales.csv?", "What is the total revenue in sales.csv?"],
+    ["Найди и исправь баг в app.js, затем проверь через run_js", "Fix the bug in app.js and verify with run_js"],
+    ["Напиши функцию fizzbuzz(n) в файл fizzbuzz.js и протестируй её", "Write a fizzbuzz(n) function in fizzbuzz.js and test it"],
+    ["Загрузить Qwen2.5 Coder · 640 МБ", "Load Qwen2.5 Coder · 640 MB"],
+    ["WebGPU с shader-f16 недоступен. Выбран режим CPU.", "WebGPU with shader-f16 unavailable. CPU selected."],
+    ["Откройте файл или выделите фрагмент. Задайте вопрос на английском. Каждый запрос независим. Код из ответа можно перенести в редактор и проверить перед сохранением.", "Open a file or select a snippet. Ask in English. Each request is independent. Review suggested edits before saving."],
+    ["Загрузка отменена", "Download cancelled"],
+    ["Подготовка ответа…", "Preparing reply…"],
+    ["Qwen2.5 Coder готова (CPU)", "Qwen2.5 Coder ready (CPU)"],
+    ["MiniCPM5-2B готова (WebGPU)", "MiniCPM5-2B ready (WebGPU)"],
+    ["Прогрев модели...", "Warming up…"],
+    ["Изменения в редакторе. Проверьте код перед сохранением.", "Changes are in the editor. Review before saving."],
+    ["Исходный текст изменился или открыт другой файл. Повторите запрос.", "The text or file changed. Repeat your request."],
+    ["Выделите до 3500 символов или снимите флажок файла.", "Select up to 3500 characters or uncheck the file."],
+    ["Ошибка загрузки", "Load error"],
+    ["Скорость", "Speed"],
+    ["Демо", "Demo"]]);
+  const reverse = new Map([...translations].map(([a,b]) => [b,a]));
+  const ignore = 'script,style,pre,code,.msg.user,.msg.assistant,.message-content,.tool-card,#fileList,#transcriptionHistory,#benchResults,.apod-explanation,.apod-title';
+  /** @function localize @description Переводит подписи и атрибуты элементов интерфейса. @param {Node} node Узел. @returns {void} */
+  function localize(node) {
+    if (!node.isConnected) return;
+    const dict = en ? translations : reverse;
+    const translate = value => dict.get(value.trim().replace(/\s+/g,' '));
+    if (node.nodeType === 3) {
+      if (node.parentElement?.closest(ignore)) return;
+      const value = translate(node.data);
+      if (value && node.data.trim() !== value) node.data = node.data.replace(node.data.trim(), () => value);
+    } else if (node.nodeType === 1 && !node.matches(ignore)) {
+      for (const key of ['title','aria-label','placeholder','data-hint','alt']) {
+        const value = node.getAttribute(key);
+        const next = value && translate(value);
+        if (next && next !== value) node.setAttribute(key,next);
+      }
+      if (node.tagName !== "TEXTAREA") for (const child of node.childNodes) localize(child);
+    }
+  }
+  const labels = new MutationObserver(records => {
+    for (const record of records) {
+      for (const node of record.addedNodes) localize(node);
+    }
+  });
+  labels.observe(document.body,{subtree:true,childList:true});
   function draw() {
     host.toggleAttribute('data-dark',dark);
     open.ariaLabel = links.hidden ? (en ? 'AI Pages menu' : 'Меню AI Pages') : (en ? 'Close menu' : 'Закрыть меню');
@@ -1560,13 +1642,19 @@
       else url.searchParams.delete('lang');
       link.href = url.href;
     }
-    host.lang = en ? 'en' : 'ru';
+    host.lang = document.documentElement.lang = en ? 'en' : 'ru';
+    localize(document.documentElement);
+    for (const anchor of document.querySelectorAll('a[href^="index.html"]')) {
+      const url = new URL(anchor.href);
+      url.searchParams.set('lang',document.documentElement.lang);
+      anchor.href = url.href;
+    }
     back.textContent = en ? 'Experiments' : 'Эксперименты';
     home.textContent = en ? 'Selected work' : 'Избранное';
     source.textContent = en ? 'Source ↗' : 'Исходник ↗';
     mode.textContent = (dark ? '◑ ' : '◐ ') + (en ? 'Dark menu' : 'Тёмное меню') + (dark ? ' ✓' : '');
     mode.setAttribute('aria-pressed',dark);
-    locale.textContent = en ? 'Меню на русском' : 'Menu in English';
+    locale.textContent = en ? 'Русский' : 'English';
 
   }
   /** @function save @description Запоминает явный выбор. @param {string} key Настройка. @returns {void} */

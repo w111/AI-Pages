@@ -1495,7 +1495,18 @@
     @media(prefers-reduced-motion:reduce) {
       label.toggle-switch .slider,label.toggle-switch .slider::before {transition:none}
     }
-  </style>
+  @media(max-width:768px){
+  .chat-header {padding-left:58px;flex-wrap:wrap}
+  .chat-header-left {min-width:0;flex-wrap:wrap;gap:4px}
+  .chat-header-model {max-width:100%}
+  .chat-history-sidebar.collapsed {visibility:hidden}
+}
+#bench{padding:10px 16px;max-height:48vh;overflow:auto;flex:none;border-bottom:1px solid #8886}
+#bench summary{cursor:pointer;font-weight:600}#bench p{font-size:14px;line-height:1.5;margin:8px 0}
+#bench textarea{display:block;width:100%;padding:8px;background:transparent;color:inherit;border:1px solid #888;border-radius:6px}
+#bench button{padding:8px 12px;margin:8px 4px 8px 0;border:1px solid #888;border-radius:6px;background:transparent;color:inherit;cursor:pointer}
+#benchResults article{border-top:1px solid #8886;padding:10px 0;overflow-wrap:anywhere}
+</style>
   </head>
   <body>
     <!-- Кнопка расширения sidebar -->
@@ -1658,6 +1669,10 @@
             <div class="model-option" data-model="cpu">
               <div class="model-option-header"><span>SmolLM2 · CPU</span><span>182 МБ</span></div>
               <div class="model-option-desc">Короткие вопросы на английском. Без WebGPU и сетевых инструментов.</div>
+            </div>
+            <div class="model-option" data-model="coder">
+              <div class="model-option-header"><span>Qwen2.5 Coder · CPU</span><span>640 MB</span></div>
+              <div class="model-option-desc">JavaScript · Python · SQL</div>
             </div>
             <div class="model-option" data-model="demo">
               <div class="model-option-header">
@@ -1878,6 +1893,15 @@
           </div>
         </div>
 
+        <details id="bench">
+          <summary>Сравнить модели</summary>
+          <p>Загрузите модель, выполните замер и смените модель через меню чата. Запрос выполняется без истории и инструментов. Скорость — символы в секунду. JS heap показывает память JavaScript вкладки без видеопамяти, если браузер её сообщает.</p>
+          <textarea id="benchPrompt" aria-label="Запрос для сравнения" rows="2">Explain gravity in one sentence.</textarea>
+          <button id="measure" type="button">Измерить</button>
+          <button id="clearBench" type="button">Сбросить</button>
+          <output id="benchStatus" role="status"></output>
+          <div id="benchResults"></div>
+        </details>
         <div class="chat-messages" id="chatMessages">
           <div class="welcome-message" id="welcomeMessage">
             <i class="fas fa-comments"></i>
@@ -3131,6 +3155,7 @@
 	          this.initializeElements();
 	          this.setupEventListeners();
 	          this.initializeModels();
+          this.setupComparison();
 	          this.applyPlatformDefaults();
 	          this.checkWebGPUSupport().then(ok => {
               if (!ok && !this.isModelLoading && this.selectedModelId === "qwen-3-4b") {
@@ -3236,7 +3261,8 @@
 
         initializeModels() {
           this.models = {
-            cpu: {name:"SmolLM2 · CPU",vramRequired:"0GB"},
+            cpu: {name:"SmolLM2 · CPU",vramRequired:"0GB",repo:"HuggingFaceTB/SmolLM2-135M-Instruct",dtype:"q4"},
+            coder: {name:"Qwen2.5 Coder · CPU",vramRequired:"0GB",repo:"onnx-community/Qwen2.5-Coder-0.5B-Instruct",dtype:"q8"},
             'qwen-3-4b': {
               id: 'Qwen3-4B-q4f16_1-MLC',
               name: 'Qwen3-4B',
@@ -3376,12 +3402,67 @@
 	          }
 	        }
 
+        /** @function setupComparison @description Сопоставляет ответы на фиксированный запрос. @returns {void} */
+        setupComparison() {
+          const prompt = document.getElementById("benchPrompt");
+          const status = document.getElementById("benchStatus");
+          const results = document.getElementById("benchResults");
+          const clear = document.getElementById("clearBench");
+          const run = document.getElementById("measure");
+          clear.onclick = () => {
+            results.replaceChildren();
+            prompt.readOnly = false;
+            status.textContent = "";
+          };
+          run.onclick = async () => {
+            const id = this.currentModel;
+            if (!id || id === "demo" || this.isModelLoading) {
+              status.textContent = "Загрузите модель в настройках чата.";
+              return;
+            }
+            if (this.sendButton.disabled || !prompt.value.trim()) return;
+            this.measuring = prompt.readOnly = run.disabled = clear.disabled = this.sendButton.disabled = true;
+            status.textContent = "Выполняется замер…";
+            const messages = [{role:"user",content:prompt.value.trim()}];
+            try {
+              const start = performance.now();
+              let answer;
+              if (this.models[id].repo) {
+                const [out] = await this.cpuChat(messages,{max_new_tokens:128,do_sample:false,return_full_text:false});
+                answer = typeof out.generated_text === "string" ? out.generated_text : out.generated_text.at(-1).content;
+              } else {
+                const response = await this.engine.chat.completions.create({messages,temperature:0,max_tokens:128,stream:false});
+                answer = response.choices[0].message.content;
+              }
+              const seconds = (performance.now()-start)/1000;
+              if (!answer?.trim()) throw Error();
+              const row = document.createElement("article");
+              const title = document.createElement("strong");
+              const body = document.createElement("p");
+              const memory = performance.memory?.usedJSHeapSize;
+              title.textContent = this.models[id].name + " · " + seconds.toFixed(2) + " s · " +
+                ([...answer].length/Math.max(seconds,.001)).toPrecision(2) + " char/s · " +
+                (memory ? "JS heap " + Math.round(memory/1048576) + " MiB" : "JS heap —");
+              body.textContent = answer;
+              row.append(title,body);
+              results.prepend(row);
+              status.textContent = "";
+            } catch {
+              status.textContent = "Ошибка замера. Повторите запрос.";
+            } finally {
+              prompt.readOnly = !!results.childElementCount;
+              this.measuring = run.disabled = clear.disabled = this.sendButton.disabled = false;
+            }
+          };
+        }
+
         toggleDropdown() {
           this.modelDropdownContent.style.display =
             this.modelDropdownContent.style.display === 'block' ? 'none' : 'block';
         }
 
         selectModel(option) {
+          if (this.measuring || this.answering || this.isModelLoading) return;
           const modelId = option.dataset.model;
           this.selectedModelId = modelId;
 
@@ -3421,6 +3502,7 @@
         }
 
 	        async loadSelectedModel() {
+          if (this.measuring || this.answering) return;
 	          const modelId = this.selectedModelId || 'demo';
 	          const model = this.models[modelId];
 
@@ -3462,14 +3544,23 @@
 	            this.setStatus('loading', `Загружаем ${model.name}...`);
             this.showProgress();
 
+            if (this.engine) {
+              await this.engine.unload();
+              this.engine = null;
+            }
+            if (this.cpuChat && this.cpuModelId !== modelId) {
+              await this.cpuChat.dispose();
+              this.cpuChat = null;
+            }
+            this.currentModel = null;
             // Создаем движок WebLLM
-            if (modelId === "cpu") {
+            if (model.repo) {
               const {pipeline,env} = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0");
               env.allowLocalModels = false;
-              this.cpuChat ??= await pipeline("text-generation","HuggingFaceTB/SmolLM2-135M-Instruct",{dtype:"q4",device:"wasm"});
-              this.currentModel = "cpu";
+              this.cpuChat ??= await pipeline("text-generation",model.repo,{dtype:model.dtype,device:"wasm"});
+              this.currentModel = this.cpuModelId = modelId;
               this.hideProgress();
-              this.setStatus("ready","SmolLM2 · CPU · без инструментов");
+              this.setStatus("ready",model.name);
               this.enableChat();
               return;
             }
@@ -3559,7 +3650,8 @@
 
 	        async sendMessage() {
 	          const message = this.chatInput.value.trim();
-	          if (!message || !this.currentModel) return;
+	          if (!message || !this.currentModel || this.measuring || this.answering || this.isModelLoading) return;
+          this.answering = true;
 
           // Добавляем сообщение пользователя
           this.addMessage('user', message);
@@ -3571,7 +3663,7 @@
 	          this.sendButton.disabled = true;
 
 	          try {
-	            if (this.currentModel === "cpu") {
+	            if (this.models[this.currentModel]?.repo) {
               const turns = [...this.conversationHistory.slice(-4),{role:"user",content:message}];
               const result = await this.cpuChat(turns,{max_new_tokens:96,do_sample:false,return_full_text:false});
               const output = result[0].generated_text;
@@ -3589,7 +3681,8 @@
             console.error('Ошибка генерации ответа:', error);
             this.addMessage('ai', `Извините, произошла ошибка: ${error.message}`);
 	          } finally {
-	            this.hideTypingIndicator();
+	            this.answering = false;
+            this.hideTypingIndicator();
 	            this.sendButton.disabled = false;
 	          }
 	        }
@@ -4282,6 +4375,7 @@
           expandSidebarBtn.classList.toggle('show', isCollapsed);
         }
 
+        if (matchMedia("(max-width:768px)").matches) toggleChatHistorySidebar();
         // ==== Обработчики событий ====
 
         // Кнопка нового чата
@@ -4352,6 +4446,7 @@
          *   состоянию сетевых инструментов из toolManager.enabledTools
          * @returns {void}
          */
+        window.addEventListener("worklanguage",updatePrivacyNotice);
         function updatePrivacyNotice() {
           const enabledNames = [...document.querySelectorAll('.tool-item')]
             .filter(item => window.toolManager.enabledTools[item.dataset.tool])
@@ -4361,6 +4456,12 @@
           const online = enabledNames.length > 0;
 
           badge.classList.toggle('network', online);
+          if (document.documentElement.lang === "en") {
+            badge.textContent = online ? "Network · " + enabledNames.length : "Local";
+            badge.title = online ? "External requests enabled" : "Network tools off";
+            note.textContent = online ? "Enabled tools send requests to external services: " + enabledNames.join(", ") + ". Disable them for offline use." : "Network tools off. Your chat stays on this device.";
+            return;
+          }
           if (online) {
             badge.textContent = `🌐 Сеть: ${enabledNames.length} инстр.`;
             badge.title = 'Включённые инструменты отправляют запросы во внешние сервисы';
@@ -4468,7 +4569,131 @@
   if (document.referrer.split('?')[0] === back.href) back.href = document.referrer;
   const theme = document.querySelector('#themeSwitch');
   let dark = matchMedia('(prefers-color-scheme: dark)').matches, en = false;
-  /** @function draw @description Обновляет меню и доступные настройки приложения. @returns {void} */
+  /* Перевод интерфейса. Данные пользователя, код и ответы модели не изменяются. */
+  const translations = new Map([["Нет сохранённых чатов","No saved chats"],["WebGPU готов! Выберите модель для начала.","WebGPU ready. Choose a model."],["WebGPU готов! На iPad выбирайте лёгкие модели (например, SmolLM2-1.7B).","WebGPU ready. Choose a small model on iPad."],["Удалить", "Delete"],
+    ["Настройки", "Settings"],
+    ["Закрыть", "Close"],
+    ["Тёмная тема", "Dark theme"],
+    ["и", "and"],
+    ["История", "History"],
+    ["Темная тема", "Dark mode"],
+    ["Очистить", "Clear"],
+    ["Экспорт", "Export"],
+    ["До", "Until"],
+    ["WebLLM Chat - Локальный ИИ в браузере", "WebLLM Chat · Local AI"],
+    ["Открыть историю чатов", "Open chat history"],
+    ["Настройки модели", "Model settings"],
+    ["Выбор модели", "Select model"],
+    ["Qwen3-4B (Рекомендуется)", "Qwen3-4B (recommended)"],
+    ["Новейшая модель Qwen3 от Alibaba. Отличное качество при компактном размере.", "Alibaba Qwen3, four billion parameters."],
+    ["Очень быстрая", "Very fast"],
+    ["Рекомендуется", "Recommended"],
+    ["Топовая модель Qwen3. Высочайшее качество ответов и рассуждений.", "Alibaba Qwen3, eight billion parameters."],
+    ["Быстрая", "Fast"],
+    ["Высокое качество", "High quality"],
+    ["8B-модель от Meta с хорошим качеством ответов и работой с контекстом.", "An eight-billion parameter model from Meta."],
+    ["Reasoning-модель от DeepSeek. Отлично рассуждает и решает сложные задачи.", "DeepSeek reasoning model."],
+    ["Рассуждения", "Reasoning"],
+    ["Компактная модель от Microsoft. Быстрые ответы и хорошее качество для своего размера.", "Compact Microsoft model."],
+    ["Компактная", "Compact"],
+    ["Быстрая и эффективная модель от Mistral AI. Хороший баланс скорости и качества.", "Mistral AI language model."],
+    ["Ультра-компактная модель. Минимальные требования к памяти.", "Small model for devices with less memory."],
+    ["182 МБ", "182 MB"],
+    ["Короткие вопросы на английском. Без WebGPU и сетевых инструментов.", "Short English questions, no WebGPU or tools."],
+    ["Демо-режим", "Demo mode"],
+    ["Демонстрационный режим без загрузки модели. Показывает примеры интерфейса.", "Interface preview without a model download."],
+    ["Без загрузки", "No download"],
+    ["Без задержки", "Instant"],
+    ["Тестирование UI", "UI preview"],
+    ["Инициализация...", "Initialising…"],
+    ["Загрузка модели...", "Loading model…"],
+    ["Загрузить", "Load"],
+    ["Инструменты", "Tools"],
+    ["Погода", "Weather"],
+    ["Валюты", "Currencies"],
+    ["Крипто", "Crypto"],
+    ["Музыка", "Music"],
+    ["ИИ автоматически вызывает инструменты для получения актуальных данных; запросы по включённым инструментам уходят во внешние сервисы", "Tools can request live data from external services."],
+    ["Параметры генерации", "Generation settings"],
+    ["Temperature (креативность):", "Temperature (creativity):"],
+    ["Текущее:", "Current:"],
+    ["Максимум токенов:", "Token limit:"],
+    ["Системный промпт:", "System prompt:"],
+    ["Ты - полезный ИИ-ассистент...", "You are a helpful assistant…"],
+    ["Ты - полезный ИИ-ассистент. Отвечай кратко и по делу.", "You are a helpful assistant. Answer concisely in English."],
+    ["Системные требования", "System requirements"],
+    ["Новый чат", "New chat"],
+    ["Свернуть", "Collapse"],
+    ["Очистить историю", "Clear history"],
+    ["Открыть настройки модели", "Open model settings"],
+    ["Очистить чат", "Clear chat"],
+    ["Сравнить модели", "Compare models"],
+    ["Загрузите модель, выполните замер и смените модель через меню чата. Запрос выполняется без истории и инструментов. Скорость — символы в секунду. JS heap показывает память JavaScript вкладки без видеопамяти, если браузер её сообщает.", "Load a model, measure a response, then switch models. Runs exclude history and tools. Speed is characters per second. JS heap is tab memory reported by the browser and excludes GPU memory."],
+    ["Запрос для сравнения", "Comparison prompt"],
+    ["Измерить", "Measure"],
+    ["Сбросить", "Reset"],
+    ["Выберите модель слева, чтобы начать диалог", "Choose a model to start chatting."],
+    ["Диалог обрабатывается на вашем устройстве с ускорением GPU", "The conversation runs on this device."],
+    ["Инструменты:", "Tools:"],
+    ["можно спрашивать о погоде, курсах валют, криптовалютах или музыке.", "ask about weather, currencies, cryptocurrencies and music."],
+    ["ИИ печатает", "Typing…"],
+    ["Напишите ваше сообщение...", "Write a message…"],
+    ["Минимальные требования:", "Minimum requirements:"],
+    ["Браузер:", "Browser:"],
+    ["Chrome/Edge с WebGPU или Safari на iPadOS/iOS 17.4+ с WebGPU", "Chrome or Edge with WebGPU, or compatible Safari"],
+    ["Минимум 6GB видеопамяти (рекомендуется 8GB+ для больших моделей)", "Large models can require 6–8 GB of video memory."],
+    ["Интернет:", "Internet:"],
+    ["Стабильное соединение для первичной загрузки модели", "A stable connection for the initial download."],
+    ["Память:", "Memory:"],
+    ["Минимум 8GB оперативной памяти", "8 GB RAM for larger models"],
+    ["Рекомендуемое оборудование:", "Recommended hardware:"],
+    ["Mac с чипом M1/M2/M3 (любая модель)", "Apple silicon Mac"],
+    ["Технические детали:", "Technical details:"],
+    ["Запуск больших языковых моделей локально в браузере без серверов", "Language models run on your device."],
+    ["Поддерживаемые модели:", "Supported models:"],
+    ["Приватность:", "Privacy:"],
+    ["Модель работает локально, переписка не уходит на серверы. Исключение — сетевые инструменты (Wikipedia, погода, курсы, поиск и др.): если они включены, запросы по ним отправляются во внешние сервисы. Выключите инструменты, чтобы после загрузки страницы и модели работать офлайн", "Inference is local. Enabled tools may contact external services."],
+    ["Понятно", "Got it"],
+    ["Модель", "Model"],
+    ["Ошибка", "Error"],
+    ["Ошибка загрузки", "Load error"],
+    ["Загрузите модель в настройках чата.", "Load a model in chat settings."],
+    ["Выполняется замер…", "Measuring…"],
+    ["Ошибка замера. Повторите запрос.", "Measurement failed. Please retry."],
+    ["WebGPU недоступен. Выбран SmolLM2 для CPU · 182 МБ. Задавайте короткие вопросы на английском.", "WebGPU unavailable. SmolLM2 on CPU · 182 MB. Ask short questions in English."],
+    ["SmolLM2 · CPU · без инструментов", "SmolLM2 · CPU · no tools"],
+    ["Демо-режим выбран", "Demo selected"],
+    ["Демо-режим активирован. Можете начать общение!", "Demo enabled."],
+    ["Скорость", "Speed"],
+    ["Средняя", "Medium"],
+    ["Высокое", "High"],
+    ["Демо", "Demo"]]);
+  const reverse = new Map([...translations].map(([a,b]) => [b,a]));
+  const ignore = 'script,style,pre,code,.msg.user,.msg.assistant,.message-content,.tool-card,#fileList,#transcriptionHistory,#benchResults,.apod-explanation,.apod-title';
+  /** @function localize @description Переводит подписи и атрибуты элементов интерфейса. @param {Node} node Узел. @returns {void} */
+  function localize(node) {
+    if (!node.isConnected) return;
+    const dict = en ? translations : reverse;
+    const translate = value => dict.get(value.trim().replace(/\s+/g,' '));
+    if (node.nodeType === 3) {
+      if (node.parentElement?.closest(ignore)) return;
+      const value = translate(node.data);
+      if (value && node.data.trim() !== value) node.data = node.data.replace(node.data.trim(), () => value);
+    } else if (node.nodeType === 1 && !node.matches(ignore)) {
+      for (const key of ['title','aria-label','placeholder','data-hint','alt']) {
+        const value = node.getAttribute(key);
+        const next = value && translate(value);
+        if (next && next !== value) node.setAttribute(key,next);
+      }
+      if (node.tagName !== "TEXTAREA") for (const child of node.childNodes) localize(child);
+    }
+  }
+  const labels = new MutationObserver(records => {
+    for (const record of records) {
+      for (const node of record.addedNodes) localize(node);
+    }
+  });
+  labels.observe(document.body,{subtree:true,childList:true});
   function draw() {
     host.toggleAttribute('data-dark',dark);
     open.ariaLabel = links.hidden ? (en ? 'AI Pages menu' : 'Меню AI Pages') : (en ? 'Close menu' : 'Закрыть меню');
@@ -4484,13 +4709,20 @@
       else url.searchParams.delete('lang');
       link.href = url.href;
     }
-    host.lang = en ? 'en' : 'ru';
+    host.lang = document.documentElement.lang = en ? 'en' : 'ru';
+    localize(document.documentElement);
+    for (const anchor of document.querySelectorAll('a[href^="index.html"]')) {
+      const url = new URL(anchor.href);
+      url.searchParams.set('lang',document.documentElement.lang);
+      anchor.href = url.href;
+    }
+    window.dispatchEvent(new Event('worklanguage'));
     back.textContent = en ? 'Experiments' : 'Эксперименты';
     home.textContent = en ? 'Selected work' : 'Избранное';
     source.textContent = en ? 'Source ↗' : 'Исходник ↗';
     mode.textContent = (dark ? '◑ ' : '◐ ') + (en ? 'Dark theme' : 'Тёмная тема') + (dark ? ' ✓' : '');
     mode.setAttribute('aria-pressed',dark);
-    locale.textContent = en ? 'Меню на русском' : 'Menu in English';
+    locale.textContent = en ? 'Русский' : 'English';
     if (theme && (theme.checked)!==dark) theme.click();
   }
   /** @function save @description Запоминает явный выбор. @param {string} key Настройка. @returns {void} */

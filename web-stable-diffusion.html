@@ -737,16 +737,35 @@
     @media(prefers-reduced-motion:reduce) {
       label.toggle-switch .slider,label.toggle-switch .slider::before {transition:none}
     }
-  </style>
+
+      :root{--primary-color:#7ad9c0;--secondary-color:#51b9a8;--bg-color:#101719;--card-bg:#1a2427;--border-color:#374649}
+      html[data-theme=light]{--bg-color:#f6f7f4;--card-bg:#fff;--border-color:#b7c3be;--text-color:#182725;--primary-color:#19664f;--secondary-color:#225847}
+      .app-header-section{padding:10px 0 14px;background:transparent;text-align:left}
+      .app-title,.app-subtitle{color:var(--text-color)}
+      .sidebar{width:clamp(340px,35vw,520px);padding:20px}
+      .settings-button{position:fixed;right:24px;top:24px;z-index:40;padding:10px;border:1px solid var(--border-color);background:var(--card-bg);color:var(--text-color);border-radius:6px;cursor:pointer}
+      .settings-modal{display:none;position:fixed;right:24px;top:72px;z-index:40;background:var(--card-bg);border:1px solid var(--border-color);border-radius:10px;padding:20px}
+      .settings-modal.show{display:grid;gap:14px}
+      .settings-option{display:flex;gap:12px;align-items:center}
+      .generate-btn,.preset-btn,.download-btn,#cancelJanus{background:#16634f;color:white;box-shadow:none;min-height:40px;border:0;border-radius:6px;padding:8px}
+      .result-container{min-height:250px}
+      @media(max-width:768px){
+        body,.main-container{height:auto;overflow:visible}
+        .sidebar,.main-content{width:100%!important;max-height:none;overflow:visible;padding:16px}
+        .settings-button{top:12px;right:12px}
+        .app-title{padding-right:44px}
+        .preset-buttons{grid-template-columns:repeat(3,minmax(0,1fr))}
+      }
+</style>
   </head>
   <body>
     <!-- Кнопка настроек -->
-    <div class="settings-button" title="Настройки" tabindex="0">
+    <button class="settings-button" title="Настройки" aria-label="Настройки" aria-expanded="false">
       <i class="fas fa-cog"></i>
-    </div>
+    </button>
 
     <!-- Модальное окно настроек -->
-    <div class="settings-modal" id="settingsModal" role="dialog" aria-labelledby="settingsTitle" aria-modal="true">
+    <div class="settings-modal" id="settingsModal" role="region" aria-labelledby="settingsTitle">
       <h3 class="settings-title" id="settingsTitle">
         <i class="fas fa-sliders-h"></i> Настройки
       </h3>
@@ -981,9 +1000,7 @@
                 <button class="download-btn" id="downloadBtn">
                   <i class="fas fa-download"></i> Скачать
                 </button>
-                <button class="share-btn" id="shareBtn">
-                  <i class="fas fa-share"></i> Поделиться
-                </button>
+
               </div>
             </div>
           </div>
@@ -1462,7 +1479,7 @@
           ctx.fillStyle = 'white';
           ctx.font = '24px Arial';
           ctx.textAlign = 'center';
-          ctx.fillText('Демо изображение', width / 2, height / 2 - 20);
+          ctx.fillText(document.documentElement.lang === 'en' ? 'Demo image' : 'Демо изображение', width / 2, height / 2 - 20);
           ctx.fillText('Janus', width / 2, height / 2 + 20);
 
           const dataURL = canvas.toDataURL();
@@ -1475,6 +1492,7 @@
           this.resultImage.src = imageUrl;
           this.resultImage.style.display = 'block';
           this.downloadBtn.style.display = 'block';
+          if (innerWidth <= 768) this.resultImage.scrollIntoView({block:'center'});
         }
 
         hideResult() {
@@ -1601,13 +1619,14 @@
         
         // Клик по кнопке настроек
         settingsButton.addEventListener('click', () => {
-          settingsModal.classList.toggle('show');
+          settingsButton.setAttribute('aria-expanded',settingsModal.classList.toggle('show'));
         });
         
         // Закрытие модала по клику на фон
         settingsModal.addEventListener('click', (e) => {
           if (e.target === settingsModal) {
             settingsModal.classList.remove('show');
+            settingsButton.setAttribute('aria-expanded','false');
           }
         });
         
@@ -1621,6 +1640,7 @@
         document.addEventListener('keydown', (e) => {
           if (e.key === 'Escape' && settingsModal.classList.contains('show')) {
             settingsModal.classList.remove('show');
+            settingsButton.setAttribute('aria-expanded','false');
           }
         });
         
@@ -1629,10 +1649,7 @@
         // Делаем доступным в глобальной области для тестирования
         window.webSDPlayground = playground;
 
-        // Изначально сворачиваем требования
-        setTimeout(() => {
-          toggleRequirements();
-        }, 100);
+
 
         // Добавляем команду для тестирования в консоль
         console.log(
@@ -1676,7 +1693,104 @@
   if (document.referrer.split('?')[0] === back.href) back.href = document.referrer;
   const theme = document.querySelector('#themeSwitch');
   let dark = matchMedia('(prefers-color-scheme: dark)').matches, en = false;
-  /** @function draw @description Обновляет меню и доступные настройки приложения. @returns {void} */
+  /* Перевод интерфейса. Данные пользователя, код и ответы модели не изменяются. */
+  const translations = new Map([["Остановить", "Stop"],
+    ["Настройки", "Settings"],
+    ["Закрыть", "Close"],
+    ["Тёмная тема", "Dark theme"],
+    ["и", "and"],
+    ["История", "History"],
+    ["Темная тема", "Dark mode"],
+    ["Качество", "Quality"],
+    ["До", "Until"],
+    ["10 мин", "10 min"],
+    ["Выбор модели", "Select model"],
+    ["Рекомендуется", "Recommended"],
+    ["Быстрая", "Fast"],
+    ["Демо-режим", "Demo mode"],
+    ["Демонстрационный режим без загрузки модели. Показывает примеры интерфейса.", "Interface preview without a model download."],
+    ["Без загрузки", "No download"],
+    ["Без задержки", "Instant"],
+    ["Тестирование UI", "UI preview"],
+    ["Системные требования", "System requirements"],
+    ["Janus · изображения", "Janus · Images"],
+    ["Генерация изображений в браузере", "Generate images in the browser"],
+    ["Проверка совместимости WebGPU...", "Checking WebGPU support…"],
+    ["Загрузка модели ИИ", "Loading model"],
+    ["Подготовка к загрузке...", "Preparing download…"],
+    ["Инициализация системы", "Initialising"],
+    ["Модель", "Model"],
+    ["Janus-1.3B (WASM - Рекомендуется) - ~2.1 ГБ", "Janus-1.3B (WASM) · ~2.1 GB"],
+    ["Janus-1.3B (WebGPU - Экспериментальная) - ~2.1 ГБ", "Janus-1.3B (WebGPU, experimental) · ~2.1 GB"],
+    ["Демо-режим (без загрузки)", "Demo (no download)"],
+    ["WASM версия рекомендуется для лучшей совместимости.", "WASM offers wider compatibility."],
+    ["Информация о модели", "Model details"],
+    ["Выберите модель для отображения информации", "Choose a model for details"],
+    ["Быстрые пресеты", "Presets"],
+    ["Обои", "Wallpaper"],
+    ["Аватар", "Avatar"],
+    ["Мем", "Meme"],
+    ["Описание изображения:", "Image description:"],
+    ["Опишите, что вы хотите создать...", "Describe your image…"],
+    ["Негативный prompt:", "Negative prompt:"],
+    ["Что не должно быть на изображении...", "What to avoid…"],
+    ["Количество шагов:", "Steps:"],
+    ["Размер изображения:", "Image size:"],
+    ["Генерация изображения...", "Generating image…"],
+    ["Сгенерировать изображение", "Generate image"],
+    ["Для расчёта на CPU нужен WebAssembly. Режим WebGPU доступен на совместимых устройствах.", "CPU mode requires WebAssembly. WebGPU is available on compatible devices."],
+    ["Модели требуется несколько гигабайт свободной памяти.", "Allow several gigabytes of free memory."],
+    ["Стабильное интернет-соединение для загрузки модели (~2.1 ГБ)", "A stable connection for the initial download (~2.1 GB)."],
+    ["На CPU генерация может занять больше 10 минут.", "CPU generation can take longer than 10 minutes."],
+    ["Результат генерации", "Result"],
+    ["Здесь появится сгенерированное изображение", "Your image will appear here"],
+    ["Настройте параметры слева и нажмите \"Сгенерировать\"", "Choose settings and press Generate image."],
+    ["Скачать", "Download"],
+    ["Поделиться", "Share"],
+    ["Ошибка", "Error"],
+    ["Ошибка загрузки", "Load error"],
+    ["Размер", "Size"],
+    ["Скорость", "Speed"],
+    ["Средняя", "Medium"],
+    ["Высокое", "High"],
+    ["Демо", "Demo"],
+    ["Универсальная модель для генерации изображений. Работает на WASM для лучшей совместимости.", "Image generation using WebAssembly for broad compatibility."],
+    ["GPU-ускоренная версия для современных браузеров с поддержкой WebGPU.", "GPU acceleration in browsers with WebGPU support."],
+    ["~2.1 ГБ", "~2.1 GB"],
+    ["от 4 ГБ RAM", "4 GB RAM or more"],
+    ["Режим CPU. WebGPU недоступен.", "CPU mode. WebGPU unavailable."],
+    ["Доступны CPU и WebGPU.", "CPU and WebGPU available."],
+    ["Демо: пример оформления без запуска модели.", "Demo preview without inference."],
+    ["Генерация остановлена.", "Generation stopped."],
+    ["Подготовка модели…", "Preparing model…"],
+    ["Генерация изображения. На CPU может занять несколько минут.", "Generating image. CPU inference can take several minutes."],
+    ["Генерация...", "Generating…"]]);
+  const reverse = new Map([...translations].map(([a,b]) => [b,a]));
+  const ignore = 'script,style,pre,code,.msg.user,.msg.assistant,.message-content,.tool-card,#fileList,#transcriptionHistory,#benchResults,.apod-explanation,.apod-title';
+  /** @function localize @description Переводит подписи и атрибуты элементов интерфейса. @param {Node} node Узел. @returns {void} */
+  function localize(node) {
+    if (!node.isConnected) return;
+    const dict = en ? translations : reverse;
+    const translate = value => dict.get(value.trim().replace(/\s+/g,' '));
+    if (node.nodeType === 3) {
+      if (node.parentElement?.closest(ignore)) return;
+      const value = translate(node.data);
+      if (value && node.data.trim() !== value) node.data = node.data.replace(node.data.trim(), () => value);
+    } else if (node.nodeType === 1 && !node.matches(ignore)) {
+      for (const key of ['title','aria-label','placeholder','data-hint','alt']) {
+        const value = node.getAttribute(key);
+        const next = value && translate(value);
+        if (next && next !== value) node.setAttribute(key,next);
+      }
+      if (node.tagName !== "TEXTAREA") for (const child of node.childNodes) localize(child);
+    }
+  }
+  const labels = new MutationObserver(records => {
+    for (const record of records) {
+      for (const node of record.addedNodes) localize(node);
+    }
+  });
+  labels.observe(document.body,{subtree:true,childList:true});
   function draw() {
     host.toggleAttribute('data-dark',dark);
     open.ariaLabel = links.hidden ? (en ? 'AI Pages menu' : 'Меню AI Pages') : (en ? 'Close menu' : 'Закрыть меню');
@@ -1692,13 +1806,19 @@
       else url.searchParams.delete('lang');
       link.href = url.href;
     }
-    host.lang = en ? 'en' : 'ru';
+    host.lang = document.documentElement.lang = en ? 'en' : 'ru';
+    localize(document.documentElement);
+    for (const anchor of document.querySelectorAll('a[href^="index.html"]')) {
+      const url = new URL(anchor.href);
+      url.searchParams.set('lang',document.documentElement.lang);
+      anchor.href = url.href;
+    }
     back.textContent = en ? 'Experiments' : 'Эксперименты';
     home.textContent = en ? 'Selected work' : 'Избранное';
     source.textContent = en ? 'Source ↗' : 'Исходник ↗';
     mode.textContent = (dark ? '◑ ' : '◐ ') + (en ? 'Dark theme' : 'Тёмная тема') + (dark ? ' ✓' : '');
     mode.setAttribute('aria-pressed',dark);
-    locale.textContent = en ? 'Меню на русском' : 'Menu in English';
+    locale.textContent = en ? 'Русский' : 'English';
     if (theme && (theme.checked)!==dark) theme.click();
   }
   /** @function save @description Запоминает явный выбор. @param {string} key Настройка. @returns {void} */

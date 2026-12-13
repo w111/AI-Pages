@@ -7,8 +7,8 @@ test('Группы экспериментов и архив восстанавл
   ).toHaveCount(0);
   const rows = page.locator('#results li:visible');
   for (const [stage, size] of [
-    ['lab', 8],
-    ['demo', 32],
+    ['lab', 1],
+    ['demo', 28],
     ['archive', 4],
   ]) {
     await page.locator('#scope').selectOption(stage);

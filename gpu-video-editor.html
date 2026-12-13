@@ -28,7 +28,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GPU Video Editor - Real-time видеоэффекты в браузере</title>
+  <title>Canvas Effects Lab - Real-time видеоэффекты в браузере</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
     :root {
@@ -602,13 +602,27 @@
       pointer-events: none;
     }
   @media(max-width:580px){.header-actions{flex-wrap:wrap;max-width:100%;gap:5px}.header{height:auto;flex-wrap:wrap}.effect-btn{white-space:normal}}
+  .main-container > * {min-width:0;min-height:0}
+    #maskCanvas {max-width:100%;max-height:100%;inset:0;margin:auto;object-fit:contain}
+    @media(max-width:1200px){
+      .main-container{grid-template-columns:1fr 1fr;height:auto}
+      .canvas-area{grid-column:1/-1;grid-row:1;height:min(62vh,620px)}
+      .properties-panel,.effects-panel{display:block;overflow:visible}
+    }
+    @media(max-width:768px){
+      .main-container{display:flex;flex-direction:column}
+      .canvas-area{order:-1;height:clamp(320px,58vh,480px)}
+      .timeline{flex-wrap:wrap;gap:8px;padding:10px}
+      .timeline-track{order:3;flex-basis:100%}
+      .properties-panel,.effects-panel{padding:16px}
+    }
 </style>
 </head>
 <body>
   <!-- Loading Overlay -->
   <div id="loadingOverlay" class="loading-overlay">
     <div class="loading-spinner"></div>
-    <div class="loading-text">Инициализация WebGPU...</div>
+    <div class="loading-text">Подготовка редактора…</div>
   </div>
 
   <!-- Notification -->
@@ -621,14 +635,14 @@
   <header class="header">
     <div class="logo">
       <i class="fas fa-film"></i>
-      <span>GPU Video Editor</span>
+      <span>Canvas Effects Lab</span>
     </div>
     <div class="header-actions">
       <div id="gpuBadge" class="gpu-badge inactive">
         <i class="fas fa-microchip"></i>
-        <span id="gpuStatus">Проверка GPU...</span>
+        <span id="gpuStatus">Canvas 2D</span>
       </div>
-      <button class="effect-btn" onclick="loadDemoVideo()" style="width: auto;">
+      <button class="effect-btn" id="demoClip" onclick="loadDemoVideo()" style="width: auto;">
         <i class="fas fa-play-circle"></i> Демо-видео
       </button>
     </div>
@@ -823,8 +837,11 @@
           <input type="range" id="qualitySlider" min="10" max="100" value="80">
         </div>
 
+        <label style="display:block;margin:14px 0">Оригинал слева
+          <input type="range" id="compare" min="0" max="100" value="0" style="width:100%">
+        </label>
         <button class="export-btn" id="exportBtn" disabled>
-          <i class="fas fa-file-video"></i> Экспорт видео
+          <i class="fas fa-file-video"></i> Экспорт без звука
         </button>
 
         <div class="export-progress" id="exportProgress">
@@ -839,7 +856,7 @@
 
   <script>
     /**
-     * GPU Video Editor
+     * Canvas Effects Lab
      * Real-time видеоэффекты с использованием WebGPU
      */
 
@@ -890,38 +907,10 @@
     let brushSize = 20;
     let lastMaskPos = null;
 
-    /**
-     * Инициализация WebGPU
-     */
-    async function initWebGPU() {
-      try {
-        if (!navigator.gpu) {
-          throw new Error("WebGPU не поддерживается в этом браузере");
-        }
-
-        const adapter = await navigator.gpu.requestAdapter();
-        if (!adapter) {
-          throw new Error("Не удалось получить GPU адаптер");
-        }
-
-        device = await adapter.requestDevice();
-
-        // Проверяем поддержку
-        isWebGPUAvailable = true;
-        document.getElementById("gpuBadge").classList.remove("inactive");
-        document.getElementById("gpuBadge").classList.add("active");
-        document.getElementById("gpuStatus").textContent = "WebGPU активен";
-
-        showNotification("WebGPU инициализирован успешно", "success");
-
-      } catch (error) {
-        console.warn("WebGPU недоступен, используем Canvas 2D:", error);
-        document.getElementById("gpuStatus").textContent = "Canvas 2D (fallback)";
-        showNotification("WebGPU недоступен, используется Canvas 2D", "error");
-      }
-
-      loadingOverlay.classList.add("hidden");
-    }
+    let recording = false;
+    const compare = document.getElementById("compare");
+    const canRecord = !!(window.MediaRecorder && videoCanvas.captureStream);
+    const demo = document.getElementById("demoClip");
 
     /**
      * Показать уведомление
@@ -942,6 +931,9 @@
      * Загрузка видео
      */
     function loadVideo(file) {
+      if (recording) return;
+      if (isPlaying) togglePlay();
+      if (sourceVideo.src.startsWith("blob:")) URL.revokeObjectURL(sourceVideo.src);
       const url = URL.createObjectURL(file);
       sourceVideo.src = url;
 
@@ -955,7 +947,7 @@
         maskData = new Uint8Array(sourceVideo.videoWidth * sourceVideo.videoHeight);
 
         dropZone.classList.add("hidden");
-        document.getElementById("exportBtn").disabled = false;
+        document.getElementById("exportBtn").disabled = !canRecord;
 
         // Отображаем первый кадр
         sourceVideo.currentTime = 0;
@@ -963,7 +955,11 @@
         showNotification("Видео загружено: " + file.name, "success");
       };
 
+      sourceVideo.onloadeddata = () => { if (!isPlaying) renderFrame(); };
+      sourceVideo.onseeked = updateTimeline;
+      sourceVideo.ondurationchange = updateTotalTime;
       sourceVideo.ontimeupdate = updateTimeline;
+      sourceVideo.onerror = () => showNotification("Не удалось открыть видео", "error");
 
       sourceVideo.onended = () => {
         isPlaying = false;
@@ -981,49 +977,18 @@
       demoCanvas.height = 360;
       const demoCtx = demoCanvas.getContext("2d");
 
-      const frames = [];
-      const totalFrames = 150; // 5 секунд при 30fps
-
-      for (let i = 0; i < totalFrames; i++) {
-        const hue = (i * 2) % 360;
-        const gradient = demoCtx.createLinearGradient(0, 0, demoCanvas.width, demoCanvas.height);
-        gradient.addColorStop(0, `hsl(${hue}, 70%, 50%)`);
-        gradient.addColorStop(0.5, `hsl(${(hue + 60) % 360}, 70%, 50%)`);
-        gradient.addColorStop(1, `hsl(${(hue + 120) % 360}, 70%, 50%)`);
-
-        demoCtx.fillStyle = gradient;
-        demoCtx.fillRect(0, 0, demoCanvas.width, demoCanvas.height);
-
-        // Добавляем движущиеся круги
-        for (let j = 0; j < 5; j++) {
-          const x = (Math.sin(i * 0.05 + j) * 0.3 + 0.5) * demoCanvas.width;
-          const y = (Math.cos(i * 0.03 + j * 2) * 0.3 + 0.5) * demoCanvas.height;
-          const radius = 30 + Math.sin(i * 0.1 + j) * 20;
-
-          demoCtx.beginPath();
-          demoCtx.arc(x, y, radius, 0, Math.PI * 2);
-          demoCtx.fillStyle = `hsla(${(hue + j * 72) % 360}, 80%, 60%, 0.7)`;
-          demoCtx.fill();
-        }
-
-        // Текст
-        demoCtx.fillStyle = "white";
-        demoCtx.font = "bold 24px Arial";
-        demoCtx.textAlign = "center";
-        demoCtx.fillText("GPU Video Editor Demo", demoCanvas.width / 2, 50);
-        demoCtx.font = "16px Arial";
-        demoCtx.fillText(`Кадр: ${i + 1}/${totalFrames}`, demoCanvas.width / 2, demoCanvas.height - 30);
-      }
-
-      // Создаем видео из canvas используя MediaRecorder
+      demo.disabled = true;
+      const totalFrames = 150;
+      const started = performance.now();
       const stream = demoCanvas.captureStream(30);
-      const recorder = new MediaRecorder(stream, { mimeType: "video/webm" });
+      const recorder = new MediaRecorder(stream);
       const chunks = [];
 
       recorder.ondataavailable = (e) => chunks.push(e.data);
       recorder.onstop = () => {
-        const blob = new Blob(chunks, { type: "video/webm" });
-        const file = new File([blob], "demo.webm", { type: "video/webm" });
+        stream.getTracks().forEach(track => track.stop());
+        demo.disabled = false;
+        const file = new File(chunks, "demo", {type:recorder.mimeType});
         loadVideo(file);
       };
 
@@ -1059,11 +1024,11 @@
         demoCtx.fillStyle = "white";
         demoCtx.font = "bold 24px Arial";
         demoCtx.textAlign = "center";
-        demoCtx.fillText("GPU Video Editor Demo", demoCanvas.width / 2, 50);
+        demoCtx.fillText("Canvas Effects Lab Demo", demoCanvas.width / 2, 50);
         demoCtx.font = "16px Arial";
         demoCtx.fillText(`Кадр: ${frameIndex + 1}/${totalFrames}`, demoCanvas.width / 2, demoCanvas.height - 30);
 
-        frameIndex++;
+        frameIndex = Math.floor((performance.now() - started) * 0.03);
         requestAnimationFrame(renderDemoFrame);
       }
 
@@ -1177,6 +1142,13 @@
 
       // Применяем маску для локальных эффектов
       applyMaskEffects();
+      const width = Math.round(videoCanvas.width * compare.value / 100);
+      if (!recording && width > 0) {
+        const height = videoCanvas.height;
+        ctx2d.drawImage(sourceVideo, 0,0,width,height, 0,0,width,height);
+        ctx2d.fillStyle = "#fff";
+        ctx2d.fillRect(width,0,2,height);
+      }
     }
 
     /**
@@ -1265,7 +1237,7 @@
      * Воспроизведение/пауза
      */
     function togglePlay() {
-      if (sourceVideo.readyState < 2) return;
+      if (recording || sourceVideo.readyState < 2) return;
 
       if (isPlaying) {
         sourceVideo.pause();
@@ -1303,6 +1275,7 @@
     }
 
     function formatTime(seconds) {
+      if (!Number.isFinite(seconds)) return "–:––";
       const mins = Math.floor(seconds / 60);
       const secs = Math.floor(seconds % 60);
       return `${mins}:${secs.toString().padStart(2, "0")}`;
@@ -1416,86 +1389,73 @@
     }
 
     /**
-     * Экспорт видео
+     * Экспорт без звука
      */
     async function exportVideo() {
-      if (!sourceVideo.duration) return;
-
-      const exportBtn = document.getElementById("exportBtn");
-      const exportProgress = document.getElementById("exportProgress");
-      const exportProgressFill = document.getElementById("exportProgressFill");
-      const exportProgressText = document.getElementById("exportProgressText");
-
-      exportBtn.disabled = true;
-      exportProgress.classList.add("active");
-
-      const quality = parseInt(document.getElementById("qualitySlider").value) / 100;
-      const fps = 30;
-      const duration = sourceVideo.duration;
-      const totalFrames = Math.floor(duration * fps);
-
-      // Создаем MediaRecorder
-      const stream = videoCanvas.captureStream(fps);
-      const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
-        ? "video/webm;codecs=vp9"
-        : "video/webm";
-
-      const recorder = new MediaRecorder(stream, {
-        mimeType: mimeType,
-        videoBitsPerSecond: quality * 8000000
-      });
-
-      const chunks = [];
-      recorder.ondataavailable = (e) => chunks.push(e.data);
-
-      recorder.onstop = () => {
-        const blob = new Blob(chunks, { type: "video/webm" });
-        const url = URL.createObjectURL(blob);
-
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "edited_video.webm";
-        a.click();
-
-        URL.revokeObjectURL(url);
-
-        exportBtn.disabled = false;
-        exportProgress.classList.remove("active");
-        showNotification("Видео успешно экспортировано!", "success");
-      };
-
-      recorder.start();
-
-      // Рендерим каждый кадр
-      sourceVideo.currentTime = 0;
-      let currentFrame = 0;
-
-      async function processFrame() {
-        if (currentFrame >= totalFrames) {
-          recorder.stop();
-          return;
-        }
-
-        sourceVideo.currentTime = currentFrame / fps;
-
-        await new Promise(resolve => {
-          sourceVideo.onseeked = resolve;
+      if (recording || sourceVideo.readyState < 2 || !canRecord) return;
+      if (isPlaying) togglePlay();
+      const progress = document.getElementById("exportProgress");
+      const previous = sourceVideo.currentTime;
+      const fields = [...document.querySelectorAll(".main-container button, .main-container input, #demoClip")].filter(el => !el.disabled);
+      let stream, recorder, frame;
+      const events = new AbortController();
+      const once = {once:true,signal:events.signal};
+      recording = true;
+      fields.forEach(el => el.disabled = true);
+      progress.classList.add("active");
+      try {
+        sourceVideo.currentTime = 0;
+        if (sourceVideo.seeking) await new Promise((resolve,reject) => {
+          sourceVideo.addEventListener("seeked", resolve, once);
+          sourceVideo.addEventListener("error", reject, once);
         });
-
-        renderFrame();
-
-        const progress = (currentFrame / totalFrames) * 100;
-        exportProgressFill.style.width = progress + "%";
-        exportProgressText.textContent = `Экспорт: ${Math.round(progress)}%`;
-
-        currentFrame++;
-
-        // Даем браузеру передохнуть
-        await new Promise(resolve => setTimeout(resolve, 10));
-        processFrame();
+        stream = videoCanvas.captureStream(30);
+        recorder = new MediaRecorder(stream, {videoBitsPerSecond: +document.getElementById("qualitySlider").value * 80000});
+        const chunks = [];
+        recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+        /** Отрисовка синхронно с воспроизведением, без ускорения ролика. */
+        function paint() {
+          applyEffectsCanvas2D();
+          const percent = Math.round(100 * sourceVideo.currentTime / sourceVideo.duration) || 0;
+          document.getElementById("exportProgressFill").style.width = percent + "%";
+          document.getElementById("exportProgressText").textContent = formatTime(sourceVideo.currentTime);
+          if (!sourceVideo.ended) frame = requestAnimationFrame(paint);
+        }
+        await new Promise((resolve,reject) => {
+          // В фоне браузер приостанавливает отрисовку Canvas.
+          if (document.hidden) return reject(new DOMException("Hidden", "AbortError"));
+          document.addEventListener("visibilitychange", () => {
+            if (document.hidden) reject(new DOMException("Hidden", "AbortError"));
+          }, {signal:events.signal});
+          recorder.onerror = reject;
+          recorder.onstop = resolve;
+          sourceVideo.addEventListener("ended", () => {
+            if (recorder.state === "recording") recorder.stop();
+          }, once);
+          sourceVideo.addEventListener("error", reject, once);
+          recorder.start();
+          paint();
+          sourceVideo.play().catch(reject);
+        });
+        if (!chunks.length) throw Error();
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob(chunks,{type:recorder.mimeType}));
+        link.download = recorder.mimeType.includes("mp4") ? "edited.mp4" : "edited.webm";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+      } catch (error) {
+        showNotification(error?.name === "AbortError" ? "Запись прервана. Оставьте вкладку открытой." : "Ошибка записи видео", "error");
+      } finally {
+        events.abort();
+        cancelAnimationFrame(frame);
+        if (recorder?.state === "recording") recorder.stop();
+        stream?.getTracks().forEach(track => track.stop());
+        sourceVideo.pause();
+        sourceVideo.currentTime = previous;
+        recording = false;
+        fields.forEach(el => el.disabled = false);
+        progress.classList.remove("active");
       }
-
-      processFrame();
     }
 
     /**
@@ -1570,7 +1530,8 @@
 
       // Таймлайн
       document.getElementById("timelineTrack").addEventListener("click", (e) => {
-        const rect = e.target.getBoundingClientRect();
+        if (recording) return;
+        const rect = e.currentTarget.getBoundingClientRect();
         const percent = (e.clientX - rect.left) / rect.width;
         sourceVideo.currentTime = percent * sourceVideo.duration;
       });
@@ -1667,6 +1628,7 @@
 
       // Горячие клавиши
       document.addEventListener("keydown", (e) => {
+        if (recording || e.target.matches("button,input,select")) return;
         if (e.code === "Space") {
           e.preventDefault();
           togglePlay();
@@ -1682,7 +1644,10 @@
      * Инициализация приложения
      */
     async function init() {
-      await initWebGPU();
+      loadingOverlay.classList.add("hidden");
+      demo.disabled = !canRecord;
+      if (!canRecord) document.getElementById("gpuStatus").textContent = "Запись недоступна";
+      compare.oninput = () => { if (!isPlaying) renderFrame(); };
       setupEventListeners();
       setupMaskTools();
     }
@@ -1724,7 +1689,87 @@
   const links = panel.querySelector('div');
   if (document.referrer.split('?')[0] === back.href) back.href = document.referrer;
   let dark = matchMedia('(prefers-color-scheme: dark)').matches, en = false;
-  /** @function draw @description Обновляет меню и доступные настройки приложения. @returns {void} */
+  /* Перевод интерфейса. Данные пользователя, код и ответы модели не изменяются. */
+  const translations = new Map([["Запись прервана. Оставьте вкладку открытой.","Recording cancelled. Keep this tab visible."],["Настройки", "Settings"],
+    ["Закрыть", "Close"],
+    ["и", "and"],
+    ["Canvas Effects Lab - Real-time видеоэффекты в браузере", "Canvas Effects Lab · Video effects"],
+    ["Подготовка редактора…", "Preparing editor…"],
+    ["Сообщение", "Message"],
+    ["Демо-видео", "Demo video"],
+    ["Эффекты", "Effects"],
+    ["Размытие", "Blur"],
+    ["Интенсивность", "Intensity"],
+    ["Пикселизация (Цензура)", "Pixelation"],
+    ["Размер блока", "Block size"],
+    ["Цветокоррекция", "Colour correction"],
+    ["Яркость", "Brightness"],
+    ["Контраст", "Contrast"],
+    ["Насыщенность", "Saturation"],
+    ["Виньетка", "Vignette"],
+    ["Замена фона (Chroma Key)", "Chroma key"],
+    ["Включить", "Enable"],
+    ["Цвет ключа:", "Key colour:"],
+    ["Допуск", "Tolerance"],
+    ["Новый фон:", "New background:"],
+    ["Сбросить все эффекты", "Reset effects"],
+    ["Загрузите видео", "Open video"],
+    ["Перетащите файл или нажмите для выбора", "Drop a file or click to browse"],
+    ["Предыдущий кадр", "Previous frame"],
+    ["Воспроизведение", "Play"],
+    ["Следующий кадр", "Next frame"],
+    ["Области цензуры", "Local masks"],
+    ["Выделите области на видео для применения локальных эффектов (размытие/пикселизация).", "Mark areas to apply effects locally."],
+    ["Прямоугольник", "Rectangle"],
+    ["Кисть", "Brush"],
+    ["Ластик", "Eraser"],
+    ["Очистить", "Clear"],
+    ["Размер кисти", "Brush size"],
+    ["Эффект для области:", "Mask effect:"],
+    ["Пикселизация", "Pixelate"],
+    ["Экспорт", "Export"],
+    ["Качество", "Quality"],
+    ["Оригинал слева", "Original on left"],
+    ["Экспорт без звука", "Export silent video"],
+    ["Экспорт: 0%", "Export 0%"],
+    ["Все", "All"],
+    ["До", "Until"],
+    ["Видео", "Video"],
+    ["Инструменты", "Tools"],
+    ["Сбросить", "Reset"],
+    ["Ошибка", "Error"],
+    ["Генерация демо-видео...", "Preparing demo clip…"],
+    ["Выключить", "Disable"],
+    ["Ошибка записи видео", "Video recording failed"],
+    ["Не удалось открыть видео", "Cannot open video"],
+    ["Размер", "Size"],
+    ["Демо", "Demo"]]);
+  const reverse = new Map([...translations].map(([a,b]) => [b,a]));
+  const ignore = 'script,style,pre,code,.msg.user,.msg.assistant,.message-content,.tool-card,#fileList,#transcriptionHistory,#benchResults,.apod-explanation,.apod-title';
+  /** @function localize @description Переводит подписи и атрибуты элементов интерфейса. @param {Node} node Узел. @returns {void} */
+  function localize(node) {
+    if (!node.isConnected) return;
+    const dict = en ? translations : reverse;
+    const translate = value => dict.get(value.trim().replace(/\s+/g,' '));
+    if (node.nodeType === 3) {
+      if (node.parentElement?.closest(ignore)) return;
+      const value = translate(node.data);
+      if (value && node.data.trim() !== value) node.data = node.data.replace(node.data.trim(), () => value);
+    } else if (node.nodeType === 1 && !node.matches(ignore)) {
+      for (const key of ['title','aria-label','placeholder','data-hint','alt']) {
+        const value = node.getAttribute(key);
+        const next = value && translate(value);
+        if (next && next !== value) node.setAttribute(key,next);
+      }
+      if (node.tagName !== "TEXTAREA") for (const child of node.childNodes) localize(child);
+    }
+  }
+  const labels = new MutationObserver(records => {
+    for (const record of records) {
+      for (const node of record.addedNodes) localize(node);
+    }
+  });
+  labels.observe(document.body,{subtree:true,childList:true});
   function draw() {
     host.toggleAttribute('data-dark',dark);
     open.ariaLabel = links.hidden ? (en ? 'AI Pages menu' : 'Меню AI Pages') : (en ? 'Close menu' : 'Закрыть меню');
@@ -1740,13 +1785,19 @@
       else url.searchParams.delete('lang');
       link.href = url.href;
     }
-    host.lang = en ? 'en' : 'ru';
+    host.lang = document.documentElement.lang = en ? 'en' : 'ru';
+    localize(document.documentElement);
+    for (const anchor of document.querySelectorAll('a[href^="index.html"]')) {
+      const url = new URL(anchor.href);
+      url.searchParams.set('lang',document.documentElement.lang);
+      anchor.href = url.href;
+    }
     back.textContent = en ? 'Experiments' : 'Эксперименты';
     home.textContent = en ? 'Selected work' : 'Избранное';
     source.textContent = en ? 'Source ↗' : 'Исходник ↗';
     mode.textContent = (dark ? '◑ ' : '◐ ') + (en ? 'Dark menu' : 'Тёмное меню') + (dark ? ' ✓' : '');
     mode.setAttribute('aria-pressed',dark);
-    locale.textContent = en ? 'Меню на русском' : 'Menu in English';
+    locale.textContent = en ? 'Русский' : 'English';
 
   }
   /** @function save @description Запоминает явный выбор. @param {string} key Настройка. @returns {void} */

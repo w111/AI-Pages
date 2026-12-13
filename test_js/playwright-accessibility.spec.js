@@ -39,7 +39,7 @@ test('Заголовки и основной landmark описывают неп�
   await page.goto('/index.html');
   await expect(page.locator('h1')).toHaveAccessibleName('Мастерская веб-проектов');
   await expect(page.locator('main')).toHaveCount(1);
-  await expect(page.locator('article h2')).toHaveCount(9);
+  await expect(page.locator('article h2')).toHaveCount(20);
   await expect(page.getByRole('img')).toHaveAccessibleName(/Reader/);
 });
 

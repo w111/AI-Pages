@@ -2,7 +2,7 @@
 <!--
 ====================================================================================
                         TECHNICAL SPECIFICATION (TS)
-                        Winamp-Style MP3 Visualizer
+                        MP3 Visualizer
 ====================================================================================
 
 PROJECT OVERVIEW:
@@ -64,7 +64,7 @@ LAST UPDATED: 2025
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Winamp-Style MP3 Visualizer</title>
+    <title>MP3 Visualizer</title>
     <!-- Updated Three.js version and additional libraries -->
     <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
     <style>
@@ -98,6 +98,7 @@ LAST UPDATED: 2025
         font-size: 18px;
       }
 
+      #shaderMode{padding:9px;background:#18242b;color:white;border:1px solid #879399;border-radius:6px}
       .controls {
         display: flex;
         margin-bottom: 3px;
@@ -543,11 +544,32 @@ LAST UPDATED: 2025
           font-size: 8px;
         }
       }
-    </style>
+
+      body {background:#0f161c;color:#e6eef2;font:15px/1.45 system-ui,sans-serif}
+      .container {width:min(100%,1240px);height:auto;box-sizing:border-box;padding:clamp(12px,2vw,28px)}
+      h1 {font-size:clamp(22px,3vw,34px);text-align:left;letter-spacing:-.04em;margin:0 0 18px;color:inherit;text-shadow:none}
+      .controls{align-items:center;gap:12px;margin-bottom:18px}
+      button,#streamUrl,#shaderMode,#audioFileInput {background:#17252e;color:#ebf4fa;border:1px solid #546876;min-height:42px;padding:8px 12px;border-radius:6px;font:inherit;max-width:100%;box-sizing:border-box;margin:0}
+      #startVisualization {background:#86e2c8;color:#132b28;border-color:transparent;font-weight:600}
+      button:disabled{opacity:.5;cursor:default}
+      .stream-info,.stream-info a,.stream-info a:visited{color:#adbecb}
+      input{accent-color:#86e2c8}
+      .visualizer-container{gap:12px;grid-template-areas:'jazzviz main' 'spectrum oscilloscope';min-height:510px}
+      .visualizer,.visualizer:hover,.visualizer.fullscreen,button:hover {box-shadow:none;border-color:#334854}
+      .visualizer{background:#081015;border-radius:8px}
+      .visualizer-label{background:#18252e;color:#d9e9f2;font-size:13px;padding:6px 12px}
+      @media(max-width:768px){
+        .controls{display:grid;grid-template-columns:1fr 1fr}
+        .controls>:not(button){grid-column:1/-1}
+        .controls>label{display:flex;justify-content:space-between;align-items:center}
+        .source-inputs{min-width:0}
+        .visualizer-container{grid-template-areas:'jazzviz' 'main' 'spectrum' 'oscilloscope';grid-template-rows:repeat(4,260px)}
+      }
+</style>
   </head>
   <body>
     <div class="container">
-      <h1>Winamp-Style MP3 Visualizer</h1>
+      <h1>MP3 Visualizer</h1>
       <div class="controls">
         <div class="source-selector">
           <label>
@@ -580,7 +602,11 @@ LAST UPDATED: 2025
             <input type="file" id="audioFileInput" accept="audio/mp3" />
           </div>
         </div>
-        <button id="startVisualization">Start Visualization</button>
+        <button id="startVisualization">Play</button>
+        <button id="stopMusic" disabled>Stop</button>
+        <label>Visual
+          <select id="shaderMode"><option value="0">Ribbons</option><option value="1">Orbit</option><option value="2">Contours</option></select>
+        </label>
       </div>
 
       <div class="visualizer-container">
@@ -798,17 +824,30 @@ LAST UPDATED: 2025
         }
       });
 
+      /** Освобождает предыдущий источник, включая сетевой поток. */
+      function stopMusic() {
+        const player = audioSource?.mediaElement;
+        if (player) {
+          player.onerror = null;
+          player.pause();
+          player.removeAttribute("src");
+          player.load();
+        } else audioSource?.stop();
+        audioSource?.disconnect();
+        audioSource = null;
+        document.getElementById("stopMusic").disabled = true;
+      }
+      document.getElementById("stopMusic").onclick = stopMusic;
+      window.addEventListener("pagehide", stopMusic);
       function setupAudioContext() {
-        // Stop any existing audio
-        if (audioSource) {
-          audioSource.disconnect();
-          audioSource = null;
-        }
+        stopMusic();
+        document.getElementById("stopMusic").disabled = false;
 
         // Create or reuse audio context
         if (!globalAudioContext) {
           globalAudioContext = new (window.AudioContext || window.webkitAudioContext)();
         }
+        globalAudioContext.resume();
 
         // Create or reuse analyzer
         if (!globalAnalyser) {
@@ -3501,9 +3540,50 @@ LAST UPDATED: 2025
         });
 
         // Animation loop
+        // Полноэкранный шейдер использует три независимых полосы спектра.
+        const mode = document.getElementById("shaderMode");
+        const surface = new THREE.Scene();
+        const uniforms = {bands:{value:new THREE.Vector3()},phase:{value:0},styleId:{value:1},aspect:{value:1}};
+        const material = new THREE.ShaderMaterial({
+          uniforms,
+          vertexShader: `varying vec2 pos;
+            void main(){pos = position.xy; gl_Position=vec4(position.xy,0.,1.);}`,
+          fragmentShader: `varying vec2 pos;
+            uniform vec3 bands;
+            uniform float phase,styleId,aspect;
+            void main(){
+              vec2 p=pos*vec2(aspect,1.);
+              float a=atan(p.y,p.x);
+              float radius=length(p);
+              float d=styleId<1.5
+                ? radius-.38-.28*bands.x-.07*sin(6.*a+phase)*bands.y
+                : p.y-.26*sin(p.x*4.+phase)*(.2+bands.y)-.18*cos(p.x*7.-phase)*bands.x;
+              float ink=.006/(.006+abs(d));
+              float echo=pow(.5+.5*cos(d*55.-phase*2.),12.)*exp(-abs(d)*6.);
+              vec3 color=mix(vec3(.16,.81,.72),vec3(1.,.57,.23),.5+.5*sin(a+phase*.3));
+              gl_FragColor=vec4(vec3(.025,.05,.08)+color*(ink+echo*(.25+bands.z*3.)),1.);
+            }`
+        });
+        surface.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),material));
         function animateJazz() {
           requestAnimationFrame(animateJazz);
-
+          if (+mode.value) {
+            analyser.getByteFrequencyData(dataArray);
+            const band = (low,high) => {
+              const hz = analyser.context.sampleRate / analyser.fftSize;
+              const start = Math.floor(low/hz);
+              const end = Math.min(dataArray.length,Math.ceil(high/hz));
+              let sum = 0;
+              for (let i=start; i<end; i++) sum += dataArray[i];
+              return sum / Math.max(1,end-start) / 255;
+            };
+            uniforms.bands.value.set(band(30,200),band(200,2000),band(2000,9000));
+            uniforms.phase.value = analyser.context.currentTime;
+            uniforms.styleId.value = +mode.value;
+            uniforms.aspect.value = camera.aspect;
+            renderer.render(surface,camera);
+            return;
+          }
           analyser.getByteFrequencyData(dataArray);
           const time = Date.now() * 0.001;
 
@@ -3601,7 +3681,51 @@ LAST UPDATED: 2025
   const links = panel.querySelector('div');
   if (document.referrer.split('?')[0] === back.href) back.href = document.referrer;
   let dark = matchMedia('(prefers-color-scheme: dark)').matches, en = false;
-  /** @function draw @description Обновляет меню и доступные настройки приложения. @returns {void} */
+  /* Перевод интерфейса. Данные пользователя, код и ответы модели не изменяются. */
+  const translations = new Map([["Сброс", "Reset"],
+    ["Применить", "Apply"],
+    ["Радиопоток", "Internet Stream"],
+    ["Файл MP3", "MP3 File"],
+    ["Адрес потока", "Stream URL"],
+    ["По умолчанию:", "Default:"],
+    ["Слушать", "Play"],
+    ["Остановить", "Stop"],
+    ["Режим", "Visual"],
+    ["Ленты", "Ribbons"],
+    ["Орбита", "Orbit"],
+    ["Контуры", "Contours"],
+    ["Частицы", "Particle Visualizer"],
+    ["Частотные волны", "Jazz Visualizer"],
+    ["Анализатор спектра", "Spectrum Analyzer"],
+    ["Осциллограф", "Oscilloscope"],
+    ["Загрузка потока…", "Loading stream..."],
+    ["Не удалось загрузить поток. Проверьте адрес.", "Failed to load audio stream. Check URL and try again."]]);
+  const reverse = new Map([...translations].map(([a,b]) => [b,a]));
+  const ignore = 'script,style,pre,code,.msg.user,.msg.assistant,.message-content,.tool-card,#fileList,#transcriptionHistory,#benchResults,.apod-explanation,.apod-title';
+  /** @function localize @description Переводит подписи и атрибуты элементов интерфейса. @param {Node} node Узел. @returns {void} */
+  function localize(node) {
+    if (!node.isConnected) return;
+    const dict = en ? translations : reverse;
+    const translate = value => dict.get(value.trim().replace(/\s+/g,' '));
+    if (node.nodeType === 3) {
+      if (node.parentElement?.closest(ignore)) return;
+      const value = translate(node.data);
+      if (value && node.data.trim() !== value) node.data = node.data.replace(node.data.trim(), () => value);
+    } else if (node.nodeType === 1 && !node.matches(ignore)) {
+      for (const key of ['title','aria-label','placeholder','data-hint','alt']) {
+        const value = node.getAttribute(key);
+        const next = value && translate(value);
+        if (next && next !== value) node.setAttribute(key,next);
+      }
+      if (node.tagName !== "TEXTAREA") for (const child of node.childNodes) localize(child);
+    }
+  }
+  const labels = new MutationObserver(records => {
+    for (const record of records) {
+      for (const node of record.addedNodes) localize(node);
+    }
+  });
+  labels.observe(document.body,{subtree:true,childList:true});
   function draw() {
     host.toggleAttribute('data-dark',dark);
     open.ariaLabel = links.hidden ? (en ? 'AI Pages menu' : 'Меню AI Pages') : (en ? 'Close menu' : 'Закрыть меню');
@@ -3617,13 +3741,19 @@ LAST UPDATED: 2025
       else url.searchParams.delete('lang');
       link.href = url.href;
     }
-    host.lang = en ? 'en' : 'ru';
+    host.lang = document.documentElement.lang = en ? 'en' : 'ru';
+    localize(document.documentElement);
+    for (const anchor of document.querySelectorAll('a[href^="index.html"]')) {
+      const url = new URL(anchor.href);
+      url.searchParams.set('lang',document.documentElement.lang);
+      anchor.href = url.href;
+    }
     back.textContent = en ? 'Experiments' : 'Эксперименты';
     home.textContent = en ? 'Selected work' : 'Избранное';
     source.textContent = en ? 'Source ↗' : 'Исходник ↗';
     mode.textContent = (dark ? '◑ ' : '◐ ') + (en ? 'Dark menu' : 'Тёмное меню') + (dark ? ' ✓' : '');
     mode.setAttribute('aria-pressed',dark);
-    locale.textContent = en ? 'Меню на русском' : 'Menu in English';
+    locale.textContent = en ? 'Русский' : 'English';
 
   }
   /** @function save @description Запоминает явный выбор. @param {string} key Настройка. @returns {void} */

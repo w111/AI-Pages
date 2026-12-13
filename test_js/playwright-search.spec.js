@@ -6,12 +6,12 @@ test('Название, технология, категория и сброс',
   const rows = page.locator('li:visible');
   await input.fill('Арканоид');
   await expect(rows).toHaveCount(1);
-  await input.fill('three.JS');
-  await expect(rows).toHaveCount(2);
+  await input.fill('GOQR.me');
+  await expect(rows).toHaveCount(1);
   await page.locator('#category').selectOption('games');
   await expect(page.locator('#noResults')).toBeVisible();
   await page.locator('#reset').click();
-  await expect(rows).toHaveCount(40);
+  await expect(rows).toHaveCount(29);
   await expect(input).toBeFocused();
 });
 

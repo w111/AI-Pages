@@ -68,6 +68,10 @@ test.describe('NASA Explorer без Mars Rover Photos', () => {
       0
     );
     await expect(page.locator('.tabs')).not.toContainText('Марсоход');
+    const apollo = page.locator('[data-topic="Apollo 11"]');
+    await apollo.click();
+    await expect(apollo).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#missionStory')).toContainText('Армстронг');
   });
 });
 
