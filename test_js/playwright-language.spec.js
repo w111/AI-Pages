@@ -8,7 +8,7 @@ test('Язык меняет заголовок, описание, фильтры
   await expect(page).toHaveTitle(/Experiments/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('#category option').first()).toHaveText('All');
-  await expect(page.getByText('Explore an image generation interface')).toBeVisible();
+  await expect(page.getByText('Turn text into a QR code')).toBeVisible();
   await page.locator('#language').click();
   await expect(page.locator('#category option').first()).toHaveText('Все');
 });

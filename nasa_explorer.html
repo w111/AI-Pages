@@ -647,7 +647,14 @@
       .download-btn:hover {
         opacity: 0.9;
       }
-    </style>
+    #missions button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:2px} #missionStory{margin-bottom:16px;line-height:1.5}
+
+      #topic,#mediaType {font:inherit;border:1px solid var(--input-border);background:var(--input-bg);color:inherit;padding:10px;border-radius:6px;max-width:100%}
+      #missions button {font-size:14px;padding:10px 14px}
+      .apod-controls,.search-input-group{flex-wrap:wrap}
+      #missionStory{max-width:68ch}
+      #missions button[aria-pressed=true]{outline-offset:2px}
+</style>
   </head>
   <body>
     <div class="container">
@@ -683,6 +690,13 @@
               <i class="fas fa-random"></i> Случайное фото
             </button>
           </div>
+          <div id="missions" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
+            <button class="random-btn" data-topic="Apollo 11">1969 · Apollo 11</button>
+            <button class="random-btn" data-topic="Hubble">1990 · Hubble</button>
+            <button class="random-btn" data-topic="Curiosity">2012 · Curiosity</button>
+            <button class="random-btn" data-topic="Perseverance">2021 · Perseverance</button>
+          </div>
+          <p id="missionStory" aria-live="polite"></p>
           <div class="apod-content" id="apodContent">
             <div class="loading">
               <div class="spinner"></div>
@@ -821,7 +835,7 @@
           showLoading(container, "Загрузка коллекции…");
           try {
             if (!cache.has(query)) {
-              const response = await fetchWithTimeout(NASA_IMAGES_API + "/search?q=" + query + "&media_type=image&page=1");
+              const response = await fetchWithTimeout(NASA_IMAGES_API + "/search?q=" + encodeURIComponent(query) + "&media_type=image&page=1");
               const {collection} = await response.json();
               const items = collection.items.filter(item => item.data?.[0] && item.links?.some(link => link.rel === "preview"));
               if (!items.length) throw new Error();
@@ -848,7 +862,24 @@
             if (id === revision) showError(container,"Коллекция не загрузилась. Попробуйте другой раздел или повторите запрос.");
           }
         }
-        topic.onchange = () => load();
+        const milestones = [
+          "Первые люди на Луне. Армстронг и Олдрин собрали образцы грунта в Море Спокойствия.",
+          "Шаттл Discovery вывел телескоп Hubble на орбиту для наблюдений за пределами атмосферы.",
+          "Curiosity начал исследование древних водоёмов в кратере Гейла на Марсе.",
+          "Perseverance сел в кратере Езеро для сбора образцов марсианских пород."
+        ];
+        const buttons = [...document.querySelectorAll("#missions button")];
+        topic.onchange = () => {
+          const index = buttons.findIndex(b => b.dataset.topic === topic.value);
+          buttons.forEach((b,i) => b.setAttribute("aria-pressed", i === index));
+          document.getElementById("missionStory").textContent = milestones[index] || "";
+          load();
+        };
+        buttons.forEach(button => {
+          const name = button.dataset.topic;
+          topic.add(new Option(name,name));
+          button.onclick = () => { topic.value = name; topic.onchange(); };
+        });
         document.getElementById("randomApod").onclick = () => load();
         load();
       }
@@ -1104,7 +1135,7 @@
        */
       function formatDate(dateStr) {
         const date = new Date(dateStr);
-        return date.toLocaleDateString("ru-RU", {
+        return date.toLocaleDateString(document.documentElement.lang, {
           year: "numeric",
           month: "long",
           day: "numeric"
@@ -1224,7 +1255,65 @@
   if (document.referrer.split('?')[0] === back.href) back.href = document.referrer;
   const theme = document.querySelector('#themeToggle');
   let dark = matchMedia('(prefers-color-scheme: dark)').matches, en = false;
-  /** @function draw @description Обновляет меню и доступные настройки приложения. @returns {void} */
+  /* Перевод интерфейса. Данные пользователя, код и ответы модели не изменяются. */
+  const translations = new Map([["Настройки", "Settings"],
+    ["Закрыть", "Close"],
+    ["Тёмная тема", "Dark theme"],
+    ["и", "and"],
+    ["NASA Explorer - Исследуй космос", "NASA Explorer · Space imagery"],
+    ["Вернуться на главную", "Back to home"],
+    ["Снимки из NASA Image and Video Library", "Images from NASA Image and Video Library"],
+    ["Коллекции", "Collections"],
+    ["Поиск NASA", "Search NASA"],
+    ["Коллекция", "Collection"],
+    ["Туманности", "Nebulae"],
+    ["Луна", "Moon"],
+    ["Марс", "Mars"],
+    ["Галактики", "Galaxies"],
+    ["Случайное фото", "Random image"],
+    ["Загрузка коллекции…", "Loading collection…"],
+    ["Поиск изображений NASA (например: galaxy, mars, earth...)", "Search images by topic or mission…"],
+    ["Изображения", "Images"],
+    ["Видео", "Video"],
+    ["Искать", "Search"],
+    ["Назад", "Back"],
+    ["Страница 1", "Page 1"],
+    ["Вперед", "Next"],
+    ["Закрыть модальное окно", "Close dialog"],
+    ["Скачать", "Download"],
+    ["Ошибка", "Error"],
+    ["Первые люди на Луне. Армстронг и Олдрин собрали образцы грунта в Море Спокойствия.", "First humans on the Moon. Armstrong and Aldrin collected samples in the Sea of Tranquility."],
+    ["Шаттл Discovery вывел телескоп Hubble на орбиту для наблюдений за пределами атмосферы.", "Discovery deployed Hubble to observe the sky above the atmosphere."],
+    ["Curiosity начал исследование древних водоёмов в кратере Гейла на Марсе.", "Curiosity began exploring ancient lake environments in Gale crater on Mars."],
+    ["Perseverance сел в кратере Езеро для сбора образцов марсианских пород.", "Perseverance landed in Jezero crater to collect Martian rock samples."],
+    ["Изображение недоступно. Выберите другой снимок.", "Image unavailable. Choose another photograph."],
+    ["Коллекция не загрузилась. Попробуйте другой раздел или повторите запрос.", "Collection unavailable. Try another collection or retry."]]);
+  const reverse = new Map([...translations].map(([a,b]) => [b,a]));
+  const ignore = 'script,style,pre,code,.msg.user,.msg.assistant,.message-content,.tool-card,#fileList,#transcriptionHistory,#benchResults,.apod-explanation,.apod-title';
+  /** @function localize @description Переводит подписи и атрибуты элементов интерфейса. @param {Node} node Узел. @returns {void} */
+  function localize(node) {
+    if (!node.isConnected) return;
+    const dict = en ? translations : reverse;
+    const translate = value => dict.get(value.trim().replace(/\s+/g,' '));
+    if (node.nodeType === 3) {
+      if (node.parentElement?.closest(ignore)) return;
+      const value = translate(node.data);
+      if (value && node.data.trim() !== value) node.data = node.data.replace(node.data.trim(), () => value);
+    } else if (node.nodeType === 1 && !node.matches(ignore)) {
+      for (const key of ['title','aria-label','placeholder','data-hint','alt']) {
+        const value = node.getAttribute(key);
+        const next = value && translate(value);
+        if (next && next !== value) node.setAttribute(key,next);
+      }
+      if (node.tagName !== "TEXTAREA") for (const child of node.childNodes) localize(child);
+    }
+  }
+  const labels = new MutationObserver(records => {
+    for (const record of records) {
+      for (const node of record.addedNodes) localize(node);
+    }
+  });
+  labels.observe(document.body,{subtree:true,childList:true});
   function draw() {
     host.toggleAttribute('data-dark',dark);
     theme.setAttribute('aria-pressed',dark);
@@ -1242,13 +1331,19 @@
       else url.searchParams.delete('lang');
       link.href = url.href;
     }
-    host.lang = en ? 'en' : 'ru';
+    host.lang = document.documentElement.lang = en ? 'en' : 'ru';
+    localize(document.documentElement);
+    for (const anchor of document.querySelectorAll('a[href^="index.html"]')) {
+      const url = new URL(anchor.href);
+      url.searchParams.set('lang',document.documentElement.lang);
+      anchor.href = url.href;
+    }
     back.textContent = en ? 'Experiments' : 'Эксперименты';
     home.textContent = en ? 'Selected work' : 'Избранное';
     source.textContent = en ? 'Source ↗' : 'Исходник ↗';
     mode.textContent = (dark ? '◑ ' : '◐ ') + (en ? 'Dark theme' : 'Тёмная тема') + (dark ? ' ✓' : '');
     mode.setAttribute('aria-pressed',dark);
-    locale.textContent = en ? 'Меню на русском' : 'Menu in English';
+    locale.textContent = en ? 'Русский' : 'English';
     if (theme && (document.documentElement.dataset.theme==='dark')!==dark) theme.click();
   }
   /** @function save @description Запоминает явный выбор. @param {string} key Настройка. @returns {void} */

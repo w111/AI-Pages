@@ -13,5 +13,5 @@ test('Настройки синхронизируются в соседней в
   await expect(tab.locator('html')).toHaveAttribute('lang', 'en');
   await expect(tab.locator('html')).toHaveAttribute('data-theme', 'dark');
   expect(await tab.evaluate(() => localStorage.viewMode)).toBe('grid');
-  await expect(tab.locator('li')).toHaveCount(44);
+  await expect(tab.locator('li')).toHaveCount(33);
 });

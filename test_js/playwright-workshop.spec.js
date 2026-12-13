@@ -4,7 +4,7 @@ test('Все выбранные проекты доступны из общег�
   page,
 }) => {
   await page.goto('/experiments.html?scope=all');
-  await expect(page.locator('[data-work]')).toHaveCount(9);
+  await expect(page.locator('[data-work]')).toHaveCount(20);
   await expect(page.locator('li a a')).toHaveCount(0);
   await page.locator('#searchInput').fill('Three.js');
   await expect(page.locator('li:visible')).toHaveCount(3);

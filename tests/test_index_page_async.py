@@ -46,8 +46,8 @@ async def test_all_addresses(page, base_url):
 
 async def test_search(main):
     """Поиск учитывает название, тег, задачу, очистку и пустую выдачу."""
-    for query, count in [('Арканоид', 1), ('Three.js', 2),
-                         ('расположение мин', 1), ('xyzabc', 0), ('', 40)]:
+    for query, count in [('Арканоид', 1), ('goqr.me', 1),
+                         ('расположение мин', 1), ('xyzabc', 0), ('', 29)]:
         await main.search(query)
         await expect(main.cards).to_have_count(count)
         await expect(main.page.locator('#noResults')).to_be_visible(

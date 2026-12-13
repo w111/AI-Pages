@@ -263,7 +263,14 @@
     @media(prefers-reduced-motion:reduce) {
       label.toggle-switch .slider,label.toggle-switch .slider::before {transition:none}
     }
-  </style>
+
+      #replay,#locate{font:inherit;padding:9px 12px;border-radius:6px;border:1px solid var(--input-border);color:var(--text-color);background:var(--input-bg);cursor:pointer}
+      #radarTime{accent-color:#19775b;min-height:36px}
+      #radarLabel{font-variant-numeric:tabular-nums}
+      #rain-legend{font-size:14px;line-height:1.5}
+      #map{height:60dvh;min-height:310px}
+      @media(max-width:600px){#radarTime{order:3;flex-basis:100%!important}}
+</style>
   </head>
   <body>
     <!-- Кнопка настроек -->
@@ -287,6 +294,12 @@
     <div class="input-group">
       <input type="text" id="city" placeholder="Введите город..." autocomplete="off" />
       <div class="autocomplete-list" id="autocompleteList"></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px">
+      <button type="button" id="locate">Моё место</button>
+      <button type="button" id="replay" disabled>Воспроизвести</button>
+      <input id="radarTime" type="range" aria-label="Время наблюдения" min="0" max="0" disabled style="flex:1;min-width:110px">
+      <output id="radarLabel"></output>
     </div>
     <div id="map"></div>
     <p id="rain-legend" role="status" style="padding:8px 14px">Загрузка радара…</p>
@@ -578,8 +591,8 @@
         let data = cache.get(cacheKey);
         if (data) return data;
         const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-          `&hourly=precipitation&forecast_hours=1` +
-          `&current_weather=true&forecast_days=1`;
+          `&hourly=precipitation&forecast_hours=6` +
+          `&current_weather=true`;
         const resp = await fetch(url);
         data = await resp.json();
         cache.set(cacheKey, data);
@@ -594,6 +607,7 @@
        */
       function extractWeatherData(weather) {
         return {
+          hours: weather?.hourly,
           precip: weather?.hourly?.precipitation?.[0] ?? null,
           temp: weather?.current_weather?.temperature ?? null,
           wind: weather?.current_weather?.windspeed ?? null,
@@ -611,6 +625,7 @@
        * @returns {string} HTML строка для popup
        */
       function formatWeatherPopup(data, location = null, lat, lon) {
+        const english = document.documentElement.lang === 'en';
         let html = location ? `<b>${location}</b><br>` : 
                    `<b>Координаты:</b> ${lat.toFixed(4)}°, ${lon.toFixed(4)}°<br>`;
         
@@ -619,10 +634,14 @@
         html += `<b>Ветер:</b> ${data.wind !== null ? data.wind + ' км/ч' : 'нет данных'}`;
         
         if (data.windDir !== null) {
-          const dirs = ['С', 'СВ', 'В', 'ЮВ', 'Ю', 'ЮЗ', 'З', 'СЗ'];
+          const dirs = english ? ['N','NE','E','SE','S','SW','W','NW'] : ['С', 'СВ', 'В', 'ЮВ', 'Ю', 'ЮЗ', 'З', 'СЗ'];
           html += ` (${dirs[Math.round(data.windDir / 45) % 8]})`;
         }
-        return html;
+        if (data.hours?.time) {
+          html += '<br><b>Прогноз · UTC</b><br>' + data.hours.time.slice(0,6).map((time,i) =>
+            time.slice(11,16) + ' · ' + (data.hours.precipitation[i] ?? '—') + ' мм').join('<br>');
+        }
+        return english ? html.replaceAll('мм/ч','mm/h').replaceAll('км/ч','km/h').replaceAll(' мм',' mm').replaceAll('нет данных','no data') : html;
       }
 
       /**
@@ -813,8 +832,23 @@
         // Инициализация автодополнения
         autocomplete.init();
         
-        const lastCity = getLastCity() || 'Москва';
-        showCity(lastCity);
+        initMap([37.62,55.75]);
+        const lastCity = getLastCity();
+        if (lastCity) showCity(lastCity);
+        const locate = document.getElementById('locate');
+        locate.disabled = !navigator.geolocation;
+        locate.onclick = () => {
+          locate.disabled = true;
+          navigator.geolocation.getCurrentPosition(({coords}) => {
+            locate.disabled = false;
+            const coordinate = ol.proj.fromLonLat([coords.longitude,coords.latitude]);
+            map.getView().setCenter(coordinate);
+            map.dispatchEvent({type:'click',coordinate});
+          }, () => {
+            locate.disabled = false;
+            document.getElementById('rain-legend').textContent = 'Местоположение недоступно. Выберите точку на карте.';
+          }, {timeout:10000});
+        };
       });
 
       /** @function loadRadar @description Получает последний доступный радарный кадр. @param {Object} layer Слой OpenLayers. @returns {Promise<void>} */
@@ -824,15 +858,45 @@
           const response = await fetch('https://api.rainviewer.com/public/weather-maps.json');
           if (!response.ok) throw new Error();
           const {host,radar} = await response.json();
-          const frame = radar.past.at(-1);
-          const source = new ol.source.XYZ({
+          const frames = radar.past;
+          const slider = document.getElementById('radarTime');
+          const play = document.getElementById('replay');
+          const sources = frames.map(frame => new ol.source.XYZ({
             url: host + frame.path + '/256/{z}/{x}/{y}/2/1_1.png',
             maxZoom:7, crossOrigin:'anonymous', attributions:'RainViewer'
+          }));
+          const last = frames.length - 1;
+          let timer;
+          /** Показывает метку времени именно выбранного снимка радара. */
+          function display(i) {
+            slider.value = i;
+            layer.setSource(sources[i]);
+            document.getElementById('radarLabel').textContent =
+              new Date(frames[i].time*1000).toISOString().slice(11,16) + ' UTC';
+          }
+          function stop() {
+            clearInterval(timer);
+            timer = null;
+            play.textContent = 'Воспроизвести';
+          }
+          slider.max = last;
+          play.disabled = slider.disabled = last < 1;
+          slider.oninput = () => { stop(); display(+slider.value); };
+          play.onclick = () => {
+            if (timer) return stop();
+            if (+slider.value === last) display(0);
+            play.textContent = 'Пауза';
+            timer = setInterval(() => {
+              display(+slider.value + 1);
+              if (+slider.value === last) stop();
+            }, 950);
+          };
+          window.addEventListener('pagehide', stop);
+          display(last);
+          status.textContent = 'RainViewer · Наблюдения радара. Нажмите на карту для прогноза Open-Meteo.';
+          for (const source of sources) source.on('tileloaderror', () => {
+            if (layer.getSource() === source) status.textContent = 'Часть радара недоступна. Нажмите на карту для числовых данных.';
           });
-          source.on('tileloaderror', () => { status.textContent = 'Часть радара недоступна. Нажмите на карту для числовых данных.'; });
-          layer.setSource(source);
-          status.textContent = 'Радар RainViewer · ' + new Date(frame.time*1000).toLocaleString('ru') +
-            '. Покрытие зависит от региона. Нажмите на карту для прогноза Open-Meteo.';
         } catch {
           status.textContent = 'Радар не загрузился. Доступны данные Open-Meteo по нажатию на карту.';
         }
@@ -988,7 +1052,67 @@
   });
   const theme = document.querySelector('#themeSwitch');
   let dark = matchMedia('(prefers-color-scheme: dark)').matches, en = false;
-  /** @function draw @description Обновляет меню и доступные настройки приложения. @returns {void} */
+  /* Перевод интерфейса. Данные пользователя, код и ответы модели не изменяются. */
+  const translations = new Map([["Карта осадков по городу", "Rain radar by city"],
+    ["Настройки", "Settings"],
+    ["Закрыть", "Close"],
+    ["Тёмная тема", "Dark theme"],
+    ["Карта осадков", "Rain radar"],
+    ["Введите город...", "Enter city…"],
+    ["Моё место", "My location"],
+    ["Воспроизвести", "Play radar"],
+    ["Время наблюдения", "Observation time"],
+    ["Загрузка радара…", "Loading radar…"],
+    ["и", "and"],
+    ["Карта:", "Map:"],
+    ["Эффекты", "Effects"],
+    ["Интенсивность", "Intensity"],
+    ["Период", "Period"],
+    ["До", "Until"],
+    ["Легенда", "Legend"],
+    ["10 мин", "10 min"],
+    ["Погода", "Weather"],
+    ["Пауза", "Pause"],
+    ["RainViewer · Наблюдения радара. Нажмите на карту для прогноза Open-Meteo.", "RainViewer · Observed rainfall. Click the map for an Open-Meteo forecast."],
+    ["Местоположение недоступно. Выберите точку на карте.", "Location unavailable. Choose a point on the map."],
+    ["Часть радара недоступна. Нажмите на карту для числовых данных.", "Partial radar coverage. Click the map for weather data."],
+    ["Радар не загрузился. Доступны данные Open-Meteo по нажатию на карту.", "Radar unavailable. Click the map for Open-Meteo data."],
+    ["Координаты:", "Coordinates:"],
+    ["Осадки:", "Precipitation:"],
+    ["Температура:", "Temperature:"],
+    ["Ветер:", "Wind:"],
+    ["Прогноз · UTC", "Forecast · UTC"],
+    ["Загрузка данных...", "Loading data…"],
+    ["Ошибка загрузки данных", "Could not load weather"],
+    ["Ошибка", "Error"],
+    ["Ошибка загрузки", "Load error"],
+    ["Скорость", "Speed"]]);
+  const reverse = new Map([...translations].map(([a,b]) => [b,a]));
+  const ignore = 'script,style,pre,code,.msg.user,.msg.assistant,.message-content,.tool-card,#fileList,#transcriptionHistory,#benchResults,.apod-explanation,.apod-title';
+  /** @function localize @description Переводит подписи и атрибуты элементов интерфейса. @param {Node} node Узел. @returns {void} */
+  function localize(node) {
+    if (!node.isConnected) return;
+    const dict = en ? translations : reverse;
+    const translate = value => dict.get(value.trim().replace(/\s+/g,' '));
+    if (node.nodeType === 3) {
+      if (node.parentElement?.closest(ignore)) return;
+      const value = translate(node.data);
+      if (value && node.data.trim() !== value) node.data = node.data.replace(node.data.trim(), () => value);
+    } else if (node.nodeType === 1 && !node.matches(ignore)) {
+      for (const key of ['title','aria-label','placeholder','data-hint','alt']) {
+        const value = node.getAttribute(key);
+        const next = value && translate(value);
+        if (next && next !== value) node.setAttribute(key,next);
+      }
+      if (node.tagName !== "TEXTAREA") for (const child of node.childNodes) localize(child);
+    }
+  }
+  const labels = new MutationObserver(records => {
+    for (const record of records) {
+      for (const node of record.addedNodes) localize(node);
+    }
+  });
+  labels.observe(document.body,{subtree:true,childList:true});
   function draw() {
     host.toggleAttribute('data-dark',dark);
     open.ariaLabel = links.hidden ? (en ? 'AI Pages menu' : 'Меню AI Pages') : (en ? 'Close menu' : 'Закрыть меню');
@@ -1004,13 +1128,19 @@
       else url.searchParams.delete('lang');
       link.href = url.href;
     }
-    host.lang = en ? 'en' : 'ru';
+    host.lang = document.documentElement.lang = en ? 'en' : 'ru';
+    localize(document.documentElement);
+    for (const anchor of document.querySelectorAll('a[href^="index.html"]')) {
+      const url = new URL(anchor.href);
+      url.searchParams.set('lang',document.documentElement.lang);
+      anchor.href = url.href;
+    }
     back.textContent = en ? 'Experiments' : 'Эксперименты';
     home.textContent = en ? 'Selected work' : 'Избранное';
     source.textContent = en ? 'Source ↗' : 'Исходник ↗';
     mode.textContent = (dark ? '◑ ' : '◐ ') + (en ? 'Dark theme' : 'Тёмная тема') + (dark ? ' ✓' : '');
     mode.setAttribute('aria-pressed',dark);
-    locale.textContent = en ? 'Меню на русском' : 'Menu in English';
+    locale.textContent = en ? 'Русский' : 'English';
     if (theme && (theme.checked)!==dark) theme.click();
   }
   /** @function save @description Запоминает явный выбор. @param {string} key Настройка. @returns {void} */

@@ -699,7 +699,7 @@
           if (!isDragging && !matchMedia('(prefers-reduced-motion: reduce)').matches) orbit += elapsed*0.08;
         }
         const energy = ballBodies.reduce((sum,b) => sum + 0.5*b.mass*b.velocity.lengthSquared(),0);
-        document.getElementById('stats').textContent = constraints.length + ' springs · Translational energy ' + energy.toFixed(1) + ' J';
+        document.getElementById('stats').textContent = constraints.length + (document.documentElement.lang === 'en' ? ' springs · Translational energy ' : ' пружин · Энергия движения ') + energy.toFixed(1) + ' J';
         constraints.forEach(constraint => {
           // Update spring visualizations
           const posA = constraint.bodyA.position;
@@ -765,7 +765,44 @@
   const links = panel.querySelector('div');
   if (document.referrer.split('?')[0] === back.href) back.href = document.referrer;
   let dark = matchMedia('(prefers-color-scheme: dark)').matches, en = false;
-  /** @function draw @description Обновляет меню и доступные настройки приложения. @returns {void} */
+  /* Перевод интерфейса. Данные пользователя, код и ответы модели не изменяются. */
+  const translations = new Map([["Перетащите шар. Пробел — случайный импульс.", "Click and drag any ball to pull it. Press spacebar to apply random forces."],
+    ["Сброс", "Reset"],
+    ["Импульс", "Impulse"],
+    ["Пауза", "Pause"],
+    ["Продолжить", "Resume"],
+    ["Гравитация:", "Gravity:"],
+    ["Жёсткость:", "Stiffness:"],
+    ["Число шаров:", "Ball Count:"],
+    ["Применить", "Apply"],
+    ["Плотность связей:", "Connection Density:"],
+    ["Режим", "Visual"]]);
+  const reverse = new Map([...translations].map(([a,b]) => [b,a]));
+  const ignore = 'script,style,pre,code,.msg.user,.msg.assistant,.message-content,.tool-card,#fileList,#transcriptionHistory,#benchResults,.apod-explanation,.apod-title';
+  /** @function localize @description Переводит подписи и атрибуты элементов интерфейса. @param {Node} node Узел. @returns {void} */
+  function localize(node) {
+    if (!node.isConnected) return;
+    const dict = en ? translations : reverse;
+    const translate = value => dict.get(value.trim().replace(/\s+/g,' '));
+    if (node.nodeType === 3) {
+      if (node.parentElement?.closest(ignore)) return;
+      const value = translate(node.data);
+      if (value && node.data.trim() !== value) node.data = node.data.replace(node.data.trim(), () => value);
+    } else if (node.nodeType === 1 && !node.matches(ignore)) {
+      for (const key of ['title','aria-label','placeholder','data-hint','alt']) {
+        const value = node.getAttribute(key);
+        const next = value && translate(value);
+        if (next && next !== value) node.setAttribute(key,next);
+      }
+      if (node.tagName !== "TEXTAREA") for (const child of node.childNodes) localize(child);
+    }
+  }
+  const labels = new MutationObserver(records => {
+    for (const record of records) {
+      for (const node of record.addedNodes) localize(node);
+    }
+  });
+  labels.observe(document.body,{subtree:true,childList:true});
   function draw() {
     host.toggleAttribute('data-dark',dark);
     open.ariaLabel = links.hidden ? (en ? 'AI Pages menu' : 'Меню AI Pages') : (en ? 'Close menu' : 'Закрыть меню');
@@ -781,13 +818,19 @@
       else url.searchParams.delete('lang');
       link.href = url.href;
     }
-    host.lang = en ? 'en' : 'ru';
+    host.lang = document.documentElement.lang = en ? 'en' : 'ru';
+    localize(document.documentElement);
+    for (const anchor of document.querySelectorAll('a[href^="index.html"]')) {
+      const url = new URL(anchor.href);
+      url.searchParams.set('lang',document.documentElement.lang);
+      anchor.href = url.href;
+    }
     back.textContent = en ? 'Experiments' : 'Эксперименты';
     home.textContent = en ? 'Selected work' : 'Избранное';
     source.textContent = en ? 'Source ↗' : 'Исходник ↗';
     mode.textContent = (dark ? '◑ ' : '◐ ') + (en ? 'Dark menu' : 'Тёмное меню') + (dark ? ' ✓' : '');
     mode.setAttribute('aria-pressed',dark);
-    locale.textContent = en ? 'Меню на русском' : 'Menu in English';
+    locale.textContent = en ? 'Русский' : 'English';
 
   }
   /** @function save @description Запоминает явный выбор. @param {string} key Настройка. @returns {void} */

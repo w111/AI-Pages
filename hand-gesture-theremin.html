@@ -1016,7 +1016,79 @@ LAST UPDATED: 2025
   const links = panel.querySelector('div');
   if (document.referrer.split('?')[0] === back.href) back.href = document.referrer;
   let dark = matchMedia('(prefers-color-scheme: dark)').matches, en = false;
-  /** @function draw @description Обновляет меню и доступные настройки приложения. @returns {void} */
+  /* Перевод интерфейса. Данные пользователя, код и ответы модели не изменяются. */
+  const translations = new Map([["Остановить", "Stop"],
+    ["Управляйте звуком движениями рук как на терменвоксе", "Play a theremin by moving your hands"],
+    ["Левая", "Left"],
+    ["Правая", "Right"],
+    ["Подключение камеры…", "Connecting camera…"],
+    ["Ошибка доступа к камере", "Cannot access camera"],
+    ["Запустить камеру", "Start camera"],
+    ["Включить звук", "Enable sound"],
+    ["Параметры звука", "Sound controls"],
+    ["Ожидание...", "Waiting…"],
+    ["Частота (Hz)", "Frequency (Hz)"],
+    ["Громкость", "Volume"],
+    ["Тип волны", "Waveform"],
+    ["Синусоида (мягкий)", "Sine (soft)"],
+    ["Треугольник (теплый)", "Triangle (warm)"],
+    ["Пила (резкий)", "Sawtooth (bright)"],
+    ["Квадрат (8-bit)", "Square (8-bit)"],
+    ["Инструкция", "How to play"],
+    ["Одна рука", "One hand"],
+    ["управляет высотой по горизонтали и громкостью по вертикали. При двух руках", "controls pitch horizontally and volume vertically. With two hands, the"],
+    ["правая", "right hand"],
+    ["меняет частоту", "controls pitch"],
+    ["Левая рука:", "Left hand:"],
+    ["движение вверх-вниз меняет громкость", "move up or down to adjust volume"],
+    ["Кулак:", "Fist:"],
+    ["отключает звук", "mute the sound"],
+    ["Распознаваемые жесты", "Recognised gestures"],
+    ["Открытая ладонь", "Open palm"],
+    ["Виктория", "Victory"],
+    ["Палец вверх", "Thumbs up"],
+    ["Палец вниз", "Thumbs down"],
+    ["Указатель", "Point"],
+    ["Кулак", "Fist"],
+    ["Настройки", "Settings"],
+    ["Закрыть", "Close"],
+    ["и", "and"],
+    ["Включить", "Enable"],
+    ["Камера выключена", "Camera off"],
+    ["Покажите руки камере", "Show your hands to the camera"],
+    ["Выключить звук", "Mute"],
+    ["Отменить", "Cancel"],
+    ["Браузер не разрешил доступ к камере.", "Camera permission denied."],
+    ["Камера не найдена.", "No camera found."],
+    ["Не удалось запустить распознавание. Проверьте сеть и камеру.", "Tracking failed. Check camera and connection."],
+    ["Ошибка", "Error"],
+    ["Выключить", "Disable"]]);
+  const reverse = new Map([...translations].map(([a,b]) => [b,a]));
+  const ignore = 'script,style,pre,code,.msg.user,.msg.assistant,.message-content,.tool-card,#fileList,#transcriptionHistory,#benchResults,.apod-explanation,.apod-title';
+  /** @function localize @description Переводит подписи и атрибуты элементов интерфейса. @param {Node} node Узел. @returns {void} */
+  function localize(node) {
+    if (!node.isConnected) return;
+    const dict = en ? translations : reverse;
+    const translate = value => dict.get(value.trim().replace(/\s+/g,' '));
+    if (node.nodeType === 3) {
+      if (node.parentElement?.closest(ignore)) return;
+      const value = translate(node.data);
+      if (value && node.data.trim() !== value) node.data = node.data.replace(node.data.trim(), () => value);
+    } else if (node.nodeType === 1 && !node.matches(ignore)) {
+      for (const key of ['title','aria-label','placeholder','data-hint','alt']) {
+        const value = node.getAttribute(key);
+        const next = value && translate(value);
+        if (next && next !== value) node.setAttribute(key,next);
+      }
+      if (node.tagName !== "TEXTAREA") for (const child of node.childNodes) localize(child);
+    }
+  }
+  const labels = new MutationObserver(records => {
+    for (const record of records) {
+      for (const node of record.addedNodes) localize(node);
+    }
+  });
+  labels.observe(document.body,{subtree:true,childList:true});
   function draw() {
     host.toggleAttribute('data-dark',dark);
     open.ariaLabel = links.hidden ? (en ? 'AI Pages menu' : 'Меню AI Pages') : (en ? 'Close menu' : 'Закрыть меню');
@@ -1032,13 +1104,19 @@ LAST UPDATED: 2025
       else url.searchParams.delete('lang');
       link.href = url.href;
     }
-    host.lang = en ? 'en' : 'ru';
+    host.lang = document.documentElement.lang = en ? 'en' : 'ru';
+    localize(document.documentElement);
+    for (const anchor of document.querySelectorAll('a[href^="index.html"]')) {
+      const url = new URL(anchor.href);
+      url.searchParams.set('lang',document.documentElement.lang);
+      anchor.href = url.href;
+    }
     back.textContent = en ? 'Experiments' : 'Эксперименты';
     home.textContent = en ? 'Selected work' : 'Избранное';
     source.textContent = en ? 'Source ↗' : 'Исходник ↗';
     mode.textContent = (dark ? '◑ ' : '◐ ') + (en ? 'Dark menu' : 'Тёмное меню') + (dark ? ' ✓' : '');
     mode.setAttribute('aria-pressed',dark);
-    locale.textContent = en ? 'Меню на русском' : 'Menu in English';
+    locale.textContent = en ? 'Русский' : 'English';
 
   }
   /** @function save @description Запоминает явный выбор. @param {string} key Настройка. @returns {void} */

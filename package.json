@@ -56,7 +56,7 @@
     "test:coverage": "echo '📊 Покрытие тестами (placeholder - требует настройки coverage инструмента)'",
     "prepare": "husky",
     "pre-commit": "lint-staged",
-    "test:audit": "node --test tests/audit-policy.test.mjs",
+    "test:audit": "node --test tests/audit-policy.test.mjs tests/privacy.test.mjs",
     "audit:security": "node scripts/audit-dependencies.mjs"
   },
   "lint-staged": {

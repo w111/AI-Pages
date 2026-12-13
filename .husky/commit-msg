@@ -1,0 +1,1 @@
+node --input-type=module -e "import { message } from './scripts/privacy.mjs'; message(process.argv[1])" -- "$1"
