@@ -1,14 +1,12 @@
 import { test, expect } from '@playwright/test';
 
-test('Наведение меняет тень карточки с CSS transition', async ({ page }) => {
+test('При ограниченном движении примеры статичны и доступны без наведения', async ({
+  page
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/index.html');
-  await page.mouse.move(0, 0);
-  const card = page.locator('.tool-card').first();
-  await expect(card).toBeVisible();
-  const shadow = await card.evaluate(el => getComputedStyle(el).boxShadow);
-  await expect(card).toHaveCSS('transition-duration', '0.5s');
-  await card.hover();
-  await expect
-    .poll(async () => card.evaluate(el => getComputedStyle(el).boxShadow))
-    .not.toBe(shadow);
+  await expect(page.locator('figure svg')).toBeVisible();
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  await page.locator('summary').first().click();
+  await expect(page.locator('details a').first()).toBeVisible();
 });

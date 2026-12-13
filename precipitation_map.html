@@ -153,135 +153,37 @@
       }
 
       /* Кнопка настроек */
-      .settings-button {
-        position: fixed;
-        top: 80px;
-        right: 20px;
-        font-size: 24px;
-        color: var(--text-color);
-        background-color: var(--input-bg);
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-        z-index: 1000;
-        transition: transform 0.3s ease, background-color 0.3s ease, color 0.3s ease;
-        border: 1px solid var(--input-border);
-      }
-      .settings-button:hover {
-        transform: rotate(45deg);
-      }
+          /* Настройки мастерской */
+    .workshop-tools {
+      display:flex;align-items:center;justify-content:space-between;
+      width:min(100%,1200px);margin:0 auto;padding:8px 12px;box-sizing:border-box;
+    }
+    .workshop-tools a {display:flex;align-items:center;min-height:44px;color:inherit;font:600 15px system-ui;text-decoration:none}
+    .workshop-tools a:hover {text-decoration:underline}
+    #settingsButton {
+      position:static;flex:none;width:44px;height:44px;
+      display:grid;place-items:center;padding:0;border:1px solid #858980;border-radius:10px;
+      background:#faf9f4;color:#21231f;font:22px/1 system-ui;cursor:pointer;
+    }
+    #settingsModal {
+      position:fixed;inset:0;margin:auto;padding:20px;box-sizing:border-box;
+      width:min(340px,calc(100% - 32px));height:fit-content;max-height:85dvh;
+      border:1px solid #858980;border-radius:12px;color:#21231f;background:#faf9f4;
+      font:16px/1.5 system-ui,sans-serif;text-align:left;
+    }
+    [data-theme="dark"] :is(#settingsModal,#settingsButton) {background:#191b19;color:#faf9f4}
+    #settingsModal::backdrop {background:rgb(12 15 14 / 52%)}
+    #settingsModal .settings-option,#settingsModal .settings-heading {
+      display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;
+    }
+    #settingsModal .settings-option {border-top:1px solid #85898080}
+    #settingsModal label[for] {cursor:pointer;flex:1;padding:12px 0;color:inherit}
+    #settingsModal h3 {font:700 20px/1.2 system-ui;margin:0;color:inherit}
+    #closeSettings {width:44px;height:44px;background:none;border:0;color:inherit;font:26px/1 system-ui;cursor:pointer}
+    #settingsButton:focus-visible,#closeSettings:focus-visible {outline:3px solid currentColor;outline-offset:2px}
 
-      /* Модальное окно настроек */
-      .settings-modal {
-        display: none;
-        position: fixed;
-        z-index: 1001;
-        left: 0;
-        top: 0;
-        width: 100%;
-        height: 100%;
-        background-color: rgba(0, 0, 0, 0.5);
-      }
-      .settings-modal-content {
-        background-color: var(--popup-bg);
-        margin: 15% auto;
-        padding: 20px;
-        border-radius: 8px;
-        width: 300px;
-        max-width: 90%;
-        border: 1px solid var(--input-border);
-      }
-      .settings-modal h3 {
-        margin-top: 0;
-        color: var(--text-color);
-      }
-      .settings-option {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin: 15px 0;
-      }
-      .settings-option label {
-        color: var(--text-color);
-        cursor: pointer;
-        user-select: none;
-        flex: 1;
-        padding: 5px 0;
-      }
-      .theme-switch {
-        position: relative;
-        width: 50px;
-        height: 24px;
-      }
-      .theme-switch input {
-        opacity: 0;
-        width: 0;
-        height: 0;
-      }
-      .theme-slider {
-        position: absolute;
-        cursor: pointer;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background-color: #ccc;
-        transition: .4s;
-        border-radius: 24px;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-      }
-      
-      .theme-slider:hover {
-        background-color: #b3b3b3;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-        transform: scale(1.05);
-      }
-      .theme-slider:before {
-        position: absolute;
-        content: "";
-        height: 18px;
-        width: 18px;
-        left: 3px;
-        bottom: 3px;
-        background-color: white;
-        transition: .4s;
-        border-radius: 50%;
-      }
-      input:checked + .theme-slider {
-        background-color: #4a90e2;
-      }
-      
-      input:checked + .theme-slider:hover {
-        background-color: #357abd;
-      }
-      input:checked + .theme-slider:before {
-        transform: translateX(26px);
-      }
-      .close-settings {
-        color: var(--text-color);
-        float: right;
-        font-size: 28px;
-        font-weight: bold;
-        cursor: pointer;
-        line-height: 1;
-      }
-      .close-settings:hover {
-        opacity: 0.7;
-      }
 
       @media (max-width: 768px) {
-        .settings-button {
-          top: 15px;
-          right: 15px;
-          width: 36px;
-          height: 36px;
-          font-size: 20px;
-        }
       }
 
       /* Автодополнение */
@@ -338,28 +240,48 @@
         color: var(--text-color);
         opacity: 0.7;
       }
-    </style>
+        /* Вся площадь переключателя доступна для нажатия и фокуса. */
+    body label.toggle-switch {
+      position:relative;display:inline-block;width:44px;height:40px;min-width:44px;
+      flex:0 0 44px;padding:0;margin:0;vertical-align:middle;cursor:pointer;
+    }
+    body label.toggle-switch input[type="checkbox"] {
+      position:absolute;inset:0;height:100%;width:100%;margin:0;opacity:0;cursor:pointer;z-index:2;
+    }
+    body label.toggle-switch input + .slider {
+      position:absolute;inset:8px 0;width:44px;height:24px;border:0;
+      border-radius:14px;background:#656a66;box-shadow:0 0 0 1px #8888;
+    }
+    body label.toggle-switch input + .slider::before {
+      content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;
+      background:white;border-radius:50%;transform:none;box-shadow:none;
+    }
+    body label.toggle-switch input:checked + .slider {background:#16644c}
+    body label.toggle-switch input:checked + .slider::before {transform:translateX(20px)}
+    body label.toggle-switch input:focus-visible + .slider {outline:3px solid currentColor;outline-offset:3px}
+    body label.toggle-switch .toggle-icons {display:none}
+    @media(prefers-reduced-motion:reduce) {
+      label.toggle-switch .slider,label.toggle-switch .slider::before {transition:none}
+    }
+  </style>
   </head>
   <body>
     <!-- Кнопка настроек -->
-    <button class="settings-button" id="settingsButton">
-      <i class="fas fa-cog"></i>
-    </button>
-
-    <!-- Модальное окно настроек -->
-    <div id="settingsModal" class="settings-modal">
-      <div class="settings-modal-content">
-        <span class="close-settings" id="closeSettings">&times;</span>
-        <h3>Настройки</h3>
-        <div class="settings-option">
-          <label for="themeSwitch">Темная тема</label>
-          <div class="theme-switch">
-            <input type="checkbox" id="themeSwitch">
-            <span class="theme-slider"></span>
-          </div>
-        </div>
-      </div>
+    <div class="workshop-tools">
+      <a href="index.html">← AI Pages</a>
+      <button type="button" id="settingsButton" aria-label="Настройки" aria-haspopup="dialog" aria-controls="settingsModal">⚙</button>
     </div>
+    <dialog id="settingsModal" aria-labelledby="settingsTitle">
+      <div class="settings-heading">
+        <h3 id="settingsTitle" data-i18n="settings">Настройки</h3>
+        <button type="button" id="closeSettings" aria-label="Закрыть">×</button>
+      </div>
+      <div class="settings-option">
+        <label for="themeSwitch" data-i18n="darkTheme">Тёмная тема</label>
+        <label class="toggle-switch"><input type="checkbox" id="themeSwitch"><span class="slider"></span></label>
+      </div>
+    </dialog>
+
 
     <h2>Карта осадков (OpenLayers)</h2>
     <div class="input-group">
@@ -467,6 +389,26 @@
     </div>
     <script src="https://cdn.jsdelivr.net/npm/ol@v7.4.0/dist/ol.js"></script>
     <script>
+    // При запрете записи настройки остаются доступны до перезагрузки.
+    const appStorage = {
+      /** @function getItem @description Читает доступное значение. @param {string} key Ключ. @returns {string|null} */
+      getItem(key) {
+        try { return window.localStorage.getItem(key); }
+        catch { return null; }
+      },
+      /** @function setItem @description Сохраняет значение при доступном хранилище. @param {string} key Ключ. @param {string|number} value Значение. @returns {void} */
+      setItem(key, value) {
+        try { window.localStorage.setItem(key, value); }
+        catch { /* Приложение продолжает работать в памяти. */ }
+      },
+
+      /** @function removeItem @description Удаляет запись при доступном хранилище. @param {string} key Ключ. @returns {void} */
+      removeItem(key) {
+        try { window.localStorage.removeItem(key); }
+        catch { /* Хранилище недоступно. */ }
+      }
+    };
+
       // --- Константы ---
       const CACHE_TTL = 10 * 60 * 1000;
       // ВАЖНО: Получите бесплатный API ключ на https://openweathermap.org/api
@@ -476,14 +418,14 @@
       // --- Кеширование ---
       const cache = {
         get: function (key) {
-          const item = localStorage.getItem('weather_cache_' + key);
+          const item = appStorage.getItem('weather_cache_' + key);
           if (!item) return null;
           try {
             const parsed = JSON.parse(item);
             if (parsed.timestamp && Date.now() - parsed.timestamp < CACHE_TTL) {
               return parsed.data;
             } else {
-              localStorage.removeItem('weather_cache_' + key);
+              appStorage.removeItem('weather_cache_' + key);
               return null;
             }
           } catch (e) {
@@ -491,7 +433,7 @@
           }
         },
         set: function (key, data) {
-          localStorage.setItem(
+          appStorage.setItem(
             'weather_cache_' + key,
             JSON.stringify({ timestamp: Date.now(), data })
           );
@@ -790,16 +732,16 @@
 
       // --- Сохранение последнего города и зума ---
       function saveLastCity(city) {
-        localStorage.setItem('precipitation_map_last_city', city);
+        appStorage.setItem('precipitation_map_last_city', city);
       }
       function getLastCity() {
-        return localStorage.getItem('precipitation_map_last_city');
+        return appStorage.getItem('precipitation_map_last_city');
       }
       function saveLastZoom(zoom) {
-        localStorage.setItem('precipitation_map_last_zoom', zoom);
+        appStorage.setItem('precipitation_map_last_zoom', zoom);
       }
       function getLastZoom() {
-        const z = localStorage.getItem('precipitation_map_last_zoom');
+        const z = appStorage.getItem('precipitation_map_last_zoom');
         return z ? parseInt(z, 10) : 10;
       }
 
@@ -1030,16 +972,16 @@
         },
         
         get(key) {
-          const value = localStorage.getItem(key);
+          const value = appStorage.getItem(key);
           return value !== null ? value : this.defaults[key];
         },
         
         set(key, value) {
-          localStorage.setItem(key, value);
+          appStorage.setItem(key, value);
           
           // Автоматически применяем изменения
           if (key === 'theme') {
-            this.applyTheme();
+            this.applyTheme(value);
           } else if (key === 'language') {
             this.applyLanguage();
           }
@@ -1048,8 +990,7 @@
           this.notifyChange(key, value);
         },
         
-        applyTheme() {
-          const theme = this.get('theme');
+        applyTheme(theme = this.get('theme')) {
           document.documentElement.setAttribute('data-theme', theme);
           
           const themeSwitch = document.getElementById('themeSwitch');
@@ -1065,10 +1006,10 @@
         
         migrate() {
           // Миграция со старых ключей
-          const oldTheme = localStorage.getItem('settings.darkTheme');
-          if (oldTheme === 'true' && !localStorage.getItem('theme')) {
-            localStorage.setItem('theme', 'dark');
-            localStorage.removeItem('settings.darkTheme');
+          const oldTheme = appStorage.getItem('settings.darkTheme');
+          if (oldTheme === 'true' && !appStorage.getItem('theme')) {
+            appStorage.setItem('theme', 'dark');
+            appStorage.removeItem('settings.darkTheme');
           }
         },
         
@@ -1111,41 +1052,123 @@
         window.aiPagesSettings.init();
         
         // Обработчики для модального окна настроек
-        const settingsButton = document.getElementById('settingsButton');
-        const settingsModal = document.getElementById('settingsModal');
-        const closeSettings = document.getElementById('closeSettings');
         const themeSwitch = document.getElementById('themeSwitch');
         
         // Открытие настроек
-        settingsButton.addEventListener('click', function() {
-          settingsModal.style.display = 'block';
-        });
-        
-        // Закрытие настроек
-        closeSettings.addEventListener('click', function() {
-          settingsModal.style.display = 'none';
-        });
-        
-        // Закрытие настроек при клике вне модального окна
-        window.addEventListener('click', function(event) {
-          if (event.target === settingsModal) {
-            settingsModal.style.display = 'none';
-          }
-        });
-        
-        // Закрытие по Escape
-        document.addEventListener('keydown', function(event) {
-          if (event.key === 'Escape' && settingsModal.style.display === 'block') {
-            settingsModal.style.display = 'none';
-          }
-        });
-        
-        // Переключение темы
         themeSwitch.addEventListener('change', function() {
           const theme = this.checked ? 'dark' : 'light';
           window.aiPagesSettings.set('theme', theme);
         });
       });
     </script>
-  </body>
+<!-- Единая панель AI Pages. Изолирована от стилей и сочетаний клавиш приложения. -->
+<script>
+(() => {
+  const host = document.createElement('aside');
+  host.id = 'pages-menu';
+  host.style.cssText = 'position:fixed;right:0;top:38%;z-index:2147483646;width:auto;height:auto;margin:0;padding:0;border:none;background:none';
+  const panel = host.attachShadow({mode:'open'});
+  panel.innerHTML = `
+    <style>
+      :host{--bg:#faf9f4;--fg:#21231f;--line:#a1a49c;--hot:#b33819}
+      :host([data-dark]){--bg:#191b19;--fg:#faf9f4;--line:#70756e;--hot:#ffa787}
+      button,a,div{box-sizing:border-box;font:500 15px/1.3 system-ui;color:var(--fg);background:var(--bg)}
+      button,a{display:flex;align-items:center;min-height:44px;cursor:pointer;justify-content:flex-start;text-decoration:none;border:0;padding:0 14px}
+      button:hover,a:hover,:focus-visible{color:var(--hot);text-decoration:underline}
+      :focus-visible{outline:2px solid var(--hot);outline-offset:-3px}
+      #open{width:36px;justify-content:center;padding:0;border:1px solid var(--line);border-right:0;border-radius:8px 0 0 8px;font-size:20px}
+      div{position:fixed;right:40px;top:38%;transform:translateY(-38%);border:1px solid var(--line);padding:6px;border-radius:10px;box-shadow:0 5px 26px #0002;max-height:88dvh;max-width:calc(100vw - 44px);overflow:auto}
+      div>*{width:100%}
+    </style>
+    <button id="open" aria-expanded="false" aria-controls="links" aria-label="AI Pages" title="AI Pages">‹</button>
+    <div id="links" hidden>
+      <a href="index.html">AI Pages</a><a href="experiments.html"></a>
+      <button id="mode"></button><button id="locale"></button>
+      <a href="https://github.com/w111/AI-Pages/blob/main/precipitation_map.html"></a>
+    </div>`;
+  document.body.append(host);
+  const [open,mode,locale] = panel.querySelectorAll('button');
+  const [home,back,source] = panel.querySelectorAll('a');
+  const links = panel.querySelector('div');
+  if (document.referrer.split('?')[0] === back.href) back.href = document.referrer;
+  const settings = document.getElementById('settingsModal');
+  const trigger = document.getElementById('settingsButton');
+  trigger.onclick = () => {
+    expand(false);
+    settings.showModal();
+  };
+  document.getElementById('closeSettings').onclick = () => settings.close();
+  settings.addEventListener('close', () => trigger.focus());
+  settings.addEventListener('click', event => {
+    if (event.target !== settings) return;
+    const box = settings.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right ||
+        event.clientY < box.top || event.clientY > box.bottom) settings.close();
+  });
+  const theme = document.querySelector('#themeSwitch');
+  let dark = matchMedia('(prefers-color-scheme: dark)').matches, en = false;
+  /** @function draw @description Обновляет меню и доступные настройки приложения. @returns {void} */
+  function draw() {
+    host.toggleAttribute('data-dark',dark);
+    open.ariaLabel = links.hidden ? (en ? 'AI Pages menu' : 'Меню AI Pages') : (en ? 'Close menu' : 'Закрыть меню');
+    host.lang = en ? 'en' : 'ru';
+    back.textContent = en ? 'Experiments' : 'Эксперименты';
+    home.textContent = en ? 'Selected work' : 'Избранное';
+    source.textContent = en ? 'Source ↗' : 'Исходник ↗';
+    mode.textContent = (dark ? '◑ ' : '◐ ') + (en ? 'Dark theme' : 'Тёмная тема') + (dark ? ' ✓' : '');
+    mode.setAttribute('aria-pressed',dark);
+    locale.textContent = en ? 'Меню на русском' : 'Menu in English';
+    if (theme && (theme.checked)!==dark) theme.click();
+  }
+  /** @function save @description Запоминает явный выбор. @param {string} key Настройка. @returns {void} */
+  function save(key) {
+    try { localStorage.setItem(key,key==='theme' ? (dark?'dark':'light') : (en?'en':'ru')); }
+    catch { /* Настройки действуют до перезагрузки. */ }
+    draw();
+  }
+  /** @function restore @description Синхронизирует вкладки без перезапуска приложения. @returns {void} */
+  function restore() {
+    try {
+      dark = localStorage.theme ? localStorage.theme==='dark' : !!(theme && (theme.checked));
+      en = localStorage.lang==='en';
+    } catch { /* Локальное хранилище отключено. */ }
+    draw();
+  }
+  /** @function expand @description Открывает меню или возвращает фокус. @param {boolean} visible Состояние. @returns {void} */
+  function expand(visible) {
+    links.hidden = !visible;
+    open.textContent = visible ? '×' : '‹';
+    open.ariaLabel = visible ? (en ? 'Close menu' : 'Закрыть меню') : (en ? 'AI Pages menu' : 'Меню AI Pages');
+    if (visible) home.focus();
+    open.setAttribute('aria-expanded',visible);
+  }
+  mode.onclick = () => { dark=!dark; save('theme'); };
+  locale.onclick = () => { en=!en; save('lang'); };
+  open.onclick = () => expand(links.hidden);
+  // В WebKit щелчок по кнопке может оставить фокус вне панели.
+  document.addEventListener('keydown', event => {
+    if (event.key==='Escape' && !links.hidden) {
+      event.stopPropagation();
+      expand(false);
+      open.focus();
+    }
+  },true);
+  host.addEventListener('keydown',event => {
+    if (links.hidden && !['Enter',' '].includes(event.key)) return;
+    event.stopPropagation();
+  });
+  host.addEventListener('keyup',e=>{ if (!links.hidden || ['Enter',' '].includes(e.key)) e.stopPropagation(); });
+  for (const event of ['click','pointerdown','mousedown','touchstart']) host.addEventListener(event,e=>e.stopPropagation());
+  for (const event of ['pointerdown','focusin']) document.addEventListener(event,e=>{ if(e.target!==host && !links.hidden) expand(false); },true);
+  window.addEventListener('storage',event=>{ if (['theme','lang',null].includes(event.key)) restore(); });
+  for (const control of [theme]) {
+    control?.addEventListener('change', event => {
+      if (event.isTrusted) queueMicrotask(() => { dark=theme.checked; save('theme'); });
+    });
+  }
+  window.addEventListener('pageshow',restore);
+  document.addEventListener('DOMContentLoaded',restore);
+})();
+</script>
+</body>
 </html>
