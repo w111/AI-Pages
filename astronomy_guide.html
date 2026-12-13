@@ -3,7 +3,8 @@
 Техническое задание: Астрономический гид
 
 Функциональность:
-1. Автоопределение местоположения (Geolocation API + IP fallback)
+1. Автоопределение местоположения (Geolocation API; при отказе — ручной ввод,
+   данные показываются для Москвы по умолчанию)
 2. Ввод города/координат вручную
 3. Визуальное отображение рассвета и заката (анимированная дуга)
 4. Текущая фаза луны (математический расчёт)
@@ -20,7 +21,6 @@
 API:
 - Sunrise/Sunset: api.sunrise-sunset.org
 - Open-Meteo: api.open-meteo.com
-- IP Geolocation: ipapi.co/json/
 
 Стек: Vanilla JavaScript, CSS переменные, Canvas, SVG
 Без внешних фреймворков. Font Awesome для иконок.
@@ -38,21 +38,21 @@ API:
     :root {
       --bg-primary: #0a0e1a;
       --bg-secondary: #111827;
-      --bg-card: rgba(17, 24, 39, 0.85);
-      --bg-card-hover: rgba(30, 41, 59, 0.9);
+      --bg-card: #111827;
+      --bg-card-hover: #1e293b;
       --text-primary: #e2e8f0;
       --text-secondary: #94a3b8;
       --text-muted: #64748b;
-      --accent: #7c3aed;
-      --accent-light: #a78bfa;
-      --accent-glow: rgba(124, 58, 237, 0.3);
+      --accent: #0284c7;
+      --accent-light: #38bdf8;
+      --accent-glow: rgba(2, 132, 199, 0.3);
       --sun-color: #fbbf24;
       --sun-glow: rgba(251, 191, 36, 0.4);
       --moon-color: #e2e8f0;
       --moon-shadow: #334155;
       --border-color: rgba(148, 163, 184, 0.15);
-      --chart-line: #7c3aed;
-      --chart-fill: rgba(124, 58, 237, 0.2);
+      --chart-line: #38bdf8;
+      --chart-fill: rgba(56, 189, 248, 0.2);
       --chart-grid: rgba(148, 163, 184, 0.1);
       --good-color: #34d399;
       --warn-color: #fbbf24;
@@ -66,21 +66,21 @@ API:
     [data-theme="light"] {
       --bg-primary: #f0f4ff;
       --bg-secondary: #e2e8f0;
-      --bg-card: rgba(255, 255, 255, 0.9);
-      --bg-card-hover: rgba(241, 245, 249, 0.95);
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
       --text-primary: #1e293b;
       --text-secondary: #475569;
       --text-muted: #94a3b8;
-      --accent: #6d28d9;
-      --accent-light: #8b5cf6;
-      --accent-glow: rgba(109, 40, 217, 0.2);
+      --accent: #0369a1;
+      --accent-light: #0284c7;
+      --accent-glow: rgba(3, 105, 161, 0.2);
       --sun-color: #f59e0b;
       --sun-glow: rgba(245, 158, 11, 0.3);
       --moon-color: #475569;
       --moon-shadow: #cbd5e1;
       --border-color: rgba(148, 163, 184, 0.3);
-      --chart-line: #6d28d9;
-      --chart-fill: rgba(109, 40, 217, 0.15);
+      --chart-line: #0369a1;
+      --chart-fill: rgba(3, 105, 161, 0.15);
       --chart-grid: rgba(148, 163, 184, 0.2);
       --shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
     }
@@ -130,7 +130,6 @@ API:
       align-items: center;
       padding: 12px 24px;
       background: var(--bg-card);
-      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border-color);
     }
 
@@ -244,7 +243,6 @@ API:
       background: var(--bg-card);
       border: 1px solid var(--border-color);
       border-radius: var(--card-radius);
-      backdrop-filter: blur(8px);
       box-shadow: var(--shadow);
     }
 
@@ -329,7 +327,6 @@ API:
       border: 1px solid var(--border-color);
       border-radius: var(--card-radius);
       padding: 24px;
-      backdrop-filter: blur(8px);
       box-shadow: var(--shadow);
       transition: transform 0.2s, box-shadow 0.2s;
     }
@@ -900,7 +897,7 @@ API:
         dayShort: ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"],
         locationNotFound: "Место не найдено",
         geoError:
-          "Не удалось определить местоположение",
+          "Не удалось определить местоположение — введите город или координаты",
         hrs: "ч",
         min: "мин"
       },
@@ -949,7 +946,7 @@ API:
           "Mon","Tue","Wed","Thu","Fri","Sat","Sun"
         ],
         locationNotFound: "Location not found",
-        geoError: "Could not detect location",
+        geoError: "Could not detect location — enter a city or coordinates",
         hrs: "h",
         min: "min"
       }
@@ -1178,45 +1175,24 @@ API:
             reverseGeocode(currentLat, currentLng);
             fetchAllData();
           },
-          function() {
-            ipFallback();
-          },
+          geoFallback,
           { timeout: 5000 }
         );
       } else {
-        ipFallback();
+        geoFallback();
       }
     }
 
     /**
-     * @function ipFallback
-     * @description Фолбэк через IP-геолокацию
+     * @function geoFallback
+     * @description Геолокация недоступна или запрещена: просим ввести место
+     *   вручную и показываем данные для места по умолчанию (Москва)
+     * @returns {void}
      */
-    function ipFallback() {
-      fetch("https://ipapi.co/json/")
-        .then(function(r) {
-          if (!r.ok) throw new Error("IP API: " + r.status);
-          return r.json();
-        })
-        .then(function(data) {
-          if (!data.latitude || !data.longitude) {
-            throw new Error("Invalid IP geo data");
-          }
-          currentLat = data.latitude;
-          currentLng = data.longitude;
-          currentLocationName =
-            data.city || "Unknown";
-          updateLocationDisplay(
-            currentLocationName
-            + ` (${currentLat.toFixed(2)},`
-            + ` ${currentLng.toFixed(2)})`
-          );
-          fetchAllData();
-        })
-        .catch(function() {
-          updateLocationDisplay(t("geoError"));
-          fetchAllData();
-        });
+    function geoFallback() {
+      updateLocationDisplay(t("geoError"));
+      document.getElementById("locationInput").focus();
+      fetchAllData();
     }
 
     /**
@@ -2228,6 +2204,10 @@ API:
     </div>`;
   document.body.append(host);
   const [open,mode,locale] = panel.querySelectorAll('button');
+  const linkedLanguage = new URLSearchParams(location.search).get('lang');
+  if (['en','ru'].includes(linkedLanguage)) {
+    try { localStorage.lang = linkedLanguage; } catch { /* Выбор действует во вкладке. */ }
+  }
   const [home,back,source] = panel.querySelectorAll('a');
   const links = panel.querySelector('div');
   if (document.referrer.split('?')[0] === back.href) back.href = document.referrer;
@@ -2239,6 +2219,18 @@ API:
     host.toggleAttribute('data-dark',dark);
     document.documentElement.lang = en ? 'en' : 'ru';
     open.ariaLabel = links.hidden ? (en ? 'AI Pages menu' : 'Меню AI Pages') : (en ? 'Close menu' : 'Закрыть меню');
+    const address = new URL(location.href);
+    const lang = en ? 'en' : 'ru';
+    if ((en || address.searchParams.has('lang')) && address.searchParams.get('lang') !== lang) {
+      address.searchParams.set('lang',lang);
+      try { history.replaceState(history.state,'',address); } catch { /* Локальный файл. */ }
+    }
+    for (const link of [home,back]) {
+      const url = new URL(link.href);
+      if (en) url.searchParams.set('lang','en');
+      else url.searchParams.delete('lang');
+      link.href = url.href;
+    }
     host.lang = en ? 'en' : 'ru';
     back.textContent = en ? 'Experiments' : 'Эксперименты';
     home.textContent = en ? 'Selected work' : 'Избранное';
@@ -2264,7 +2256,7 @@ API:
     try {
       dark = localStorage.theme ? localStorage.theme==='dark' : !!(theme && (!theme.checked));
       en = localStorage.lang ? localStorage.lang==='en' : !!(language && (language.classList.contains('active')));
-    } catch { /* Локальное хранилище отключено. */ }
+    } catch { en = new URLSearchParams(location.search).get('lang') === 'en'; }
     draw();
   }
   /** @function expand @description Открывает меню или возвращает фокус. @param {boolean} visible Состояние. @returns {void} */

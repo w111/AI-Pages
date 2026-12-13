@@ -58,7 +58,7 @@
 <html lang="ru">
   <head>
     <meta charset="UTF-8" />
-    <title>Карта осадков по городу (OpenLayers)</title>
+    <title>Карта осадков по городу</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@v7.4.0/ol.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
@@ -283,7 +283,7 @@
     </dialog>
 
 
-    <h2>Карта осадков (OpenLayers)</h2>
+    <h2>Карта осадков</h2>
     <div class="input-group">
       <input type="text" id="city" placeholder="Введите город..." autocomplete="off" />
       <div class="autocomplete-list" id="autocompleteList"></div>
@@ -1088,6 +1088,10 @@
     </div>`;
   document.body.append(host);
   const [open,mode,locale] = panel.querySelectorAll('button');
+  const linkedLanguage = new URLSearchParams(location.search).get('lang');
+  if (['en','ru'].includes(linkedLanguage)) {
+    try { localStorage.lang = linkedLanguage; } catch { /* Выбор действует во вкладке. */ }
+  }
   const [home,back,source] = panel.querySelectorAll('a');
   const links = panel.querySelector('div');
   if (document.referrer.split('?')[0] === back.href) back.href = document.referrer;
@@ -1111,6 +1115,18 @@
   function draw() {
     host.toggleAttribute('data-dark',dark);
     open.ariaLabel = links.hidden ? (en ? 'AI Pages menu' : 'Меню AI Pages') : (en ? 'Close menu' : 'Закрыть меню');
+    const address = new URL(location.href);
+    const lang = en ? 'en' : 'ru';
+    if ((en || address.searchParams.has('lang')) && address.searchParams.get('lang') !== lang) {
+      address.searchParams.set('lang',lang);
+      try { history.replaceState(history.state,'',address); } catch { /* Локальный файл. */ }
+    }
+    for (const link of [home,back]) {
+      const url = new URL(link.href);
+      if (en) url.searchParams.set('lang','en');
+      else url.searchParams.delete('lang');
+      link.href = url.href;
+    }
     host.lang = en ? 'en' : 'ru';
     back.textContent = en ? 'Experiments' : 'Эксперименты';
     home.textContent = en ? 'Selected work' : 'Избранное';
@@ -1131,7 +1147,7 @@
     try {
       dark = localStorage.theme ? localStorage.theme==='dark' : !!(theme && (theme.checked));
       en = localStorage.lang==='en';
-    } catch { /* Локальное хранилище отключено. */ }
+    } catch { en = new URLSearchParams(location.search).get('lang') === 'en'; }
     draw();
   }
   /** @function expand @description Открывает меню или возвращает фокус. @param {boolean} visible Состояние. @returns {void} */

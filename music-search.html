@@ -53,8 +53,8 @@
       --text-color: #1a202c;
       --card-bg: #ffffff;
       --border-color: #e2e8f0;
-      --primary-color: #805ad5;
-      --primary-hover: #6b46c1;
+      --primary-color: #0f766e;
+      --primary-hover: #115e59;
       --secondary-color: #718096;
       --input-bg: #ffffff;
       --input-border: #cbd5e0;
@@ -62,8 +62,8 @@
       --warning-color: #d69e2e;
       --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
       --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-      --tag-bg: #e9d8fd;
-      --tag-color: #553c9a;
+      --tag-bg: #ccfbf1;
+      --tag-color: #115e59;
     }
 
     [data-theme="dark"] {
@@ -71,15 +71,15 @@
       --text-color: #e2e8f0;
       --card-bg: #2d3748;
       --border-color: #4a5568;
-      --primary-color: #b794f4;
-      --primary-hover: #9f7aea;
+      --primary-color: #2dd4bf;
+      --primary-hover: #14b8a6;
       --secondary-color: #a0aec0;
       --input-bg: #2d3748;
       --input-border: #4a5568;
       --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
       --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.2);
-      --tag-bg: #44337a;
-      --tag-color: #d6bcfa;
+      --tag-bg: #134e4a;
+      --tag-color: #99f6e4;
     }
 
     * {
@@ -334,7 +334,7 @@
       width: 50px;
       height: 50px;
       border-radius: 8px;
-      background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+      background: var(--primary-color);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -403,7 +403,7 @@
       width: 120px;
       height: 120px;
       border-radius: 12px;
-      background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+      background: var(--primary-color);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -958,7 +958,7 @@
     }
 
     .genre-tag {
-      background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+      background: var(--primary-color);
       color: white;
       padding: 5px 12px;
       border-radius: 15px;
@@ -1044,7 +1044,7 @@
   <div class="container">
     <header>
       <h1><i class="fas fa-music"></i><span data-i18n="title">Поиск музыки</span></h1>
-      <p class="subtitle" data-i18n="subtitle">Исследуйте музыкальную базу данных MusicBrainz</p>
+      <p class="subtitle" data-i18n="subtitle">Поиск артистов, альбомов, треков и лейблов</p>
     </header>
 
     <!-- Search section -->
@@ -1105,6 +1105,7 @@
         <div class="error-state" id="errorState" style="display: none;">
           <i class="fas fa-exclamation-triangle"></i>
           <p data-i18n="errorMessage">Произошла ошибка при загрузке данных</p>
+          <p id="errorReason"></p>
           <button class="retry-btn" id="retryBtn">
             <i class="fas fa-redo"></i> <span data-i18n="retry">Повторить</span>
           </button>
@@ -1162,7 +1163,7 @@
     const translations = {
       ru: {
         title: "Поиск музыки",
-        subtitle: "Исследуйте музыкальную базу данных MusicBrainz",
+        subtitle: "Поиск артистов, альбомов, треков и лейблов",
         settings: "Настройки",
         darkTheme: "Темная тема",
         english: "English",
@@ -1181,6 +1182,8 @@
         startSearchDesc: "Введите название артиста, альбома или трека для поиска",
         loading: "Загрузка...",
         errorMessage: "Произошла ошибка при загрузке данных",
+        errorBusy: "MusicBrainz перегружен (HTTP 503), повторите через несколько секунд",
+        errorNetwork: "Нет связи с MusicBrainz",
         retry: "Повторить",
         back: "Назад",
         results: "Результаты",
@@ -1229,7 +1232,7 @@
       },
       en: {
         title: "Music Search",
-        subtitle: "Explore the MusicBrainz music database",
+        subtitle: "Search artists, albums, tracks and labels",
         settings: "Settings",
         darkTheme: "Dark theme",
         english: "English",
@@ -1248,6 +1251,8 @@
         startSearchDesc: "Enter artist, album or track name to search",
         loading: "Loading...",
         errorMessage: "Error loading data",
+        errorBusy: "MusicBrainz is overloaded (HTTP 503), retry in a few seconds",
+        errorNetwork: "Cannot reach MusicBrainz",
         retry: "Retry",
         back: "Back",
         results: "Results",
@@ -1318,12 +1323,11 @@
      * MusicBrainz API URL
      */
     const API_BASE = "https://musicbrainz.org/ws/2";
-    const USER_AGENT = "MusicSearchApp/1.0 (https://example.com)";
 
     /**
-     * TheAudioDB API URL (бесплатный ключ: 2)
+     * TheAudioDB API URL (бесплатный ключ: 123)
      */
-    const AUDIODB_API = "https://www.theaudiodb.com/api/v1/json/2";
+    const AUDIODB_API = "https://www.theaudiodb.com/api/v1/json/123";
 
     /**
      * Иконки для типов сущностей
@@ -1439,18 +1443,24 @@
     /**
      * Выполнение запроса к API
      * @param {string} endpoint - URL endpoint
+     * @param {boolean} [isRetry=false] - Повторный запрос после 503
      * @returns {Promise<Object>} - Данные ответа
      */
-    async function fetchAPI(endpoint) {
+    async function fetchAPI(endpoint, isRetry = false) {
       await waitForRateLimit();
 
       const url = `${API_BASE}${endpoint}`;
+      // Только CORS-safelisted заголовки: свой User-Agent вызывал preflight OPTIONS —
+      // лишний запрос под глобальный лимит MusicBrainz; 503 на OPTIONS браузер видит как CORS-ошибку
       const response = await fetch(url, {
-        headers: {
-          "Accept": "application/json",
-          "User-Agent": USER_AGENT
-        }
+        headers: { "Accept": "application/json" }
       });
+
+      // 503 — глобальный rate limit MusicBrainz (Retry-After: 1), один повтор обычно проходит
+      if (response.status === 503 && !isRetry) {
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        return fetchAPI(endpoint, true);
+      }
 
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
@@ -1526,6 +1536,10 @@
       try {
         const encodedQuery = encodeURIComponent(query);
         const endpoint = `/${entity}?query=${encodedQuery}&limit=${state.pageSize}&offset=${offset}&fmt=json`;
+        // Запоминаем параметры до запроса, чтобы «Повторить» работал и после неудачного первого поиска
+        state.currentPage = Math.floor(offset / state.pageSize) + 1;
+        state.query = query;
+        state.currentEntity = entity;
         const data = await fetchAPI(endpoint);
 
         // Определяем ключ для результатов
@@ -1534,14 +1548,11 @@
 
         state.results = data[resultsKey] || [];
         state.totalResults = data.count || 0;
-        state.currentPage = Math.floor(offset / state.pageSize) + 1;
-        state.query = query;
-        state.currentEntity = entity;
 
         displayResults();
       } catch (error) {
         console.error("Search error:", error);
-        showError();
+        showError(error);
       }
     }
 
@@ -1556,9 +1567,15 @@
     }
 
     /**
-     * Показать ошибку
+     * Показать ошибку с причиной сбоя
+     * @param {Error} [error] - Ошибка запроса
      */
-    function showError() {
+    function showError(error) {
+      const t = translations[state.lang];
+      const status = error?.message.match(/status: (\d+)/)?.[1];
+      document.getElementById("errorReason").textContent = status === "503"
+        ? t.errorBusy
+        : status ? `MusicBrainz: HTTP ${status}` : t.errorNetwork;
       document.getElementById("emptyState").style.display = "none";
       document.getElementById("loadingState").style.display = "none";
       document.getElementById("resultsContainer").style.display = "none";
@@ -1842,7 +1859,7 @@
         }
       } catch (error) {
         console.error("Detail load error:", error);
-        showError();
+        showError(error);
       }
     }
 
@@ -2593,6 +2610,10 @@
     </div>`;
   document.body.append(host);
   const [open,mode,locale] = panel.querySelectorAll('button');
+  const linkedLanguage = new URLSearchParams(location.search).get('lang');
+  if (['en','ru'].includes(linkedLanguage)) {
+    try { localStorage.lang = linkedLanguage; } catch { /* Выбор действует во вкладке. */ }
+  }
   const [home,back,source] = panel.querySelectorAll('a');
   const links = panel.querySelector('div');
   if (document.referrer.split('?')[0] === back.href) back.href = document.referrer;
@@ -2620,6 +2641,18 @@
     document.getElementById('closeSettings').ariaLabel = en ? 'Close' : 'Закрыть';
     document.documentElement.lang = en ? 'en' : 'ru';
     open.ariaLabel = links.hidden ? (en ? 'AI Pages menu' : 'Меню AI Pages') : (en ? 'Close menu' : 'Закрыть меню');
+    const address = new URL(location.href);
+    const lang = en ? 'en' : 'ru';
+    if ((en || address.searchParams.has('lang')) && address.searchParams.get('lang') !== lang) {
+      address.searchParams.set('lang',lang);
+      try { history.replaceState(history.state,'',address); } catch { /* Локальный файл. */ }
+    }
+    for (const link of [home,back]) {
+      const url = new URL(link.href);
+      if (en) url.searchParams.set('lang','en');
+      else url.searchParams.delete('lang');
+      link.href = url.href;
+    }
     host.lang = en ? 'en' : 'ru';
     back.textContent = en ? 'Experiments' : 'Эксперименты';
     home.textContent = en ? 'Selected work' : 'Избранное';
@@ -2641,7 +2674,7 @@
     try {
       dark = localStorage.theme ? localStorage.theme==='dark' : !!(theme && (theme.checked));
       en = localStorage.lang ? localStorage.lang==='en' : !!(language && (language.checked));
-    } catch { /* Локальное хранилище отключено. */ }
+    } catch { en = new URLSearchParams(location.search).get('lang') === 'en'; }
     draw();
   }
   /** @function expand @description Открывает меню или возвращает фокус. @param {boolean} visible Состояние. @returns {void} */

@@ -1011,7 +1011,24 @@
       #themeToggle, #langToggle, a[href="index.html"] {transition:none}
     }
   </style>
-  </head>
+  <script>
+  // Прямая ссылка выбирает язык до первого отображения страницы.
+  const linkedLanguage = new URLSearchParams(location.search).get('lang');
+  if (['ru','en'].includes(linkedLanguage)) {
+    document.documentElement.lang = linkedLanguage;
+    try { localStorage.setItem('lang', linkedLanguage); } catch { /* Настройка вкладки. */ }
+  }
+  // Сохраняем фильтры, номер примера и якорь при смене языка.
+  new MutationObserver(() => {
+    const url = new URL(location.href);
+    const lang = document.documentElement.lang;
+    if (url.searchParams.get('lang') === lang || !['ru','en'].includes(lang)) return;
+    if (!url.searchParams.has('lang') && lang === 'ru') return;
+    url.searchParams.set('lang', lang);
+    try { history.replaceState(history.state, '', url); } catch { /* Локальный файл. */ }
+  }).observe(document.documentElement, {attributes:true, attributeFilter:['lang']});
+</script>
+</head>
   <body>
     <div id="root"></div>
 
@@ -1064,7 +1081,7 @@ plt.show = _display
       // При запрете хранилища редактор продолжает работать в памяти вкладки.
       const preferences = (() => {
         try { return window.localStorage; }
-        catch { return {getItem(key){return this[key] ?? null;},setItem(key,value){this[key]=value;},removeItem(key){delete this[key];}}; }
+        catch { return {lang:document.documentElement.lang,getItem(key){return this[key] ?? null;},setItem(key,value){this[key]=value;},removeItem(key){delete this[key];}}; }
       })();
       // Обновляем компонент Controls, добавляем параметр onLint
       const Controls = ({

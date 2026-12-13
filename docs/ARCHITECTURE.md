@@ -317,7 +317,8 @@ document.getElementById('themeSwitch').addEventListener('change', () => {
 Сборки нет: корневые HTML-файлы публикуются как статический сайт.
 
 - `.github/workflows/static.yml` — `Deploy static content to Pages`, push в `main` или ручной запуск; checkout v7,
-  configure-pages v6, upload-pages-artifact v5, deploy-pages v5; GitHub-hosted `ubuntu-latest`.
+  configure-pages v6, upload-pages-artifact v5, ожидание появления артефакта в GitHub API (защита от гонки индексации
+  перед деплоем), deploy-pages v5; GitHub-hosted `ubuntu-latest`.
 - `.github/workflows/quality-checks.yml` — проверки PR, push в `main`, расписание и ручной запуск.
   Checkout/setup-node/setup-python/upload-artifact обновлены до v7. Runtime Actions — Node 24 (runner ≥2.327.1); Node
   проекта — 24.19.0, `npm ci`.
@@ -327,19 +328,25 @@ Quality Checks был `disabled_inactivity`; 23.10.2026 включён чере�
 успешных checks: `🔍 Code Quality`, `🧪 Cross-Browser Tests (chromium)`, `📢 Quality Report`, `🔒 Security Scan`,
 `🚨 Lighthouse Audit`. Оркестратор удалил устаревшее нематричное требование; имя тестового job закреплено явно, чтобы
 дополнительное поле матрицы не меняло required context. Python Playwright и npm Playwright используют разные версии
-браузеров — CI устанавливает обе.
+браузеров — CI устанавливает обе. Тестовый job закреплён на `ubuntu-24.04`: переход `ubuntu-latest` на 26.04 ломает
+установку Chromium в используемых версиях Playwright. Остальные jobs сохраняют `ubuntu-latest`; матрица, required checks
+и обе установки браузеров остаются прежними. В npm lockfile `@playwright/test`, `playwright` и `playwright-core`
+согласованы на 1.65.0. Python Playwright остаётся на собственной версии из `requirements.txt`. Линт использует HTMLHint
+1.9.2 и рекомендуемую конфигурацию `@eslint/js` 10.0.1 вместе с ESLint 10.
 
 Ссылки в `index.html` и `experiments.html` заданы статически. Поиск по всему сайту читает разметку `article.work`
 с главной через `fetch`. При отказе остаётся локальный поиск по экспериментам. Состояние хранится в параметрах
-`scope`, `category`, `q`. Ключи `theme` и `lang` общие для каталога и восьми выбранных работ.
+`scope`, `category`, `q`. Ключи `theme` и `lang` общие для каталога и девяти выбранных работ.
+Параметр `lang=ru` или `lang=en` в прямой ссылке выбирает язык при открытии.
 Тесты сверяют адреса с `tests/catalog.json` без JavaScript и проверяют настройки, поиск, контраст и навигацию.
 
 Рекомендатор загружает сериалы TVMaze. Его E2E использует сохранённый ответ API на HTTP-границе, а реальный загрузчик,
 фильтры, оценки и генератор рекомендаций выполняются в браузере.
 
-Security Scan запускает unit-тесты и `npm run audit:security`: threshold high/critical сохранён, единственное исключение
-— отозванный GHSA-vfj7-8cjw-p6xm по решению владельца от 23.10.2026, со сроком пересмотра/истечения 22.11.2026 UTC.
-Любые другие advisory high/critical, ошибки npm и неполный отчёт блокируют job. Правило и тесты —
+Security Scan запускает unit-тесты и `npm run audit:security`: threshold high/critical сохранён, действующих исключений
+нет. Исключение для отозванного GHSA-vfj7-8cjw-p6xm (решение владельца от 23.10.2026) истекло 22.11.2026 UTC и не
+продлено: npm audit этот advisory больше не возвращает. Любые advisory high/critical, ошибки npm, неполный отчёт и
+запись без достижимого advisory блокируют job; законные циклы графа npm не блокируют. Правило и тесты —
 `scripts/audit-policy.mjs`, `tests/audit-policy.test.mjs`; подробности и основание — в аудите ниже.
 
 Результаты аудита обновлений и порядок проверки/отката: [DEPENDENCY_UPDATES.md](DEPENDENCY_UPDATES.md).
@@ -402,6 +409,8 @@ AI Pages использует **архитектуру микро-фронтен
 | **Animation**   | GSAP              | 3.11.4       | ✅ Стабильно     | liquid_simulation                        |
 | **Code Editor** | CodeMirror        | 5.65.0       | ✅ Стабильно     | python_editor                            |
 | **Babel**       | @babel/standalone | Latest       | ✅ Стабильно     | React приложения                         |
+| **QR**          | qrcode-generator  | 1.4.4        | ✅ Зафиксировано | qr_workshop (cdnjs, SRI)                 |
+| **QR**          | jsQR              | 1.4.0        | ✅ Зафиксировано | qr_workshop (jsdelivr, SRI)              |
 
 **Критические исправления выполнены:**
 
@@ -486,7 +495,7 @@ graph TD
 
 ### Тестовое покрытие
 
-- **E2E тесты**: 11 Playwright тестов (~75% критических путей)
+- **E2E тесты**: 20 Playwright spec-файлов (~75% критических путей)
 - **Браузерная совместимость**: Chrome, Firefox, Safari
 - **Адаптивность**: 6+ разрешений экрана
 - **Доступность**: A11y проверки в каждом тесте
@@ -535,7 +544,11 @@ AI-Pages/
 
 ## Журнал изменений
 
-| Дата       | Версия | Описание                             | Автор                |
-| ---------- | ------ | ------------------------------------ | -------------------- |
-| 2025-01-15 | 1.0    | Начальная архитектурная документация | Команда архитекторов |
-| 2025-01-15 | 2.0    | Консолидация с Brownfield анализом   | BMad Master          |
+| Дата       | Версия | Описание                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Автор                |
+| ---------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------- |
+| 2025-01-15 | 1.0    | Начальная архитектурная документация                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Команда архитекторов |
+| 2025-01-15 | 2.0    | Консолидация с Brownfield анализом                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | BMad Master          |
+| 2026-11-20 | 2.1    | Исправления по ручному QA в Chrome: QR Workshop генерирует и читает QR в браузере (qrcode-generator, jsQR), Wi‑Fi пароли не хранятся в истории; галерея — Met `/v1.1/search`, музеи независимы, видимые ошибки источников; дашборд — воронка/категории/часы/конверсия от фильтров; редактор диаграмм не подставляет чужой синтаксис при смене типа; WebLLM/RAG — честные индикаторы приватности и бэкенда; 3D Balls, Radio Globe, MP3 Visualizer — сообщение «нужен WebGL»; professions, music-search, aircraft — понятные ошибки API (hh.ru 403, MusicBrainz 503, OpenSky CORS); cocktails — английская инструкция вместо немецкой; каталог — EN-перевод карточек | AI-агент             |
+| 2026-11-21 | 2.2    | Чистка внешних API: из каталога убраны professions (hh.ru 403), multi_compiler (Piston 401), precipitation_map (нет ключа OWM); TheSportsDB и TheAudioDB — ключ `123`; NASA Explorer без раздела Mars Rover; WebLLM без инструмента «Спорт», CoinCap и arXiv; astronomy_guide без IP-геолокации; radio-globe — 55 проверенных станций вместо 65; react_news без Reddit и lifehacker-ru; арканоид — звуки через Web Audio; macOS/Windows — обои Picsum                                                                                                                                                                                                              | AI-агент             |
+| 2026-11-22 | 2.3    | Зависимости: снят временный override re2js (markdownlint 0.42.2 → re2js 2.9.1, CLI 0.50.0 без изменений); исключение braces GHSA-vfj7-8cjw-p6xm не продлено — см. docs/DEPENDENCY_UPDATES.md                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | AI-агент             |
+| 2026-11-29 | 2.4    | Обновлены HTMLHint, @eslint/js и npm Playwright из очереди Dependabot #120–#122.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | AI-агент             |
